@@ -48,7 +48,7 @@ cp -f litertextern/imgproc/imgproc.cc $WORKSPACE_DIR/tfliteextern/imgproc.cc
 cp -f litertextern/imgproc/imgproc.h $WORKSPACE_DIR/tfliteextern/imgproc.h
 # omniextern, our C API over LiteRT-LM's OmniEngine (omni/), staged the same way; its labels are LiteRT-LM's.
 mkdir -p $WORKSPACE_DIR/omniextern
-cp -f litertextern/omniextern/bazel/BUILD $WORKSPACE_DIR/omniextern/BUILD || exit 1
+cp -f litertextern/omniextern/bazel/BUILD litertextern/omniextern/bazel/omniextern.lds $WORKSPACE_DIR/omniextern/ || exit 1
 cp -f litertextern/omniextern/omniextern.cc litertextern/omniextern/omniextern.h $WORKSPACE_DIR/omniextern/ || exit 1
 
 # liblitert-lm.so (LiteRT-LM's C API), arm64 only. By default LiteRT-LM links Google's prebuilt

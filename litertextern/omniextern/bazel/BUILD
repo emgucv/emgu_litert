@@ -4,7 +4,7 @@
 # tfliteextern. Its labels are already LiteRT-LM's own, so nothing is rewritten.
 #
 # Built like LiteRT-LM's //c:litert-lm (a linkshared cc_binary, hidden visibility, only the OMNIEXTERN_EXPORT functions
-# exported) and with the same --define=litert_runtime_link_mode=dynamic, so it links against our libLiteRt. Each model
+# exported - on Linux through omniextern.lds, which the build scripts stage with this file) and with the same --define=litert_runtime_link_mode=dynamic, so it links against our libLiteRt. Each model
 # it can load is an alwayslink dependency that registers itself with OmniRegistry: Parakeet TDT and Qwen3-ASR for speech,
 # Bonsai-Image (bonsai-flux2) and FLUX.2-klein for images, Kokoro for text to speech.
 
@@ -22,6 +22,8 @@ cc_binary(
         "omniextern.cc",
         "omniextern.h",
     ],
+    # Used only on Linux; see the default branch of `linkopts`.
+    additional_linker_inputs = [":omniextern.lds"],
     copts = ["-fvisibility=hidden"],
     features = ["-legacy_whole_archive"],
     linkopts = select({
@@ -34,6 +36,9 @@ cc_binary(
             "-Wl,--gc-sections",
             "-Wl,-Bsymbolic",
             "-Wl,-rpath,$$ORIGIN",
+            # Export only omniextern_*: -fvisibility above doesn't apply to the statically linked dependencies, whose
+            # symbols were all exported, so --gc-sections kept them all (an unused TFLite and XNNPACK among them).
+            "-Wl,--version-script=$(execpath :omniextern.lds)",
         ],
     }),
     linkshared = 1,

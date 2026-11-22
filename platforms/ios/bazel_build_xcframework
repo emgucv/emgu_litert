@@ -237,7 +237,7 @@ done
 # omniextern isn't part of LiteRT-LM: stage our tracked source into its workspace, as the macOS and Android scripts do,
 # with the iOS package that builds both frameworks.
 mkdir -p $WORKSPACE_DIR/omniextern $WORKSPACE_DIR/omniextern_ios
-cp -f litertextern/omniextern/bazel/BUILD $WORKSPACE_DIR/omniextern/BUILD || exit 1
+cp -f litertextern/omniextern/bazel/BUILD litertextern/omniextern/bazel/omniextern.lds $WORKSPACE_DIR/omniextern/ || exit 1
 cp -f litertextern/omniextern/omniextern.cc litertextern/omniextern/omniextern.h $WORKSPACE_DIR/omniextern/ || exit 1
 cp -f litertextern/omniextern/bazel_ios/BUILD litertextern/omniextern/bazel_ios/static_archives.bzl \
     $WORKSPACE_DIR/omniextern_ios/ || exit 1

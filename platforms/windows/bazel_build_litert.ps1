@@ -320,6 +320,7 @@ Copy-Item "litertextern\imgproc\imgproc.h" (Join-Path $TfliteexternStageDir "img
 $OmniexternStageDir = Join-Path $WorkspaceDir "omniextern"
 if (-not (Test-Path $OmniexternStageDir)) { New-Item -ItemType Directory -Path $OmniexternStageDir | Out-Null }
 Copy-Item "litertextern\omniextern\bazel\BUILD" (Join-Path $OmniexternStageDir "BUILD") -Force
+Copy-Item "litertextern\omniextern\bazel\omniextern.lds" (Join-Path $OmniexternStageDir "omniextern.lds") -Force
 Copy-Item "litertextern\omniextern\omniextern.cc" (Join-Path $OmniexternStageDir "omniextern.cc") -Force
 Copy-Item "litertextern\omniextern\omniextern.h" (Join-Path $OmniexternStageDir "omniextern.h") -Force
 # liblitert-lm.dll holds omniextern too (//omniextern:liblitert-lm, one LiteRT-LM runtime for both C APIs), and libomniextern.dll
