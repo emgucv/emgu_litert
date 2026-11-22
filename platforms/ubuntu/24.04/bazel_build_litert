@@ -62,6 +62,10 @@ cp -f litertextern/imgproc/imgproc.h $WORKSPACE_DIR/tfliteextern/imgproc.h
 mkdir -p $WORKSPACE_DIR/omniextern
 cp -f litertextern/omniextern/bazel/BUILD litertextern/omniextern/bazel/omniextern.lds $WORKSPACE_DIR/omniextern/ || exit 1
 cp -f litertextern/omniextern/omniextern.cc litertextern/omniextern/omniextern.h $WORKSPACE_DIR/omniextern/ || exit 1
+# The package that builds liblitert-lm.so and libomniextern.so from one copy of the runtime (bazel_linux; its version
+# scripts are Android's, static_archives.bzl is the iOS build's).
+mkdir -p $WORKSPACE_DIR/omniextern_linux
+cp -f litertextern/omniextern/bazel_linux/BUILD litertextern/omniextern/bazel_android/omniextern.lds litertextern/omniextern/bazel_android/litert_lm.lds litertextern/omniextern/bazel_ios/static_archives.bzl $WORKSPACE_DIR/omniextern_linux/ || exit 1
 
 # liblitert-lm.so (LiteRT-LM's C API) needs LiteRT-LM's prebuilt libGemmaModelConstraintProvider.so and, since
 # LiteRT-LM v0.19.0, Google's prebuilt Dawn, libwebgpu_dawn.so (its WebGPU sampler links it; prebuilt/linux_<arch>, Git
@@ -88,10 +92,11 @@ cd $WORKSPACE_DIR
 # isn't part of Bazel's output folder name, so --platform_suffix keeps the two builds from overwriting each
 # other's outputs. Bazel's bazel-bin symlink follows the most recent build, so copy its output right after.
 bazel build --verbose_failures -c opt $BAZEL_CONFIG_FLAGS --define=litert_runtime_link_mode=dynamic \
-    --platform_suffix=-litert_lm_dynamic "${@:1}" //c:litert-lm //omniextern:omniextern || exit 1
-cp -f bazel-bin/c/liblitert-lm.so ../lib/$OUT_FOLDER/liblitert-lm.so || exit 1
-# libomniextern.so (speech recognition) is built the same way, so it also links against libLiteRt.so.
-cp -f bazel-bin/omniextern/libomniextern.so ../lib/$OUT_FOLDER/libomniextern.so || exit 1
+    --platform_suffix=-litert_lm_dynamic "${@:1}" //omniextern_linux:litert_lm //omniextern_linux:omniextern || exit 1
+cp -f bazel-bin/omniextern_linux/liblitert-lm.so ../lib/$OUT_FOLDER/liblitert-lm.so || exit 1
+# libomniextern.so (speech recognition, images, speech) links against liblitert-lm.so, which exports the part of the
+# runtime it uses (see litertextern/omniextern/bazel_linux/BUILD), and against libLiteRt.so.
+cp -f bazel-bin/omniextern_linux/libomniextern.so ../lib/$OUT_FOLDER/libomniextern.so || exit 1
 cp -f $GEMMA_PREBUILT ../lib/$OUT_FOLDER/libGemmaModelConstraintProvider.so || exit 1
 cp -f $DAWN_PREBUILT ../lib/$OUT_FOLDER/libwebgpu_dawn.so || exit 1
 
