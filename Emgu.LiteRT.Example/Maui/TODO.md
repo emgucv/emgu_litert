@@ -371,8 +371,9 @@ out). Not started.
 Done so far: see [history/TODO-done.md](history/TODO-done.md), same number. Still open:
 
 - [ ] Translation quality isn't measured: the Spanish one was fine to read but put a stray "¿" before the quoted question ("¿Tengo 3 cajas...").
-- [ ] Windows: no Latin-script detection (SearchPioneer.Lingua, Apache-2.0, 79 languages, accurate on short text, but ~71 MB of models and net8+
-      only; or word lists for the main Latin-script languages) - no translation offer for Spanish or German there yet.
+- [x] Windows: Latin-script detection with Windows' own identifier (ELS) weighed with the user's Windows languages (2026-11-23,
+      FEATURES.md: 117 of 144 short messages from its first guess, 135 with the user's language; Lingua 133 at ~71 MB, not added).
+      Left: the "Translate to ..." row in the Windows app with a Spanish message (the screen was locked: checked through the library only).
 - [ ] Translate automatically after each reply (an option), if opening it often makes the wait a nuisance; a Settings switch "Think in my language"
       that asks for the thinking in the user's language instead - test whether the thinking gets worse (accuracy, tool calls, length) first.
 - [ ] Try it on a phone (Android: the same code with ML Kit; the Catalyst run used Apple's recognizer for Spanish and German).

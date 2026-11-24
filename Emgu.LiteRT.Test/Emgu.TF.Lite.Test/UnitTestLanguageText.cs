@@ -21,6 +21,25 @@ public class UnitTestLanguageText
         Assert.That(ReplySpeechText.TwoLetterLanguage(null), Is.Null);
     }
 
+    // Windows' identifier's guesses (real ones, 2026-11-23) weighed with the user's languages.
+    [Test]
+    public void TheUsersOwnLanguageWinsANearGuess()
+    {
+        string[] spanish = { "ca", "es", "fr", "ro" }; // "Pon un temporizador de diez minutos"
+        Assert.That(ReplySpeechText.ChooseLanguage(spanish, new[] { "es-MX", "en-US" }), Is.EqualTo("es"));
+        Assert.That(ReplySpeechText.ChooseLanguage(spanish, new[] { "en-US" }), Is.EqualTo("ca"), "Without it, the first guess");
+        Assert.That(ReplySpeechText.ChooseLanguage(spanish, null), Is.EqualTo("ca"));
+        // Only the first three guesses count.
+        Assert.That(ReplySpeechText.ChooseLanguage(new[] { "af", "cs", "ha", "pl" }, new[] { "pl" }), Is.EqualTo("af"));
+        // English first stays English: a bilingual user's English, and the model's thinking.
+        Assert.That(ReplySpeechText.ChooseLanguage(new[] { "en", "fr", "pt" }, new[] { "fr-FR" }), Is.EqualTo("en"));
+        // English only as the first guess, even for an English speaker: it is second for much German, Dutch, Swedish...
+        Assert.That(ReplySpeechText.ChooseLanguage(new[] { "de", "en", "nl" }, new[] { "en-US", "zh-Hans-CN" }), Is.EqualTo("de"));
+        Assert.That(ReplySpeechText.ChooseLanguage(new[] { "da", "nn", "en", "nb" }, new[] { "en-GB" }), Is.EqualTo("da"));
+        Assert.That(ReplySpeechText.ChooseLanguage(new string[0], new[] { "de" }), Is.Null);
+        Assert.That(ReplySpeechText.ChooseLanguage(null, null), Is.Null);
+    }
+
     // One token per word.
     private static int Words(string text) => text.Split((char[])null, System.StringSplitOptions.RemoveEmptyEntries).Length;
 

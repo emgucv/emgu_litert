@@ -1113,6 +1113,20 @@ Settings > "Search my videos" (off by default; the library's `VideoSearchFeature
   26 of 26 test phrases right on a Galaxy S10, 2-3 ms each, short ones included) and Apple's `NLLanguageRecognizer` on iOS and
   Mac Catalyst. ML Kit's Common library needs `Xamarin.AndroidX.Fragment.Ktx` 1.9.0 pinned in the demo for Android; otherwise
   D8 fails with `FragmentKt` defined twice.
+- Windows (2026-11-23) uses its own identifier, Extended Linguistic Services' language detection (`elscore.dll`, in Windows
+  since 7: nothing to ship), whose ranked guesses `ReplySpeechText.ChooseLanguage` weighs with the user's Windows languages:
+  one of them other than English wins if it is among the first three guesses, English counts only as the first. Measured
+  on 144 short chat messages in 12 languages (English, Spanish, French, German, Italian, Portuguese, Dutch, Polish, Swedish,
+  Turkish, Vietnamese, Indonesian), 0.1-0.3 ms each:
+  - The first guess alone: 117 right (81%). Its misses are mostly a close neighbour - Catalan for Spanish, Afrikaans for
+    Dutch, Danish for Swedish, Czech for Polish, Azerbaijani for Turkish, Malay for Indonesian - or English, and three
+    short ones got no guess. That is what a user whose Windows is in English only gets (this machine's run through the
+    built library: 117 of 144).
+  - With the message's language among the user's Windows languages: 135 (94%), and none of the English messages or the
+    model's English thinking was taken for the user's other language.
+  - SearchPioneer.Lingua, for comparison, got 133 (92%) but needs ~71 MB of model files and took 1.9 GB of memory with all
+    its languages loaded; it wasn't added. One English message ("Set a timer for ten minutes") is Danish to Windows, so it
+    gets a "Translate to dansk" row nobody needs.
 - `TextToSpeechReplySpeaker` uses it to pick the reading voice, and each saved user message keeps it
   (`ChatMessageItem.Language`, the base store's `ChatMessageRecord.Language`).
 - Gemma 4 thinks in English whatever the language, so the opened thinking of a reply to a non-English message offers
