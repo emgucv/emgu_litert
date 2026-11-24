@@ -64,7 +64,18 @@ The ready-made models: `Emgu.LiteRT.Models` (on LiteRT's CompiledModel API), `Em
   | Later loads | 29 s | - | 31 s | - |
   | A picture (warm) | 48 s | **3.8-4.0 s** | 55 s | **9.5-18 s** |
 
-  **Bonsai at 512 x 512 on the same PC's GPU** (2026-11-02, a temporary test like `BonsaiDrawsOnTheGpu` with `BonsaiImage4B512`): loaded in 44 s, a picture in **13-15 s** (14.8, then 13.1), the same bytes twice, a sharp fox; about **5.2 GB of video memory** (peak 7,499 MiB against 2.3 GB idle), as much as the 256 model's 5.35 GB, since the weights dominate. Not measured: the first load without the caches (the folder, 7.3 GB, was there when I looked), and the CPU.
+  **Bonsai at 512 x 512 on the same PC's GPU** (2026-11-02, a temporary test like `BonsaiDrawsOnTheGpu` with `BonsaiImage4B512`): loaded in 44 s, a picture in **13-15 s** (14.8, then 13.1), the same bytes twice, a sharp fox; about **5.2 GB of video memory** (peak 7,499 MiB against 2.3 GB idle), as much as the 256 model's 5.35 GB, since the weights dominate. Not measured there: the first load without the caches (the folder, 7.3 GB, was there when I looked), and the CPU.
+
+  **Bonsai at 512 x 512 on a laptop with a 4 GB GPU** (2026-11-23: i9-11950H, 8 cores, 64 GB, RTX A2000 Laptop 4 GB, Direct3D 12 through the WebGPU accelerator; a console on the Windows GPU demo's own libraries, the same prompt and seed, 4 steps, starting with no cache folder):
+
+  | | GPU | CPU, 4 threads (the default) | CPU, 8 threads |
+  |---|---|---|---|
+  | First load (makes the caches) | 25 s (3.6 GB of caches) | 15 s (3.6 GB more) | - |
+  | Later load | 13 s | - | 2 s |
+  | A picture | 29-33 s (four) | 108-118 s | 63-89 s |
+  | Memory | the card full (3.6-3.7 GB of 4 GB in `nvidia-smi`), 12.0 GB private, 8.0 GB working set at the peak | 6.2 GB | 6.2 GB |
+
+  It fits a 4 GB card: the model's ~5.2 GB doesn't, so Direct3D 12 keeps the rest in system memory and a picture takes about twice the 3070's 13-15 s, but still a third of the CPU's. No long first compile here (the 256 model spent about 10 minutes compiling on the 3070, 2026-11-02; why not here wasn't looked into): the first picture after the cold load took as long as the later ones. Both pictures were a sharp fox, the GPU's and the CPU's alike in composition. The second 8-thread picture was slower than the first (the laptop warming up). A console has to make the accelerator findable by name (`SetDllDirectory` on the demo's folder); the app has `libLiteRtWebGpuAccelerator.dll` in its own folder.
   **Bonsai in FP16 on the GPU** (2026-11-02, a patched `flux2_factory.cc` that took the stages from an environment variable, not kept): all three stages in FP16 gave noise (PSNR 9.6 dB against the FP32 picture) and saved only 0.25 GB (5.1 against 5.35 GB, 3.0 s against 4.2 s): LiteRT-LM's FP32 is needed, and it is not where the memory goes.
 
   The same seed gives the same bytes on the GPU (twice) and a picture like the CPU's, not the same one (PSNR 18.3 dB for Bonsai, 16.7 dB for FLUX: the GPU stages run in FP32 and the pictures differ in details); both pictures are good (a fox in the snow at sunrise). In the demo with Gemma 4 E4B on the same 8 GB GPU (7.5 GB in use) a Bonsai picture took 18-38 s: the chat model isn't released for a picture, so the two share the card's memory. The first load of a GPU choice is the long one (the demo says so: see `FEATURES.md`, "Settings > Image model").
