@@ -77,12 +77,14 @@ Done so far: see [history/TODO-done.md](history/TODO-done.md), same number. Stil
 - [ ] Pictures made before this have no description: the sheet shows only the picture and the buttons (without "Draw it again").
 - [ ] Try the Photos, Share and Save buttons by hand on Windows (done on an iPad Air, 2026-11-16: FEATURES.md, picture sheet); an iPhone has no image model.
 
-## 18. Agent tool: create documents (`create_document`) — implemented; verified on Mac Catalyst with Gemma 4 E2B
+## 18. Agent tool: create documents (`create_document`) — implemented; verified on Mac Catalyst with Gemma 4 E2B; long ones in parts (`add_to_document`) with Gemma 4 E4B on Windows
 
 Done so far: see [history/TODO-done.md](history/TODO-done.md), same number. Still open:
 
-- [ ] Long content: the model writes it in its reply budget (1,024 tokens by default in `LiteRtLmChatClient`); for
-      longer documents, ask it to write section by section.
+- [ ] Long documents in parts in the app: the card replaced as each part comes (only a console ran on 2026-11-24, the
+      screen being locked); Gemma 4 E2B; a phone's 4k window (E4B's 1,700-word first part wouldn't fit its reply
+      budget: ask for smaller parts there?).
+- [ ] "Add a section to that document" in a later message: the draft lasts one reply.
 
 ## 20. Export or share a chat
 

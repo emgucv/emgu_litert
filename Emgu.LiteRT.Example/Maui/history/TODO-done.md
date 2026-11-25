@@ -505,8 +505,33 @@ gallery / the Pictures folder), "Share..." and "Save image...".
       and stick on the fridge" (PDF). On Mac Catalyst (E2B, Metal): a Word packing list in 20 s, then "the same list as a
       PDF" in 11 s, both cards, and both again after reopening the chat.
 - [ ] Open and Share not yet tapped on a device (Mac Catalyst opens Pages/Preview, Android the user's apps).
-- [ ] Long content: the model writes it in its reply budget (1,024 tokens by default in `LiteRtLmChatClient`); for
-      longer documents, ask it to write section by section.
+- [x] Long content (2026-11-24, Windows, Gemma 4 E4B on the GPU, an 8k window). The reply budget had become 4,096
+      tokens, so the limit was not where this said: one create_document call held a 1,500-word garden guide (1,327
+      words, 79 s), but asked for "a thorough 4,000-word report ... with ten sections" E4B wrote no document and said
+      it was "beyond the practical limits" and offered to go section by section. Now a long document is written in parts:
+      `AgentTools.CreateDocument(save, userRequest, draft, currentCall)` starts a `DocumentDraft`, the new
+      `add_to_document` (`AgentTools.AddToDocument`) adds the next sections, each time the whole file is made again and
+      the demo's `WrittenDocumentsFeature` replaces the reply's card and saved file (`GeneratedDocument.Part`), and the
+      result gives the words so far and the `#`/`##` headings (cut to 40 characters: every result stays in the history)
+      and asks whether it is complete. To keep the context window for the next part, an earlier part's call content
+      becomes "[removed to save room: this text is in the file]" (`FunctionInvokingChatClient.CurrentContext.CallContent`,
+      passed in: the Agents package has only the abstractions), and `LiteRtLmChatClient`'s history keys now include a
+      call's arguments, so the shorter history starts its conversation again. Three tries:
+      - every part shortened: the 4,000-word report came in two real parts (1,680 + 1,586 words) with the input at
+        1,021 tokens instead of ~3,000, but E4B then sent the note itself ("(Part 1 of the document, now in the
+        file...)") as six more parts, and ended with a tool call as text;
+      - a note that names nothing to copy, refused as a part: the report stopped after part one with "I will now add the
+        next sections"; the marathon guide copied the note four times (refused) and said "the 3,000-word guide is ready"
+        at 789 words;
+      - only the parts before the latest shortened (the model copies the shape of its previous call), and the result
+        says "If not, call add_to_document now ... (don't say you will: do it)": the report in 2 parts, 2,179 words,
+        every one of its ten sections and three more, 123 s; the marathon PDF in 4 parts, 1,916 words, all eight
+        sections, 158 s (one copied note, refused, then done); the garden guide still in one call (1,116 words, 74 s);
+        the packing list in one. The largest input was 3,157 tokens. E4B writes fewer words than asked, in parts as in one
+        call. Model-free: `UnitTestDocumentWriter.ALongDocumentIsWrittenInParts`.
+      A document is written in parts within one reply (the draft is cleared for each message): "add a section to that
+      document" in a later message isn't supported. Not tried: a phone's 4k window (a 1,700-word first part wouldn't fit
+      its reply budget), Gemma 4 E2B, and the cards replacing each other in the app (the screen was locked).
 - [x] Open and Share on Mac Catalyst (2026-11-05, Gemma 4 E2B, a temporary self-test): MAUI's file opener showed iOS's
       "open in" sheet (AirDrop, Mail, Notes...) with no app that edits the file, so Open now hands it to
       `UIApplication.OpenUrlAsync`, which opened the packing list in TextEdit (the Mac's app for .docx there); Share

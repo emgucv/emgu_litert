@@ -144,4 +144,69 @@ public class UnitTestDocumentWriter
         args = new AIFunctionArguments { ["title"] = "Empty", ["content"] = " " };
         Assert.That((await tool.InvokeAsync(args))?.ToString(), Does.Contain("No content"));
     }
+
+    // A long document in parts (TODO item 18): create_document starts it, add_to_document adds to it, each time the whole
+    // file is made again, and each call's content becomes a note once it is in the file.
+    [Test]
+    public async Task ALongDocumentIsWrittenInParts()
+    {
+        List<GeneratedDocument> saved = new List<GeneratedDocument>();
+        Func<GeneratedDocument, System.Threading.CancellationToken, Task<string>> save = (document, token) =>
+        {
+            saved.Add(document);
+            return Task.FromResult(AgentTools.DocumentCreatedResult(document));
+        };
+        DocumentDraft draft = new DocumentDraft();
+        FunctionCallContent call = null;
+        AIFunction create = AgentTools.CreateDocument(save, () => "a report as a Word document", draft, () => call);
+        AIFunction add = AgentTools.AddToDocument(save, draft, () => call);
+        Assert.That(create.Description, Does.Contain("add_to_document"));
+
+        call = new FunctionCallContent("1", "add_to_document", new Dictionary<string, object> { ["content"] = "## Too early" });
+        Assert.That((await add.InvokeAsync(new AIFunctionArguments(call.Arguments)))?.ToString(), Does.Contain("call create_document first"));
+        Assert.That(saved, Is.Empty);
+
+        call = new FunctionCallContent("2", "create_document", new Dictionary<string, object>
+            { ["title"] = "Bicycles", ["content"] = "## Early days\r\nThe draisine came first.\r\n\r\n## The safety bicycle\r\nChains and two equal wheels.", ["format"] = "pdf" });
+        string result = (await create.InvokeAsync(new AIFunctionArguments(call.Arguments)))?.ToString();
+        Assert.That(saved[0].Part, Is.EqualTo(1));
+        Assert.That(saved[0].Format, Is.EqualTo("Word"), "The user's words win");
+        Assert.That(saved[0].Headings, Is.EqualTo(new[] { "Early days", "The safety bicycle" }));
+        Assert.That(saved[0].Words, Is.EqualTo(14));
+        Assert.That(result, Does.StartWith("Created \"Bicycles.docx\" (Word, "));
+        Assert.That(result, Does.Contain("14 words; its headings: Early days; The safety bicycle"));
+        Assert.That(result, Does.Contain("If not, call add_to_document now"));
+        FunctionCallContent first = call;
+        Assert.That(first.Arguments["content"], Does.StartWith("## Early days"), "The latest part keeps its text");
+
+        // Gemma 4 E4B copied the note as the next part's content: refused, nothing added.
+        call = new FunctionCallContent("2b", "add_to_document", new Dictionary<string, object> { ["content"] = "[removed to save room: this text is in the file]" });
+        Assert.That((await add.InvokeAsync(new AIFunctionArguments(call.Arguments)))?.ToString(), Does.StartWith("That is the note"));
+        Assert.That((await add.InvokeAsync(new AIFunctionArguments { ["content"] = "(Part 9 of the document, now in the file)" }))?.ToString(), Does.StartWith("That is the note"));
+        Assert.That(saved.Count, Is.EqualTo(1));
+        Assert.That(draft.Parts, Is.EqualTo(1));
+
+        call = new FunctionCallContent("3", "add_to_document", new Dictionary<string, object> { ["content"] = "## **Today**\n\n### Not listed\n\nE-bikes." });
+        result = (await add.InvokeAsync(new AIFunctionArguments(call.Arguments)))?.ToString();
+        Assert.That(saved[1].Part, Is.EqualTo(2));
+        Assert.That(saved[1].FileName, Is.EqualTo("Bicycles.docx"));
+        Assert.That(saved[1].Headings, Is.EqualTo(new[] { "Early days", "The safety bicycle", "Today" }));
+        Assert.That(draft.Markdown, Does.EndWith("two equal wheels.\n\n## **Today**\n\n### Not listed\n\nE-bikes."));
+        Assert.That(result, Does.StartWith("Added part 2 to \"Bicycles.docx\" (now Word, "));
+        Assert.That(first.Arguments["content"], Is.EqualTo("[removed to save room: this text is in the file]"), "The part before is in the file");
+        Assert.That(call.Arguments["content"], Does.StartWith("## **Today**"));
+        using (ZipArchive zip = new ZipArchive(new MemoryStream(saved[1].Data)))
+        using (StreamReader reader = new StreamReader(zip.GetEntry("word/document.xml").Open()))
+        {
+            string xml = reader.ReadToEnd();
+            Assert.That(xml, Does.Contain("The draisine came first.").And.Contain("E-bikes."));
+        }
+
+        // Without a draft, create_document is as before: one call, the content kept.
+        call = new FunctionCallContent("4", "create_document", new Dictionary<string, object> { ["title"] = "One", ["content"] = "Short." });
+        result = (await AgentTools.CreateDocument(save, null).InvokeAsync(new AIFunctionArguments(call.Arguments)))?.ToString();
+        Assert.That(result, Does.Contain("Tell the user in one short sentence").And.Not.Contain("add_to_document"));
+        Assert.That(call.Arguments["content"], Is.EqualTo("Short."));
+        Assert.That(AgentTools.Describe(new FunctionCallContent("5", "add_to_document", new Dictionary<string, object>())), Is.EqualTo("Writing more of the document"));
+    }
 }

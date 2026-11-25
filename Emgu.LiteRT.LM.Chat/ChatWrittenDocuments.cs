@@ -29,7 +29,9 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>The instructions that go with create_document.</summary>
         public const string Instructions = "When the user asks for a document or a file (Word, PDF, Markdown), write the whole " +
-            "content into create_document's content in Markdown - not into your reply - then say in one short sentence that it is ready.";
+            "content into create_document's content in Markdown - not into your reply - then say in one short sentence that it is ready. " +
+            "Write a long document (more than about 1,000 words) in parts: create_document with the title and the first sections, " +
+            "then add_to_document with the next sections, a few at a time, until it is complete.";
 
         /// <summary>The instructions that go with record_meeting.</summary>
         public const string MeetingInstructions =

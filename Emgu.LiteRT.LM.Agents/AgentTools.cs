@@ -1069,6 +1069,7 @@ namespace Emgu.LiteRT.LM.Agents
                 case "remove_task": return "Removing the scheduled task: " + Argument("task");
                 case "count_exercise": return "Counting your " + (Argument("exercise").Length > 0 ? Argument("exercise") : "jumping jacks");
                 case "create_document": return "Writing “" + Argument("title") + "”";
+                case "add_to_document": return "Writing more of the document";
                 case "record_meeting": return "Recording " + (Argument("title").Length > 0 ? "“" + Argument("title") + "”" : "the meeting");
                 case string stub when stub.StartsWith("use_", StringComparison.Ordinal): return "Getting more tools";
                 case "remove_goal": return "Removing the goal: " + Argument("goal");

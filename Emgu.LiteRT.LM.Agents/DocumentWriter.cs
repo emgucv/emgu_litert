@@ -53,6 +53,86 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Something to tell the model, e.g. that a PDF became a Word document; or null</summary>
         public string Note { get; }
+
+        /// <summary>
+        /// How many parts the document has: 1 when create_document made it, more once add_to_document added to it (the app
+        /// then replaces the document it showed for the previous part, <see cref="DocumentDraft"/>)
+        /// </summary>
+        public int Part { get; internal set; } = 1;
+
+        /// <summary>How many words the content has</summary>
+        public int Words { get; internal set; }
+
+        /// <summary>The content's headings (# and ##: the sections, not their subsections), in order</summary>
+        public IReadOnlyList<string> Headings { get; internal set; } = Array.Empty<string>();
+
+        /// <summary>True when it is written in parts (create_document with a <see cref="DocumentDraft"/>): the model is told
+        /// how to go on (<see cref="AgentTools.DocumentCreatedResult"/>)</summary>
+        public bool InParts { get; internal set; }
+    }
+
+    /// <summary>
+    /// A document written in parts: a model writes one in a single tool call - so within its reply budget and its context
+    /// window - and refuses a long one (Gemma 4 E4B, asked for 4,000 words, said it was "beyond the practical limits" and
+    /// offered to write it section by section; 1,300 words came in one call, 2026-11-24). create_document starts it,
+    /// add_to_document adds the next part, and each time the whole document is made again
+    /// (<see cref="AgentTools.CreateDocument(Func{GeneratedDocument, CancellationToken, Task{string}}, Func{string}, DocumentDraft, Func{FunctionCallContent})"/>).
+    /// One draft for a chat page: it is started again by each create_document.
+    /// </summary>
+    public sealed class DocumentDraft
+    {
+        private readonly List<string> _parts = new List<string>();
+
+        /// <summary>The title create_document gave</summary>
+        public string Title { get; private set; }
+
+        /// <summary>The format chosen when it was started ("word", "pdf" or "markdown")</summary>
+        public string Format { get; private set; }
+
+        /// <summary>How many parts it has; 0 before create_document</summary>
+        public int Parts => _parts.Count;
+
+        /// <summary>The content so far, in Markdown</summary>
+        public string Markdown => string.Join("\n\n", _parts);
+
+        // The tool call that brought the latest part (its content is shortened when the next part comes).
+        internal FunctionCallContent LatestCall { get; set; }
+
+        /// <summary>Start a document with its first part</summary>
+        public void Start(string title, string markdown, string format)
+        {
+            _parts.Clear();
+            LatestCall = null;
+            Title = title;
+            Format = format;
+            _parts.Add((markdown ?? string.Empty).Trim());
+        }
+
+        /// <summary>Add a part; false before <see cref="Start"/></summary>
+        public bool Add(string markdown)
+        {
+            if (_parts.Count == 0)
+                return false;
+            _parts.Add((markdown ?? string.Empty).Trim());
+            return true;
+        }
+
+        /// <summary>Forget the document (e.g. a new message: a document is written in parts within one reply)</summary>
+        public void Clear()
+        {
+            _parts.Clear();
+            LatestCall = null;
+            Title = null;
+            Format = null;
+        }
+
+        /// <summary>The whole document so far as a file</summary>
+        public GeneratedDocument ToDocument()
+        {
+            GeneratedDocument document = DocumentWriter.Create(Title, Markdown, Format);
+            document.Part = Math.Max(1, Parts);
+            return document;
+        }
     }
 
     /// <summary>
@@ -80,6 +160,16 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="format">The format</param>
         /// <returns>The document</returns>
         public static GeneratedDocument Create(string title, string markdown, string format)
+        {
+            GeneratedDocument document = CreateFile(title, markdown, format);
+            markdown = markdown ?? string.Empty;
+            document.Words = markdown.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Count(w => w.Any(char.IsLetterOrDigit));
+            document.Headings = Regex.Matches(markdown, @"^[ \t]{0,3}#{1,2}[ \t]+(.+?)[ \t#\r]*$", RegexOptions.Multiline)
+                .Cast<Match>().Select(m => m.Groups[1].Value.Replace("*", "").Trim()).Where(h => h.Length > 0).ToList();
+            return document;
+        }
+
+        private static GeneratedDocument CreateFile(string title, string markdown, string format)
         {
             title = string.IsNullOrWhiteSpace(title) ? "Document" : title.Trim();
             markdown = markdown ?? string.Empty;
@@ -954,32 +1044,139 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="userRequest">The user's message being answered, if known: a format it names wins over the
         /// model's (DocumentWriter.ChooseFormat)</param>
         /// <returns>The tool</returns>
-        public static AIFunction CreateDocument(Func<GeneratedDocument, CancellationToken, Task<string>> save, Func<string> userRequest = null)
+        public static AIFunction CreateDocument(Func<GeneratedDocument, CancellationToken, Task<string>> save, Func<string> userRequest = null) =>
+            CreateDocument(save, userRequest, null, null);
+
+        /// <summary>
+        /// create_document for a document that can be written in parts: it starts the draft, and
+        /// <see cref="AddToDocument"/> (add_to_document, with the same draft) adds the next parts, so a long document isn't
+        /// limited to what the model writes in one call. Once a part is in the file, its call's content is shortened to a
+        /// note, so the earlier parts don't fill the context window (LiteRtLmChatClient then starts its conversation again
+        /// with the shorter history).
+        /// </summary>
+        /// <param name="save">Saves and shows the document; returns the result for the model (<see cref="DocumentCreatedResult"/>).
+        /// A document whose <see cref="GeneratedDocument.Part"/> is more than 1 replaces the one shown for the previous part.</param>
+        /// <param name="userRequest">The user's message being answered, if known: a format it names wins over the model's</param>
+        /// <param name="draft">The document being written, shared with add_to_document; or null for create_document alone</param>
+        /// <param name="currentCall">The tool call being run, to shorten its content once it is in the file (e.g.
+        /// () => FunctionInvokingChatClient.CurrentContext?.CallContent); or null to leave it</param>
+        /// <returns>The tool</returns>
+        public static AIFunction CreateDocument(Func<GeneratedDocument, CancellationToken, Task<string>> save, Func<string> userRequest,
+            DocumentDraft draft, Func<FunctionCallContent> currentCall)
         {
             if (save == null)
                 throw new ArgumentNullException(nameof(save));
             return AIFunctionFactory.Create(
-                ([Description("The document's title, e.g. \"Packing list for Iceland\"")] string title,
-                 [Description("The whole document in Markdown: # headings, paragraphs, - lists, 1. numbered lists, **bold**, *italic*, | tables |")] string content,
+                async ([Description("The document's title, e.g. \"Packing list for Iceland\"")] string title,
+                 [Description("The document in Markdown: # headings, paragraphs, - lists, 1. numbered lists, **bold**, *italic*, | tables |")] string content,
                  [Description("word, pdf or markdown: pdf for something to print, markdown only if the user asks for it, else word")] string format = "word",
                  CancellationToken cancellationToken = default) =>
                 {
                     if (string.IsNullOrWhiteSpace(content))
-                        return Task.FromResult("No content: call create_document again with the whole document in content.");
-                    return save(DocumentWriter.Create(title, content, DocumentWriter.ChooseFormat(format, userRequest?.Invoke())), cancellationToken);
+                        return "No content: call create_document again with the document in content.";
+                    if (draft != null && IsShortenedNote(content))
+                        return NoteNotAPart;
+                    string chosen = DocumentWriter.ChooseFormat(format, userRequest?.Invoke());
+                    if (draft == null)
+                        return await save(DocumentWriter.Create(title, content, chosen), cancellationToken).ConfigureAwait(false);
+                    draft.Start(title, content, chosen);
+                    GeneratedDocument document = draft.ToDocument();
+                    document.InParts = true;
+                    string result = await save(document, cancellationToken).ConfigureAwait(false);
+                    KeepLatestPartOnly(draft, currentCall);
+                    return result;
                 },
                 "create_document",
-                "Creates a document file - Word, PDF or Markdown - from content you write in Markdown, and gives it to the user to open or share. Use it when the user asks for a document, a file, or something written up as Word, PDF or Markdown.");
+                draft == null
+                    ? "Creates a document file - Word, PDF or Markdown - from content you write in Markdown, and gives it to the user to open or share. Use it when the user asks for a document, a file, or something written up as Word, PDF or Markdown."
+                    : "Creates a document file - Word, PDF or Markdown - from content you write in Markdown, and gives it to the user to open or share. Use it when the user asks for a document, a file, or something written up as Word, PDF or Markdown. " +
+                      "A long document (more than about 1,000 words) is written in parts: put the first part here, then the rest with add_to_document.");
         }
 
         /// <summary>
-        /// The result for the model once the app has saved and shown a document.
+        /// add_to_document: adds the next part (Markdown) to the document create_document started in the same draft, makes
+        /// the whole file again and saves it (its <see cref="GeneratedDocument.Part"/> is more than 1: the app replaces the
+        /// document it showed).
+        /// </summary>
+        /// <param name="save">Saves and shows the document; returns the result for the model (<see cref="DocumentCreatedResult"/>)</param>
+        /// <param name="draft">The draft create_document started</param>
+        /// <param name="currentCall">The tool call being run, to shorten its content once it is in the file; or null</param>
+        /// <returns>The tool</returns>
+        public static AIFunction AddToDocument(Func<GeneratedDocument, CancellationToken, Task<string>> save, DocumentDraft draft,
+            Func<FunctionCallContent> currentCall = null)
+        {
+            if (save == null)
+                throw new ArgumentNullException(nameof(save));
+            if (draft == null)
+                throw new ArgumentNullException(nameof(draft));
+            return AIFunctionFactory.Create(
+                async ([Description("The next part of the document in Markdown, e.g. its next sections, each with its ## heading; not what is already in it")] string content,
+                 CancellationToken cancellationToken = default) =>
+                {
+                    if (string.IsNullOrWhiteSpace(content))
+                        return "No content: call add_to_document again with the next part in content.";
+                    if (IsShortenedNote(content))
+                        return NoteNotAPart;
+                    if (!draft.Add(content))
+                        return "There is no document to add to: call create_document first, with its title and first part.";
+                    GeneratedDocument document = draft.ToDocument();
+                    document.InParts = true;
+                    string result = await save(document, cancellationToken).ConfigureAwait(false);
+                    KeepLatestPartOnly(draft, currentCall);
+                    return result;
+                },
+                "add_to_document",
+                "Adds the next part to the document create_document made - a long document is written in parts - and gives the user the whole document again.");
+        }
+
+        // The calls before the latest keep a note instead of their text, which is in the file. The latest keeps its text: the
+        // model copies the shape of its previous call, and with every part shortened Gemma 4 E4B sent the note itself as the
+        // next parts (2026-11-24). So the history holds at most one part's text, besides the one being written.
+        private static void KeepLatestPartOnly(DocumentDraft draft, Func<FunctionCallContent> currentCall)
+        {
+            FunctionCallContent previous = draft.LatestCall;
+            if (previous?.Arguments != null && previous.Arguments.ContainsKey("content"))
+                previous.Arguments["content"] = ShortenedNote;
+            FunctionCallContent call = null;
+            try { call = currentCall?.Invoke(); } catch (InvalidOperationException) { }
+            draft.LatestCall = call;
+        }
+
+        // What a part's content becomes in the history once it is in the file. Gemma 4 E4B copied a note naming the part
+        // ("(Part 1 of the document, now in the file ...)") as the content of six further add_to_document calls, so it
+        // names nothing to copy, and a part that is only the note is refused (IsShortenedNote).
+        private const string ShortenedNote = "[removed to save room: this text is in the file]";
+
+        private static bool IsShortenedNote(string content) =>
+            Regex.IsMatch(content ?? string.Empty, @"^\W*(removed to save room|part \d+ of the document)", RegexOptions.IgnoreCase);
+
+        private const string NoteNotAPart = "That is the note left in place of a part already in the file, not new text: nothing was added. " +
+            "If the document is complete, tell the user in one short sentence that it is ready; otherwise call add_to_document with the full text of the next sections.";
+
+        /// <summary>
+        /// The result for the model once the app has saved and shown a document; for a document written in parts, its
+        /// size and headings so far and how to go on.
         /// </summary>
         public static string DocumentCreatedResult(GeneratedDocument document)
         {
-            return "Created \"" + document.FileName + "\" (" + document.Format + ", " + SizeText(document.Data.Length) + ") and gave it to the user to open or share." +
+            string size = document.Format + ", " + SizeText(document.Data.Length);
+            if (!document.InParts)
+                return "Created \"" + document.FileName + "\" (" + size + ") and gave it to the user to open or share." +
+                    (document.Note == null ? "" : " " + document.Note) +
+                    " Tell the user in one short sentence; don't repeat the document's content.";
+            string words = document.Words.ToString("N0", CultureInfo.InvariantCulture) + " words";
+            // Each result stays in the history: headings cut short (E4B's run to 40-80 characters).
+            string headings = document.Headings.Count == 0 ? "" : "; its headings: " +
+                string.Join("; ", document.Headings.Select(h => h.Length > 40 ? h.Substring(0, 40).TrimEnd() + "..." : h));
+            return (document.Part == 1
+                    ? "Created \"" + document.FileName + "\" (" + size + ", " + words + headings + ") and gave it to the user to open or share."
+                    : "Added part " + document.Part.ToString(CultureInfo.InvariantCulture) + " to \"" + document.FileName + "\" (now " + size + ", " + words + headings + ") and gave the user the whole document.") +
                 (document.Note == null ? "" : " " + document.Note) +
-                " Tell the user in one short sentence; don't repeat the document's content.";
+                // E4B, told "if parts are still to write, call add_to_document", once answered "I will now add the next
+                // sections" and stopped.
+                " Is it complete - every section, and the length, the user asked for? If not, call add_to_document now with" +
+                " the full text of the next sections (don't say you will: do it). Once it is complete, tell the user in one short" +
+                " sentence that it is ready - don't repeat its content.";
         }
 
         private static string SizeText(long bytes) =>

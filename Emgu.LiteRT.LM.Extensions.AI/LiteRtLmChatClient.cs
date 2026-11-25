@@ -765,9 +765,15 @@ namespace Emgu.LiteRT.LM.Extensions.AI
             return key.ToString();
         }
 
+        // A call's arguments count too: a tool may shorten its own call's arguments (add_to_document keeps a document's
+        // earlier parts in the file, out of the context window), and the conversation then starts again with them.
         private static String GetCallKey(FunctionCallContent call)
         {
-            return "\u0002call:" + call.CallId + ":" + call.Name + "\u0002";
+            StringBuilder key = new StringBuilder("\u0002call:").Append(call.CallId).Append(':').Append(call.Name);
+            if (call.Arguments != null)
+                foreach (KeyValuePair<String, Object> argument in call.Arguments)
+                    key.Append('\u0003').Append(argument.Key).Append('=').Append(argument.Value?.ToString());
+            return key.Append('\u0002').ToString();
         }
 
         private static ulong GetHash(ReadOnlySpan<byte> data)

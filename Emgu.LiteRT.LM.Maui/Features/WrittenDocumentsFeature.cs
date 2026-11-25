@@ -27,6 +27,12 @@ public sealed class WrittenDocumentsFeature : ChatFeature
 
     private string _prompt = string.Empty;
 
+    // The document being written in parts in the reply being written (create_document, then add_to_document), and the card
+    // and file shown for its latest part, which the next part replaces.
+    private readonly DocumentDraft _draft = new DocumentDraft();
+    private View _shownCard;
+    private ChatSavedFile _shownFile;
+
     /// <inheritdoc/>
     public override string Name => "written_documents";
 
@@ -45,14 +51,20 @@ public sealed class WrittenDocumentsFeature : ChatFeature
     public override Task PrepareAsync(ChatMessageContext context)
     {
         _prompt = context?.Prompt ?? string.Empty;
+        // A document is written in parts within one reply.
+        _draft.Clear();
+        _shownCard = null;
+        _shownFile = null;
         return Task.CompletedTask;
     }
+
+    private static FunctionCallContent CurrentCall() => FunctionInvokingChatClient.CurrentContext?.CallContent;
 
     /// <inheritdoc/>
     public override IEnumerable<ToolGroup> ToolGroups()
     {
         yield return new ToolGroup(ChatWrittenDocuments.GroupName, ChatWrittenDocuments.GroupSummary, ChatWrittenDocuments.GroupKeywords,
-            () => new AITool[] { AgentTools.CreateDocument(SaveAsync, () => _prompt) }.Concat(Meetings?.Tools(Host?.HandsFree == true) ?? Array.Empty<AITool>()),
+            () => new AITool[] { AgentTools.CreateDocument(SaveAsync, () => _prompt, _draft, CurrentCall), AgentTools.AddToDocument(SaveAsync, _draft, CurrentCall) }.Concat(Meetings?.Tools(Host?.HandsFree == true) ?? Array.Empty<AITool>()),
             () => Meetings?.Tools(Host?.HandsFree == true).Any() == true
                 ? ChatWrittenDocuments.Instructions + "\n\n" + ChatWrittenDocuments.MeetingInstructions
                 : ChatWrittenDocuments.Instructions,
@@ -61,7 +73,10 @@ public sealed class WrittenDocumentsFeature : ChatFeature
             rerunAfterStub: false);
     }
 
-    /// <summary>create_document's save: the document is kept with the reply being written, with a card above it.</summary>
+    /// <summary>
+    /// create_document's and add_to_document's save: the document is kept with the reply being written, with a card above
+    /// it; a later part of a document written in parts replaces the card and file of the part before.
+    /// </summary>
     /// <param name="document">The document</param>
     /// <param name="cancellationToken">Unused</param>
     /// <returns>What the model is told</returns>
@@ -69,8 +84,16 @@ public sealed class WrittenDocumentsFeature : ChatFeature
     {
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
-            Host.AddCardToReply(CreateCard(document.FileName, document.MediaType, document.Format, document.Data),
-                new ChatSavedFile(Kind, document.MediaType + "; name=" + document.FileName, document.Data));
+            if (document.Part > 1 && _shownCard != null && Host.Conversation != null)
+                foreach (ChatMessageItem item in Host.Conversation.Messages)
+                    if (item.Decorations.Remove(_shownCard))
+                    {
+                        item.SavedFiles.Remove(_shownFile);
+                        break;
+                    }
+            _shownCard = CreateCard(document.FileName, document.MediaType, document.Format, document.Data);
+            _shownFile = new ChatSavedFile(Kind, document.MediaType + "; name=" + document.FileName, document.Data);
+            Host.AddCardToReply(_shownCard, _shownFile);
             return AgentTools.DocumentCreatedResult(document);
         });
     }
