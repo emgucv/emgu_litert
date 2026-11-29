@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TfLiteBinaryDir>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\..\..\lib))</TfLiteBinaryDir>
+    <EmguLiteRtWebGpuLibrary>$(TfLiteBinaryDir)\runtimes\osx\native\libLiteRtWebGpuAccelerator.dylib</EmguLiteRtWebGpuLibrary>
+    <EmguLiteRtDawnLibrary>$(TfLiteBinaryDir)\runtimes\osx\native\libwebgpu_dawn.dylib</EmguLiteRtDawnLibrary>
+    <BaseOutputPath>$(TfLiteBinaryDir)\Build\$(MSBuildProjectName)\$(Platform)\</BaseOutputPath>
+  </PropertyGroup>
+
+  <!-- LiteRT's GPU (WebGPU) accelerator plugin, libLiteRtWebGpuAccelerator.dylib, and the Dawn library it links,
+       libwebgpu_dawn.dylib (found through its @rpath, so next to it): libLiteRt.dylib loads the plugin at run time when a
+       model asks for the GPU (LiteRT-LM's "gpu" backend), before the Metal one when both are there. An optional add-on.
+       Both are LiteRT-LM prebuilts (prebuilt/macos_arm64: Apple Silicon only, only system frameworks), copied to
+       lib/runtimes/osx/native/ by platforms/macos/bazel_build_macos. liblitert-lm.dylib itself loads without Dawn
+       (platforms/macos/weak_dawn_dependency.py), so Dawn ships here rather than in Emgu.LiteRT.LM.runtime.maui.macos. Like the
+       macOS dylibs of that package, a Mac Catalyst app loads them at run time from Contents/MonoBundle. -->
+  <ItemGroup Condition="Exists('$(EmguLiteRtWebGpuLibrary)') And Exists('$(EmguLiteRtDawnLibrary)')">
+    <None Include="$(EmguLiteRtWebGpuLibrary);$(EmguLiteRtDawnLibrary)">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <Pack>True</Pack>
+      <PackagePath>runtimes\maccatalyst-arm64\native</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\LM\Mac\Emgu.LiteRT.LM.runtime.maui.macos.csproj" />
+  </ItemGroup>
+
+  <Target Name="EmguLiteRtWebGpuMauiMacPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <Message Text="LiteRT WebGPU accelerator included: '$(EmguLiteRtWebGpuLibrary)' and '$(EmguLiteRtDawnLibrary)'" Importance="high" Condition="Exists('$(EmguLiteRtWebGpuLibrary)') And Exists('$(EmguLiteRtDawnLibrary)')" />
+    <Warning Text="LiteRT's WebGPU accelerator is not available: $(EmguLiteRtWebGpuLibrary) or $(EmguLiteRtDawnLibrary) is missing - run platforms/macos/bazel_build_macos darwin_arm64." Condition="!Exists('$(EmguLiteRtWebGpuLibrary)') Or !Exists('$(EmguLiteRtDawnLibrary)')" />
+  </Target>
+</Project>

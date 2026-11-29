@@ -32,8 +32,9 @@
     </Content>
   </ItemGroup>
   <!-- LiteRT-LM's C API (Apple Silicon only), P/Invoked directly by the Emgu.LiteRT.LM classes, and the prebuilt
-       libGemmaModelConstraintProvider.dylib and libwebgpu_dawn.dylib (Dawn, for its WebGPU sampler; since v0.19.0)
-       it depends on. Optional. -->
+       libGemmaModelConstraintProvider.dylib it depends on. Optional. (Dawn, which it also links, is optional: see
+       platforms/macos/weak_dawn_dependency.py; it isn't copied, like the WebGPU accelerator, which would make LiteRT
+       use WebGPU in place of Metal.) -->
   <ItemGroup Condition="Exists('$(TFLiteBinaryDir)\runtimes\osx\native\liblitert-lm.dylib')">
     <Content Include="$(TFLiteBinaryDir)\runtimes\osx\native\liblitert-lm.dylib">
       <Link>liblitert-lm.dylib</Link>
@@ -41,10 +42,6 @@
     </Content>
     <Content Include="$(TFLiteBinaryDir)\runtimes\osx\native\libGemmaModelConstraintProvider.dylib">
       <Link>libGemmaModelConstraintProvider.dylib</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="$(TFLiteBinaryDir)\runtimes\osx\native\libwebgpu_dawn.dylib" Condition="Exists('$(TFLiteBinaryDir)\runtimes\osx\native\libwebgpu_dawn.dylib')">
-      <Link>libwebgpu_dawn.dylib</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

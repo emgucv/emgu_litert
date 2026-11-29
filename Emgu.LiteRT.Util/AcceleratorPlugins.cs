@@ -15,16 +15,19 @@ namespace Emgu.LiteRT.Util
     /// <remarks>
     /// libLiteRt loads its accelerator plugins with dlopen and just the file name. On macOS that only finds a plugin
     /// on the library search path or in the current folder - not next to libLiteRt.dylib, where the
-    /// Emgu.LiteRT.Metal.runtime.* packages put libLiteRtMetalAccelerator.dylib (runtimes/osx/native in a .NET app): a
-    /// console app couldn't use the GPU unless it was started from that folder. Loading the plugin by its full path
-    /// first makes LiteRT's dlopen return the library that is already loaded. (Mac Catalyst apps found it in their
+    /// Emgu.LiteRT.Metal.runtime.* and Emgu.LiteRT.WebGPU.runtime.* packages put libLiteRtMetalAccelerator.dylib and
+    /// libLiteRtWebGpuAccelerator.dylib (runtimes/osx/native in a .NET app): a console app couldn't use the GPU unless it
+    /// was started from that folder. Loading the plugin by its full path first makes LiteRT's dlopen return the library
+    /// that is already loaded. The WebGPU plugin links libwebgpu_dawn.dylib by @rpath, with no rpath to its own folder, so
+    /// Dawn is loaded by its full path before it: dyld then finds it already loaded. (Mac Catalyst apps found it in their
     /// bundle either way; Android finds plugins in the app's library folder.) Emgu.LiteRT's Environment and
     /// Emgu.LiteRT.LM's Engine call Load before LiteRT registers its accelerators.
     /// </remarks>
     public static class AcceleratorPlugins
     {
-        // LiteRT's GPU accelerator plugins for macOS that may be installed next to libLiteRt.dylib.
-        private static readonly string[] MacPlugins = { "libLiteRtMetalAccelerator.dylib" };
+        // LiteRT's GPU accelerator plugins for macOS that may be installed next to libLiteRt.dylib, and the library the
+        // WebGPU one needs, first.
+        private static readonly string[] MacPlugins = { "libwebgpu_dawn.dylib", "libLiteRtMetalAccelerator.dylib", "libLiteRtWebGpuAccelerator.dylib" };
 
         private static int _loaded;
 

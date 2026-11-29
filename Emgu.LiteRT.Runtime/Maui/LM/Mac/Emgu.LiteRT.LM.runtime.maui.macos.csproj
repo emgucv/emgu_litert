@@ -17,20 +17,13 @@
        LiteRT-LM's prebuilt libGemmaModelConstraintProvider only exists for macOS, iOS and Android. A Mac Catalyst
        app can't link against a macOS dylib, but it can load one at run time, so this add-on ships the macOS
        liblitert-lm.dylib built by platforms/macos/bazel_build_macos (Apple Silicon only), with the
-       libGemmaModelConstraintProvider.dylib and libwebgpu_dawn.dylib it depends on (found through its @loader_path
-       rpath), in the app bundle's Contents/MonoBundle, where Emgu.LiteRT.LM's DllImport("liblitert-lm") finds them.
+       libGemmaModelConstraintProvider.dylib it depends on (found through its @loader_path rpath; Dawn, which it
+       links too, is optional since platforms/macos/weak_dawn_dependency.py and ships with the WebGPU accelerator in
+       Emgu.LiteRT.WebGPU.runtime.maui.macos), in the app bundle's Contents/MonoBundle, where Emgu.LiteRT.LM's DllImport("liblitert-lm") finds them.
        The libLiteRt.dylib it also links comes from Emgu.LiteRT.runtime.maui.macos, which ships the macOS
        libtfliteextern.dylib and libLiteRt.dylib the same way since 2026-11-09. -->
   <ItemGroup Condition="Exists('$(EmguLiteRtLmMacLibrary)')">
     <None Include="$(EmguLiteRtLmMacLibrary);$(EmguLiteRtLmMacBinaryDir)\libGemmaModelConstraintProvider.dylib">
-      <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <Pack>True</Pack>
-      <PackagePath>runtimes\maccatalyst-arm64\native</PackagePath>
-    </None>
-    <!-- Dawn, which liblitert-lm.dylib loads for its WebGPU sampler since LiteRT-LM v0.19.0. -->
-    <None Include="$(EmguLiteRtLmMacBinaryDir)\libwebgpu_dawn.dylib" Condition="Exists('$(EmguLiteRtLmMacBinaryDir)\libwebgpu_dawn.dylib')">
       <Link>%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

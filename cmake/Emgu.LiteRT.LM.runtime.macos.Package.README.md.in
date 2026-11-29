@@ -5,10 +5,10 @@ This package adds LiteRT-LM's native runtime, `liblitert-lm.dylib`, to Emgu Lite
 It contains, in `runtimes/osx/native`:
 
 - `liblitert-lm.dylib`: LiteRT-LM's C API.
-- `libGemmaModelConstraintProvider.dylib` and `libwebgpu_dawn.dylib`: LiteRT-LM prebuilt libraries that `liblitert-lm.dylib` needs.
+- `libGemmaModelConstraintProvider.dylib`: a LiteRT-LM prebuilt library that `liblitert-lm.dylib` needs.
 - `libomniextern.dylib`: Emgu's C API over LiteRT-LM's OmniEngine, for speech recognition, text to image and text to speech.
 
-It depends on `${EMGU_LITERT_MACOS_NUGET_ID}`, whose `libLiteRt.dylib` `liblitert-lm.dylib` links against. For the GPU, add the optional `${EMGU_LITERT_METAL_MACOS_NUGET_ID}` too.
+It depends on `${EMGU_LITERT_MACOS_NUGET_ID}`, whose `libLiteRt.dylib` `liblitert-lm.dylib` links against. For the GPU, add the optional `${EMGU_LITERT_METAL_MACOS_NUGET_ID}` too (or `${EMGU_LITERT_WEBGPU_MACOS_NUGET_ID}`, which also carries Dawn: `liblitert-lm.dylib` loads without it).
 
 ## Requirements
 

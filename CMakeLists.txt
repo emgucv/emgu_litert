@@ -751,6 +751,11 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   # lib/runtimes/osx/native/libLiteRtMetalAccelerator.dylib exists (HAVE_MACOS_LITERT_METAL, below).
   SET(EMGU_LITERT_METAL_MACOS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.Metal.runtime.macos")
   SET(EMGU_LITERT_METAL_MACOS_NUGET_TITLE "GPU (Metal) accelerator of ${EMGU_LITERT_NUGET_TITLE} for Mac OS console or asp.net application. (not for MAUI)")
+  # Emgu.LiteRT.WebGPU.runtime.macos: LiteRT's GPU (WebGPU) accelerator and the Dawn it needs, an optional alternative to
+  # the Metal one above (LiteRT tries WebGPU first when both are installed). Only built when
+  # lib/runtimes/osx/native/libLiteRtWebGpuAccelerator.dylib and libwebgpu_dawn.dylib exist (HAVE_MACOS_LITERT_WEBGPU, below).
+  SET(EMGU_LITERT_WEBGPU_MACOS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.WebGPU.runtime.macos")
+  SET(EMGU_LITERT_WEBGPU_MACOS_NUGET_TITLE "GPU (WebGPU) accelerator of ${EMGU_LITERT_NUGET_TITLE} for Mac OS console or asp.net application. (not for MAUI)")
   
   SET(EMGU_LITERT_UBUNTU_NUGET_ID "${EMGU_LITERT_NUGET_ID}.runtime.${NUGET_NATIVE_PLATFORM_ID_UBUNTU}") 
   SET(EMGU_LITERT_UBUNTU_NUGET_TITLE "Native runtime of ${EMGU_LITERT_NUGET_TITLE} for Ubuntu")
@@ -795,6 +800,10 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   # Emgu.LiteRT.Runtime/Maui/Metal/Mac/.
   SET(EMGU_LITERT_METAL_MAUI_MACOS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.Metal.runtime.maui.macos")
   SET(EMGU_LITERT_METAL_MAUI_MACOS_NUGET_TITLE "GPU (Metal) accelerator of ${EMGU_LITERT_NUGET_TITLE} for Maui Mac Catalyst")
+  # Emgu.LiteRT.WebGPU.runtime.maui.macos: the WebGPU accelerator and Dawn for Mac Catalyst - see
+  # Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/.
+  SET(EMGU_LITERT_WEBGPU_MAUI_MACOS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.WebGPU.runtime.maui.macos")
+  SET(EMGU_LITERT_WEBGPU_MAUI_MACOS_NUGET_TITLE "GPU (WebGPU) accelerator of ${EMGU_LITERT_NUGET_TITLE} for Maui Mac Catalyst")
   # Emgu.LiteRT.Metal.runtime.maui.ios: LiteRT's GPU (Metal) accelerator framework for iOS, an optional add-on to
   # ${EMGU_LITERT_MAUI_IOS_NUGET_ID} (whose LiteRt.framework loads it) that nothing depends on - see
   # Emgu.LiteRT.Runtime/Maui/Metal/iOS/.
@@ -854,6 +863,15 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
     CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SignPkg.Targets.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/Metal/Mac/SignPkg.Targets)
   ENDIF()
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.Metal.runtime.maui.macos.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/Metal/Mac/docs/README.md)
+
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.maui.macos.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/Directory.Build.props)
+  IF(EMGU_SIGN_FOUND AND WIN32)
+    CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SignBinary.Targets.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/SignBinary.Targets)
+  ENDIF()
+  IF(EMGU_NUGET_SIGN_FOUND AND WIN32)
+    CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SignPkg.Targets.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/SignPkg.Targets)
+  ENDIF()
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.maui.macos.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/docs/README.md)
 
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.Metal.runtime.maui.ios.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/Metal/iOS/Directory.Build.props)
   IF(EMGU_SIGN_FOUND AND WIN32)
@@ -1161,8 +1179,8 @@ IF(HAVE_MACOS_LITERT)
 		<dependency id=\"${EMGU_TFLITE_NUGET_ID}\" version=\"${EMGU_TFLITE_PACKAGE_VERSION}\" />
     </dependencies>")
   # LiteRT-LM's C API (built by platforms/macos/bazel_build_macos_fat, Apple Silicon only), P/Invoked directly by
-  # the Emgu.LiteRT.LM classes, plus the prebuilt libGemmaModelConstraintProvider.dylib and (since v0.19.0)
-  # libwebgpu_dawn.dylib it depends on, and libomniextern.dylib (Emgu's C API over LiteRT-LM's OmniEngine:
+  # the Emgu.LiteRT.LM classes, plus the prebuilt libGemmaModelConstraintProvider.dylib it depends on (and, since v0.19.0,
+  # Dawn, which loads without it now: it ships with the WebGPU accelerator), and libomniextern.dylib (Emgu's C API over LiteRT-LM's OmniEngine:
   # Emgu.LiteRT.LM's speech recognition, text to image and text to speech), in their own package.
   SET(HAVE_MACOS_LITERT_LM OFF)
   IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/liblitert-lm.dylib")
@@ -1170,10 +1188,6 @@ IF(HAVE_MACOS_LITERT)
     SET(EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST "
     <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\liblitert-lm.dylib\" target=\"runtimes\\osx\\native\" />
     <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libGemmaModelConstraintProvider.dylib\" target=\"runtimes\\osx\\native\" />")
-    IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/libwebgpu_dawn.dylib")
-      SET(EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST "${EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST}
-    <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libwebgpu_dawn.dylib\" target=\"runtimes\\osx\\native\" />")
-    ENDIF()
     IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/libomniextern.dylib")
       SET(EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST "${EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libomniextern.dylib\" target=\"runtimes\\osx\\native\" />")
@@ -1198,6 +1212,22 @@ IF(HAVE_MACOS_LITERT)
 	<file src=\"..\\..\\..\\miscellaneous\\nuget_icon.png\" target=\"icon.png\" />
 	<file src=\"README.md\" target=\"docs\\\" />")
     SET(EMGU_LITERT_METAL_MACOS_NUGET_DEPENDENCY "
+    <dependencies>
+		<dependency id=\"${EMGU_LITERT_MACOS_NUGET_ID}\" version=\"${CPACK_PACKAGE_DEPENDENCY_VERSION}\" />
+    </dependencies>")
+  ENDIF()
+  # LiteRT's GPU (WebGPU) accelerator and Google's Dawn, which it links (LiteRT-LM prebuilts, arm64 only, copied by
+  # platforms/macos/bazel_build_macos darwin_arm64), in their own optional package next to libLiteRt.dylib.
+  SET(HAVE_MACOS_LITERT_WEBGPU OFF)
+  IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/libLiteRtWebGpuAccelerator.dylib" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/libwebgpu_dawn.dylib")
+    SET(HAVE_MACOS_LITERT_WEBGPU ON)
+    SET(EMGU_LITERT_WEBGPU_MACOS_NUGET_FILE_LIST "
+    <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libLiteRtWebGpuAccelerator.dylib\" target=\"runtimes\\osx\\native\" />
+    <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libwebgpu_dawn.dylib\" target=\"runtimes\\osx\\native\" />
+	<file src=\"..\\..\\..\\${EMGU_LITERT_LICENSE_FILE}\" target=\"\" />
+	<file src=\"..\\..\\..\\miscellaneous\\nuget_icon.png\" target=\"icon.png\" />
+	<file src=\"README.md\" target=\"docs\\\" />")
+    SET(EMGU_LITERT_WEBGPU_MACOS_NUGET_DEPENDENCY "
     <dependencies>
 		<dependency id=\"${EMGU_LITERT_MACOS_NUGET_ID}\" version=\"${CPACK_PACKAGE_DEPENDENCY_VERSION}\" />
     </dependencies>")
@@ -1697,6 +1727,10 @@ ENDIF()
 IF(HAVE_MACOS_LITERT_METAL)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.Metal.runtime.macos.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.Metal.runtime.macos/Package.nuspec)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.Metal.runtime.macos.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.Metal.runtime.macos/README.md)
+ENDIF()
+IF(HAVE_MACOS_LITERT_WEBGPU)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.macos.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.macos/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.macos.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.macos/README.md)
 ENDIF()
 
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.runtime.ubuntu.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.runtime.ubuntu/Package.nuspec)

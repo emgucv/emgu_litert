@@ -22,6 +22,7 @@ IF(HAVE_MACOS_LITERT)
   add_subdirectory(Emgu.TF.Lite.runtime.macos)
   add_subdirectory(Emgu.LiteRT.LM.runtime.macos)
   add_subdirectory(Emgu.LiteRT.Metal.runtime.macos)
+  add_subdirectory(Emgu.LiteRT.WebGPU.runtime.macos)
 ENDIF()
 
 IF(HAVE_WINDOWS_LITERT_GPU)

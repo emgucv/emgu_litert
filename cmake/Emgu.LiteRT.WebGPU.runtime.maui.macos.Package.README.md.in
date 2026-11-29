@@ -1,0 +1,23 @@
+## About this package
+
+This optional package adds LiteRT's GPU (WebGPU) accelerator, `libLiteRtWebGpuAccelerator.dylib`, and the Dawn library it runs on, `libwebgpu_dawn.dylib` (Google's WebGPU implementation, which drives Metal), to Emgu LiteRT for MAUI Mac Catalyst. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+
+It depends on `Emgu.LiteRT.LM.runtime.maui.macos`, whose `libLiteRt.dylib` loads the accelerator when a language model runs on the GPU:
+
+```csharp
+await model.Init(backend: "gpu");
+```
+
+The GPU needs this package or `Emgu.LiteRT.Metal.runtime.maui.macos`; with neither, asking for the GPU fails (LiteRT-LM's engine can't be created), so load the model on the CPU instead.
+
+Use it when you want the GPU through WebGPU instead of Metal. On an Apple M1 with Gemma 4 E2B, generating about 150 tokens took 3.5 s through WebGPU and 3.8 s through Metal (a similar speed: Metal about 10% faster at generating, WebGPU's engine creation faster once its programs are cached), so the Metal accelerator is the default recommendation.
+
+**Both installed:** LiteRT tries the WebGPU accelerator first, so adding this package to an app that already has the Metal one switches that app's GPU from Metal to WebGPU. Remove one of them to choose.
+
+## Requirements
+
+- A Mac with Apple Silicon (arm64). Both libraries are LiteRT-LM prebuilts that Google only builds for macOS arm64.
+- Nothing to declare: the app bundle carries both next to `libLiteRt.dylib` (`Contents/MonoBundle`), and they use only system frameworks (Metal, Foundation).
+
+For online documentation please visit
+<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>

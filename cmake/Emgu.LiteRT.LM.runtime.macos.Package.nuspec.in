@@ -12,7 +12,7 @@
 	<icon>icon.png</icon>
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
 	<summary>Runtime package of liblitert-lm (LiteRT-LM's C API) for Mac OS console or asp.net applications (not for MAUI)</summary>
-    <description>This package contains liblitert-lm.dylib, LiteRT-LM's C API runtime used by Emgu.LiteRT.LM, for Mac OS console or asp.net applications on Apple Silicon (not for MAUI - use ${EMGU_LITERT_LM_MAUI_MACOS_NUGET_ID} there), together with its prebuilt libGemmaModelConstraintProvider.dylib and libwebgpu_dawn.dylib dependencies and libomniextern.dylib (speech recognition, text to image and text to speech). It depends on ${EMGU_LITERT_MACOS_NUGET_ID} (libLiteRt.dylib), which it links against dynamically.</description>
+    <description>This package contains liblitert-lm.dylib, LiteRT-LM's C API runtime used by Emgu.LiteRT.LM, for Mac OS console or asp.net applications on Apple Silicon (not for MAUI - use ${EMGU_LITERT_LM_MAUI_MACOS_NUGET_ID} there), together with its prebuilt libGemmaModelConstraintProvider.dylib dependency and libomniextern.dylib (speech recognition, text to image and text to speech). It depends on ${EMGU_LITERT_MACOS_NUGET_ID} (libLiteRt.dylib), which it links against dynamically.</description>
     <releaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM for Mac OS, built on LiteRT-LM ${LITERT_LM_VERSION}, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
 http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/</releaseNotes>
     <readme>docs/README.md</readme>

@@ -1,0 +1,28 @@
+## About this package
+
+This optional package adds LiteRT's GPU (WebGPU) accelerator, `libLiteRtWebGpuAccelerator.dylib`, and the Dawn library it runs on, `libwebgpu_dawn.dylib` (Google's WebGPU implementation, which drives Metal), to Emgu LiteRT for Mac OS console and asp.net applications. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. For a MAUI (Mac Catalyst) app, use `${EMGU_LITERT_WEBGPU_MAUI_MACOS_NUGET_ID}` instead.
+
+It depends on `${EMGU_LITERT_MACOS_NUGET_ID}`, whose `libLiteRt.dylib` loads the accelerator when a model runs on the GPU:
+
+```csharp
+// LiteRT-LM (Emgu.LiteRT.LM.Models)
+await model.Init(backend: "gpu");
+// LiteRT (Emgu.LiteRT)
+var compiledModel = new CompiledModel(environment, model, HwAccelerators.Gpu);
+```
+
+Both files are installed in the same folder as `libLiteRt.dylib` and `liblitert-lm.dylib` (`runtimes/osx/native`). The GPU needs this package or the Metal one (`${EMGU_LITERT_METAL_MACOS_NUGET_ID}`); with neither, asking for the GPU fails, so use the CPU instead.
+
+Use it when you want the GPU through WebGPU instead of Metal. On an Apple M1 with Gemma 4 E2B, generating about 150 tokens took 3.5 s through WebGPU and 3.8 s through Metal (a similar speed: Metal about 10% faster at generating, WebGPU's engine creation faster once its programs are cached), so the Metal accelerator is the default recommendation.
+
+**Both installed:** LiteRT tries the WebGPU accelerator first, so adding this package to an app that already has the Metal one switches that app's GPU from Metal to WebGPU. Remove one of them to choose.
+
+Dawn is in this package, not in `${EMGU_LITERT_LM_MACOS_NUGET_ID}`: `liblitert-lm.dylib` loads without it, and only this accelerator uses it.
+
+## Requirements
+
+- A Mac with Apple Silicon (arm64). Both libraries are LiteRT-LM prebuilts that Google only builds for macOS arm64.
+- Nothing else: they use only system frameworks (Metal, Foundation).
+
+For online documentation please visit
+<http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/>
