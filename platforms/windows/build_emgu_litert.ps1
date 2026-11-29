@@ -16,7 +16,7 @@
 
 .PARAMETER GpuBundleDirectory
     Optional Windows WebGPU bundle directory. Defaults to .tmp/wgpu/artifacts;
-    a validated gpu-build.json enables the Emgu.LiteRT.GPU.runtime.windows package.
+    a validated gpu-build.json enables the Emgu.LiteRT.WebGPU.runtime.windows package.
 
 .PARAMETER PackageFlag
     Pass "package" to also build the CPack zip package - matches the .bat's %3.
@@ -175,7 +175,7 @@ if ($DocFlag -eq "doc") {
 $DoMoveNuget = $false
 if ($NugetFlag -eq "nuget") {
     if (Test-Path (Join-Path $GpuBundleDirectory 'gpu-build.json')) {
-        $CmakeBuildTarget2 += 'Emgu.LiteRT.GPU.runtime.windows.nuget'
+        $CmakeBuildTarget2 += 'Emgu.LiteRT.WebGPU.runtime.windows.nuget'
         $DoMoveNuget = $true
     }
     if ($HasTfLite) {

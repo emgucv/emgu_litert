@@ -43,7 +43,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>
         /// Whether the app has a GPU accelerator for the language models. On Windows, only with the WebGPU bundle
-        /// (<c>platforms/windows/bazel_build_windows_gpu.ps1</c>, the <c>Emgu.LiteRT.GPU.runtime.windows</c> package):
+        /// (<c>platforms/windows/bazel_build_windows_gpu.ps1</c>, the <c>Emgu.LiteRT.WebGPU.runtime.windows</c> package):
         /// <c>libLiteRtWebGpuAccelerator.dll</c> and the Windows SDK's <c>dxcompiler.dll</c>, in the app's folder or its
         /// <c>runtimes\win-&lt;arch&gt;\native</c>. Without the accelerator a model on the GPU fails as its engine is made
         /// ("litert_lm_engine_create failed (Unknown)"). The accelerator alone isn't enough to go by: a CPU build that copies

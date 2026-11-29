@@ -435,7 +435,7 @@ if ($BuildLitertLm) {
     Copy-Item $GemmaPrebuilt "$NativeOutDir\libGemmaModelConstraintProvider.dll" -Force
     # Since LiteRT-LM v0.19.0 liblitert-lm.dll delay-loads webgpu_dawn.dll (Google's prebuilt Dawn, for its WebGPU sampler; Git LFS
     # like the Gemma library): it loads and runs on the CPU without it, and needs it for the GPU. Copied for local runs and
-    # for bazel_build_windows_gpu.ps1, whose bundle (Emgu.LiteRT.GPU.runtime.windows) ships it.
+    # for bazel_build_windows_gpu.ps1, whose bundle (Emgu.LiteRT.WebGPU.runtime.windows) ships it.
     $WebGpuDawn = Join-Path $WorkspaceDir "prebuilt\windows_x86_64\webgpu_dawn.dll"
     if ((Test-Path $WebGpuDawn) -and ((Get-Item $WebGpuDawn).Length -gt 1024)) {
         Copy-Item $WebGpuDawn "$NativeOutDir\webgpu_dawn.dll" -Force

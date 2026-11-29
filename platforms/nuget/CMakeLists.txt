@@ -26,7 +26,7 @@ IF(HAVE_MACOS_LITERT)
 ENDIF()
 
 IF(HAVE_WINDOWS_LITERT_GPU)
-  add_subdirectory(Emgu.LiteRT.GPU.runtime.windows)
+  add_subdirectory(Emgu.LiteRT.WebGPU.runtime.windows)
 ENDIF()
 
 #IF ( HAVE_ANDROID_LITE )

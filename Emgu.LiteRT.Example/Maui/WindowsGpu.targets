@@ -11,6 +11,6 @@
     <WindowsPackageType Condition="'$(EnableWindowsGpu)' == 'true' and '$(WindowsPackageType)' == ''">None</WindowsPackageType>
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableWindowsGpu)' == 'true'">
-    <PackageReference Include="Emgu.LiteRT.GPU.runtime.windows" Version="$(WindowsGpuRuntimePackageVersion)" />
+    <PackageReference Include="Emgu.LiteRT.WebGPU.runtime.windows" Version="$(WindowsGpuRuntimePackageVersion)" />
   </ItemGroup>
 </Project>

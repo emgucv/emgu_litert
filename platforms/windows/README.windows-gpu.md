@@ -84,7 +84,7 @@ The validated source bundle produces two packages:
 
 - **Emgu.LiteRT.runtime.windows** contains the matching `libLiteRt.dll`, including
   XNNPACK CPU support. It can run CPU inference without the GPU add-on.
-- **Emgu.LiteRT.GPU.runtime.windows** contains the five GPU DLLs and depends on
+- **Emgu.LiteRT.WebGPU.runtime.windows** contains the five GPU DLLs and depends on
   the exact version of the core package. It excludes the core and optional GPU sampler.
 
 Both support Windows x64 desktop and MAUI applications. Their build targets
@@ -102,7 +102,7 @@ at configure and before each package build. Without a GPU bundle, CPU packages
 continue to build and the GPU package target is omitted.
 
 The equivalent CMake option is `-DEMGU_WINDOWS_GPU_BUNDLE_DIR=<path>`; the targets
-are `Emgu.LiteRT.runtime.windows.nuget` and `Emgu.LiteRT.GPU.runtime.windows.nuget`.
+are `Emgu.LiteRT.runtime.windows.nuget` and `Emgu.LiteRT.WebGPU.runtime.windows.nuget`.
 The GPU target builds its core package first. TF Lite and LiteRT-LM runtime
 packages generated in the same build also depend on that paired core.
 

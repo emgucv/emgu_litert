@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package>
   <metadata>
-    <id>${EMGU_LITERT_GPU_WINDOWS_NUGET_ID}</id>
+    <id>${EMGU_LITERT_WEBGPU_WINDOWS_NUGET_ID}</id>
     <title>GPU (WebGPU / Direct3D 12) runtime of Emgu LiteRT for Windows x64</title>
     <version>${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}</version>
     <authors>${CPACK_PACKAGE_VENDOR}</authors>
@@ -29,7 +29,7 @@
     <file src="${EMGU_WINDOWS_GPU_BUNDLE_DIR}/licenses/ML-Drift.txt" target="docs/licenses" />
     <file src="${EMGU_WINDOWS_GPU_BUNDLE_DIR}/licenses/Dawn.txt" target="docs/licenses" />
     <file src="${EMGU_WINDOWS_GPU_BUNDLE_DIR}/licenses/DXC.txt" target="docs/licenses" />
-    <file src="Emgu.LiteRT.GPU.runtime.windows.targets" target="buildTransitive" />
+    <file src="Emgu.LiteRT.WebGPU.runtime.windows.targets" target="buildTransitive" />
     <file src="../../../${EMGU_LITERT_LICENSE_FILE}" target="" />
     <file src="../../../miscellaneous/nuget_icon.png" target="icon.png" />
     <file src="README.md" target="docs" />

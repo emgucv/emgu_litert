@@ -700,7 +700,7 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   SET(EMGU_LITERT_MODELS_CV_MAUI_NUGET_TITLE "${EMGU_LITERT_MODELS_CV_NUGET_TITLE} MAUI")
 
   # Select the paired core before configuring dependent runtime package IDs.
-  SET(EMGU_LITERT_GPU_WINDOWS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.GPU.runtime.windows")
+  SET(EMGU_LITERT_WEBGPU_WINDOWS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.WebGPU.runtime.windows")
   SET(EMGU_WINDOWS_GPU_BUNDLE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.tmp/wgpu/artifacts" CACHE PATH "Source-built Windows WebGPU bundle")
   SET(HAVE_WINDOWS_LITERT_GPU OFF)
   IF(WIN32 AND EXISTS "${EMGU_WINDOWS_GPU_BUNDLE_DIR}/gpu-build.json")
@@ -1089,7 +1089,7 @@ IF (HAVE_WINDESKTOP_LITE)
 	")
     # Not webgpu_dawn.dll (Google's prebuilt Dawn, 13 MB): since LiteRT-LM v0.19.0 liblitert-lm.dll delay-loads it,
     # for its WebGPU sampler only, so it loads and runs on the CPU without it. It ships in the optional
-    # Emgu.LiteRT.GPU.runtime.windows package (the Windows GPU bundle) instead.
+    # Emgu.LiteRT.WebGPU.runtime.windows package (the Windows GPU bundle) instead.
   ENDIF()
   IF(HAVE_WINDOWS_LITERT_LM AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/win-x64/native/libomniextern.dll")
     SET(EMGU_LITERT_LM_WINDOWS_NUGET_FILE_LIST "${EMGU_LITERT_LM_WINDOWS_NUGET_FILE_LIST}
@@ -1705,8 +1705,8 @@ CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.runtime.windows.Pac
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.runtime.windows.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.runtime.windows/README.md)
 
 IF(HAVE_WINDOWS_LITERT_GPU)
-  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.GPU.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.GPU.runtime.windows/Package.nuspec)
-  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.GPU.runtime.windows.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.GPU.runtime.windows/README.md)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.windows/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.windows.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.windows/README.md)
 ENDIF()
 
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.TF.Lite.runtime.windows/Package.nuspec)

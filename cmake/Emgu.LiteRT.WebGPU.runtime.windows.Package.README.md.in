@@ -1,6 +1,6 @@
 ## About this package
 
-`${EMGU_LITERT_GPU_WINDOWS_NUGET_ID}` adds Windows x64 GPU inference through
+`${EMGU_LITERT_WEBGPU_WINDOWS_NUGET_ID}` adds Windows x64 GPU inference through
 LiteRT's WebGPU accelerator and Dawn's Direct3D 12 backend. It works with desktop
 and Windows MAUI applications. It includes five DLLs from the validated
 source build: `libLiteRtWebGpuAccelerator.dll`, `webgpu_dawn.dll`,
@@ -15,7 +15,7 @@ enabled. The usual CPU native output in the repository is not modified.
 ## Usage
 
 ```xml
-<PackageReference Include="${EMGU_LITERT_GPU_WINDOWS_NUGET_ID}" Version="${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}" />
+<PackageReference Include="${EMGU_LITERT_WEBGPU_WINDOWS_NUGET_ID}" Version="${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}" />
 ```
 
 Build for `win-x64`. A compatible Direct3D 12 GPU with sufficient memory is
