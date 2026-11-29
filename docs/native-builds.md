@@ -118,7 +118,7 @@ Building `Emgu.LiteRT.Example/Maui/Maui.Demo.Lite.csproj` after pulling changes 
 ```bash
 platforms/macos/bazel_build_macos_fat
 ```
-Builds `arm64` and `x86_64` and writes the universal `lib/runtimes/osx/native/libtfliteextern.dylib` and `libLiteRt.dylib`, plus the universal `liblitert-lm.dylib`, `libomniextern.dylib`, `libGemmaModelConstraintProvider.dylib` and `libwebgpu_dawn.dylib` (needs `git -C LiteRT-LM lfs pull`; `libLiteRtMetalAccelerator.dylib` stays arm64 only) (plus the per-arch `*-darwin_arm64.dylib`/`*-darwin.dylib` they are `lipo`'d from). To build one architecture only (the universal files then contain just that one):
+Builds `arm64` and `x86_64` and writes the universal `lib/runtimes/osx/native/libtfliteextern.dylib` and `libLiteRt.dylib`, plus the universal `liblitert-lm.dylib`, `libomniextern.dylib`, `libGemmaModelConstraintProvider.dylib` and `libwebgpu_dawn.dylib` (needs `git -C LiteRT-LM lfs pull`; `libLiteRtMetalAccelerator.dylib` stays arm64 only) (the per-arch `*-darwin_arm64.dylib`/`*-darwin.dylib` they are `lipo`'d from are deleted at the end of `bazel_build_macos_fat`, so they aren't packaged; a single-architecture run keeps them). To build one architecture only (the universal files then contain just that one):
 ```bash
 platforms/macos/bazel_build_macos darwin_arm64   # or: darwin (x86_64, cross-compiled on Apple Silicon)
 ```

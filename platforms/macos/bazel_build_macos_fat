@@ -4,3 +4,9 @@ cd "$(dirname "$0")"
 
 ./bazel_build_macos darwin_arm64 || exit 1
 ./bazel_build_macos darwin || exit 1
+
+# Both architectures are built and lipo'd into the universal files now: the per-architecture copies they were made from
+# (libLiteRt-darwin.dylib, liblitert-lm-darwin_arm64.dylib, ...) are not needed, and would otherwise be packaged and
+# deployed next to them (about 60 MB, unsigned). Running bazel_build_macos for one architecture keeps them, since it
+# lipo's whatever is there.
+rm -f ../../lib/runtimes/osx/native/*-darwin.dylib ../../lib/runtimes/osx/native/*-darwin_arm64.dylib

@@ -185,7 +185,7 @@ jobs:
       run: >
         git -C LiteRT-LM lfs pull
         --include=prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/macos_arm64/libLiteRtMetalAccelerator.dylib,prebuilt/macos_arm64/libwebgpu_dawn.dylib
-    - name: Build universal libLiteRt.dylib and libtfliteextern.dylib, and arm64 liblitert-lm.dylib
+    - name: Build the universal libLiteRt, libtfliteextern, liblitert-lm and libomniextern dylibs
       run: platforms/macos/bazel_build_macos_fat
     - uses: actions/upload-artifact@v7
       with:
@@ -194,7 +194,9 @@ jobs:
           lib/runtimes/osx/native/libLiteRt.dylib
           lib/runtimes/osx/native/libtfliteextern.dylib
           lib/runtimes/osx/native/liblitert-lm.dylib
+          lib/runtimes/osx/native/libomniextern.dylib
           lib/runtimes/osx/native/libGemmaModelConstraintProvider.dylib
+          lib/runtimes/osx/native/libwebgpu_dawn.dylib
           lib/runtimes/osx/native/libLiteRtMetalAccelerator.dylib
         if-no-files-found: error
 
