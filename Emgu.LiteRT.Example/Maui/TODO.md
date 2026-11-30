@@ -637,5 +637,8 @@ Still open:
   given as the rows' numbers (done): Claude gets 4a right, the 12B reads it right but its compare step still marks 4a ❌ (it works out
   the rows and then writes the wrong order). Since 2026-11-23 the ordering is checked in code (`HomeworkCheck.CheckOrderings`: the copied
   table sorted, compared with the student's row numbers or labels; unit-tested with 4a's read, not yet run on the photos with the 12B).
-- [ ] The quick check accepts some wrong answers the per-question check catches (page one's 24.49, page two's question 3): a second
-  pass on the cards it marked ✅ with the picture is an option if a parent needs it.
+- [x] The quick check accepts some wrong answers the per-question check catches (page one's 24.49, page two's question 3): done
+  2026-11-30 as a second look: each question marked right is solved again from its own picture and compared again, a disagreement is
+  "can't tell" with both answers (FEATURES.md, "A second look at the questions marked right"); 24.49 is caught (✅ became ❓), the
+  two photos take about 4 minutes longer. Left: page two's 3 was ❌ already in that run, so it isn't shown to be caught by it; a wrong
+  answer the second look repeats (the same small model) still passes.

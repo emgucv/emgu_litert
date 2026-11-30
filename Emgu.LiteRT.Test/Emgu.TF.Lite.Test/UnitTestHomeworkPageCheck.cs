@@ -226,6 +226,42 @@ public class UnitTestHomeworkPageCheck
     }
 
     [Test]
+    public void ASecondLookDisagreeingTurnsARightMarkIntoCantTell()
+    {
+        // Page one's 2: the page's solve gave 24.49; the question's own picture says to use the square root of 6 = 2.45, which gives 24.5.
+        var items = HomeworkPageCheck.Parse(
+            "1. Question: Area of the square | Student's answer: 15.7 cm²\n2. Question: Find the length using sqrt 6 = 2.45 | Student's answer: 24.49\n3. Question: Blank one | Student's answer: [blank]\n4a. Question: p | Student's answer: 5\n4. Question: stem | Student's answer: [blank]\n5. Question: Wrong one | Student's answer: 9",
+            "1. 15.7 cm²\n2. 24.49\n4a. 5\n5. 7", "1. ✅ Correct\n2. ✅ Correct\n3. ❓ Not answered\n4a. ✅ Correct\n5. ❌ Not the same");
+        var candidates = HomeworkPageCheck.SecondLookCandidates(items);
+        Assert.That(candidates.Select(i => i.Label), Is.EqualTo(new[] { "1", "2", "4a" }));
+        var second = candidates.Select(HomeworkPageCheck.ForSecondLook).ToList();
+        Assert.That(second.All(i => i.MyAnswer.Length == 0 && i.Verdict == HomeworkVerdict.Pending));
+        HomeworkPageCheck.ApplySolved(second, "1. 15.7 cm²\n2. 24.5\n4a. 5");
+        HomeworkPageCheck.ApplyCheck(second, "1. ✅ Correct\n2. ❌ Not the same: the student wrote 24.49, the answer is 24.5\n4a. ✅ Correct");
+        HomeworkPageCheck.ApplySecondLook(items, second);
+        // Items in the read's order: 1, 2, 3, 4a, 4 (the stem), 5. Only 2 changed.
+        Assert.That(items.Select(i => i.Label), Is.EqualTo(new[] { "1", "2", "3", "4a", "4", "5" }));
+        Assert.That(items.Select(i => i.Verdict), Is.EqualTo(new[]
+        {
+            HomeworkVerdict.Correct, HomeworkVerdict.Unclear, HomeworkVerdict.NotAnswered, HomeworkVerdict.Correct, HomeworkVerdict.NotAnswered, HomeworkVerdict.Wrong
+        }));
+        HomeworkPageItem two = items.Single(i => i.Label == "2");
+        Assert.That(two.Detail, Does.Contain("24.5").And.Contain("24.49").And.Contain("check it yourself"));
+        // A stray ". " before the second look's answer is not shown.
+        var stray = new[] { HomeworkPageCheck.ForSecondLook(items.Single(i => i.Label == "1")) };
+        stray[0].MyAnswer = ". 24.5 cm";
+        stray[0].Verdict = HomeworkVerdict.Wrong;
+        HomeworkPageCheck.ApplySecondLook(items.Where(i => i.Label == "1"), stray);
+        Assert.That(items.Single(i => i.Label == "1").Detail, Does.Contain("gets 24.5 cm, but"));
+        // A second look with no answer of its own changes nothing.
+        var other = HomeworkPageCheck.Parse("7. Question: q | Student's answer: 3", "7. 3", "7. ✅ Correct");
+        var none = new[] { HomeworkPageCheck.ForSecondLook(other[0]) };
+        none[0].Verdict = HomeworkVerdict.Wrong;
+        HomeworkPageCheck.ApplySecondLook(other, none);
+        Assert.That(other[0].Verdict, Is.EqualTo(HomeworkVerdict.Correct));
+    }
+
+    [Test]
     public void TheQuestionThatHeldTheGapsAnswerIsReadAgainToo()
     {
         var items = HomeworkPageCheck.Parse(GapRead, string.Empty, string.Empty);

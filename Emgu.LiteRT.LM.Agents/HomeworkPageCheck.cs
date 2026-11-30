@@ -260,6 +260,51 @@ public static class HomeworkPageCheck
     private static decimal? Number(string text) =>
         decimal.TryParse(text.Replace(",", string.Empty), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal value) ? value : (decimal?)null;
 
+    /// <summary>
+    /// The items a second look is worth taking at: the first check marked them right. Blank answers, and a question's own line when it has
+    /// parts, are left out.
+    /// </summary>
+    /// <param name="items">The page check's items</param>
+    public static IReadOnlyList<HomeworkPageItem> SecondLookCandidates(IEnumerable<HomeworkPageItem> items)
+    {
+        List<HomeworkPageItem> all = (items ?? Enumerable.Empty<HomeworkPageItem>()).ToList();
+        return all.Where(i => i.Verdict == HomeworkVerdict.Correct && !IsStem(all, i) && i.StudentAnswer.Length > 0 && i.StudentAnswer != "[blank]").ToList();
+    }
+
+    /// <summary>
+    /// A copy of an item with no answer of the model's own, to be solved again from the question's own picture.
+    /// </summary>
+    /// <param name="item">The item the first check marked right</param>
+    public static HomeworkPageItem ForSecondLook(HomeworkPageItem item) => new HomeworkPageItem
+    {
+        Label = item.Label,
+        Question = item.Question,
+        Part = item.Part,
+        QuestionText = item.QuestionText,
+        StudentAnswer = item.StudentAnswer
+    };
+
+    /// <summary>
+    /// The first check said right; a second look (the question solved again from its own picture and compared again, so the question's
+    /// own instructions and hints are in view) may not agree. The mark then becomes "can't tell", with both answers: the second look
+    /// is the same small model, so a disagreement asks the parent to check, it does not condemn the student.
+    /// </summary>
+    /// <param name="items">The page check's items</param>
+    /// <param name="second">The copies (<see cref="ForSecondLook"/>) after the second solve and comparison; one without an answer of its own is ignored</param>
+    public static void ApplySecondLook(IEnumerable<HomeworkPageItem> items, IEnumerable<HomeworkPageItem> second)
+    {
+        List<HomeworkPageItem> looks = (second ?? Enumerable.Empty<HomeworkPageItem>()).ToList();
+        foreach (HomeworkPageItem item in items ?? Enumerable.Empty<HomeworkPageItem>())
+        {
+            HomeworkPageItem look = looks.FirstOrDefault(l => l.Label == item.Label);
+            if (look == null || look.Verdict == HomeworkVerdict.Correct || string.IsNullOrWhiteSpace(look.MyAnswer) || item.Verdict != HomeworkVerdict.Correct)
+                continue;
+            item.Verdict = HomeworkVerdict.Unclear;
+            item.Detail = "a second look at the question's own picture gets " + look.MyAnswer.Trim().TrimStart('.', ':', '-', ' ') + ", but the student wrote " + item.StudentAnswer.Trim() +
+                          ", which the first check accepted: check it yourself";
+        }
+    }
+
     // A question's own line when it has parts ("2." beside "2a.", "2b."): no answer of its own.
     private static bool IsStem(IEnumerable<HomeworkPageItem> items, HomeworkPageItem item) =>
         item.Part.Length == 0 && items.Any(i => i.Question == item.Question && i.Part.Length > 0);

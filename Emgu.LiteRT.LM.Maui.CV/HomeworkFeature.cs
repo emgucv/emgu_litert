@@ -482,6 +482,7 @@ public sealed class HomeworkFeature : ChatFeature
                 IReadOnlyList<HomeworkPageItem> items = HomeworkPageCheck.Parse(read, solved, check);
                 await RereadGapAnswersAsync(client, items, pages[page], page, token);
                 HomeworkPageCheck.AcceptSameNumber(items);
+                await SecondLookAsync(client, items, pages[page], page, token);
                 IReadOnlyList<HomeworkSection> sections = HomeworkPageCheck.Group(items, pages[page].Select(u => u.Unit.Question).Distinct().ToList());
                 foreach (HomeworkSection section in sections)
                 {
@@ -567,6 +568,35 @@ public sealed class HomeworkFeature : ChatFeature
             string read = HomeworkPageCheck.ReadList(changed);
             string check = HomeworkCheck.TidyCheck(await AskAsync(client, null, HomeworkCheck.ComparePrompt(read, HomeworkPageCheck.SolvedList(changed)), 600, ReasoningEffort.None, token));
             HomeworkPageCheck.ApplyCheck(changed, HomeworkCheck.CheckOrderings(read, check));
+        }
+
+        // The page's own solve can miss what a question itself says (page one's "use sqrt 6 = 2.45" makes 24.49 wrong and 24.5 right). For
+        // each question marked right, solve it again from its own picture (one request per question, its parts together), compare the
+        // student's answers with those, and turn a disagreement into "can't tell".
+        private async Task SecondLookAsync(IChatClient client, IReadOnlyList<HomeworkPageItem> items, IReadOnlyList<HomeworkPageUnit> units, int page, CancellationToken token)
+        {
+            string label = _images.Count > 1 ? "Page " + (page + 1) + " of " + _images.Count + ": " : string.Empty;
+            List<HomeworkPageItem> second = HomeworkPageCheck.SecondLookCandidates(items).Select(HomeworkPageCheck.ForSecondLook).ToList();
+            foreach (IGrouping<string, HomeworkPageItem> question in second.GroupBy(i => i.Question).ToList())
+            {
+                HomeworkPageUnit unit = units.FirstOrDefault(u => u.Unit.Question == question.Key);
+                byte[] crop = unit?.ParentCrop ?? unit?.Crop;
+                if (crop == null)
+                    continue;
+                Host.SetStatus(label + "a second look at question " + question.Key + "...");
+                string solved = await AskAsync(client, new[] { new DataContent(crop, "image/jpeg") },
+                    HomeworkCheck.SolvePrompt(string.Join("\n", question.Select(i => i.Label + ". " + i.QuestionText))), 1500, null, token);
+                HomeworkPageCheck.ApplySolved(question.ToList(), solved);
+            }
+            List<HomeworkPageItem> solvedAgain = second.Where(i => !string.IsNullOrWhiteSpace(i.MyAnswer)).ToList();
+            if (solvedAgain.Count == 0)
+                return;
+            Host.SetStatus(label + "comparing the second look...");
+            string read = HomeworkPageCheck.ReadList(solvedAgain);
+            string check = HomeworkCheck.TidyCheck(await AskAsync(client, null, HomeworkCheck.ComparePrompt(read, HomeworkPageCheck.SolvedList(solvedAgain)), 900, ReasoningEffort.None, token));
+            HomeworkPageCheck.ApplyCheck(solvedAgain, HomeworkCheck.CheckOrderings(read, check));
+            HomeworkPageCheck.AcceptSameNumber(solvedAgain);
+            HomeworkPageCheck.ApplySecondLook(items, solvedAgain);
         }
 
         // One request of its own (no tools, no earlier chat), with the pictures when given; the thinking is dropped from the text.

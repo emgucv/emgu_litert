@@ -1049,6 +1049,17 @@ Settings > "Search my videos" (off by default; the library's `VideoSearchFeature
   ("100.74" against "100.74 m") is never wrong (`AcceptSameNumber`: the comparison marked 4d "check units"). Result: 4d is 100.74 ✅
   (was "Not answered"), 5 stays ❌ with the student's 43.5 (right), the run takes about 8 minutes as before, 3 of 8 on the page. Unit
   tests: `UnitTestHomeworkPageCheck`.
+- **A second look at the questions marked right** (2026-11-30, Gemma 4 12B, Mac GPU, the two photos): the page's solve can miss what a
+  question itself says - page one's 2 says "use sqrt 6 = 2.45", so 24.5 is right and the student's 24.49 is wrong, yet the page check
+  solved 24.49 and marked it ✅ (the per-question check used to catch it). After the first marks (and the gap re-read), each question
+  marked right is solved again from its own picture (`SecondLookAsync` in `HomeworkFeature.cs`: one request per question, its parts
+  together, `HomeworkPageCheck.SecondLookCandidates` / `ForSecondLook`), the student's answers are compared with those answers in one
+  request per page, and a disagreement turns the ✅ into ❓ "a second look at the question's own picture gets 24.5 cm, but the student
+  wrote 24.49, which the first check accepted: check it yourself" (`ApplySecondLook`; not ❌, since the second look is the same small
+  model and can be wrong; the bare-number rule of `AcceptSameNumber` applies to it too). Result: page one's 2 is ❓ with that text,
+  page two's ✅ questions (1, 2, 6) stay ✅, the two photos took about 16 minutes (page one about 5, page two about 11) against about 12
+  without, "3 of 10 correct, 4 not the same, 3 not answered or can't tell". Not measured: a second look on the E4B, and the second look
+  on a page whose ✅ are all right (it should add only its requests: one per question and one comparison).
 - **One homework chip** (2026-11-16): "🔬 Check each question" is removed; "📝 Check homework" (the quick check above) is the only
   homework check. It still segments each page with PP-OCR for the question pictures, but there is no plan step (Skip, Check them,
   Stop) and no per-question requests. The summary card that ends the reply is now a plain card. Chats saved with the old per-question
