@@ -531,28 +531,30 @@ def opencv():
     emgu = os.path.join(NUGET, "emgu.cv", "5.1.0.6721", "LICENSE.txt")
     add(category, "Emgu CV", "GPL-3.0 or Emgu commercial licence", read(emgu), version="5.1.0",
         copyright="Copyright (C) Emgu Corporation", url="https://www.emgu.com", used_for="Image decoding and drawing in the demos")
-    cv = "https://raw.githubusercontent.com/opencv/opencv/4.12.0/"
-    add(category, "OpenCV", "Apache-2.0", fetch(cv + "LICENSE") + "\n\n" + fetch(cv + "COPYRIGHT"), version="4.12.0",
+    cv = "https://raw.githubusercontent.com/opencv/opencv/5.1.0/"
+    add(category, "OpenCV", "Apache-2.0", fetch(cv + "LICENSE") + "\n\n" + fetch(cv + "COPYRIGHT"), version="5.1.0",
         url="https://opencv.org")
-    # The libraries OpenCV builds into Emgu CV's runtime ("3rdparty dependencies" in its build information).
+    # The libraries OpenCV builds into Emgu CV's runtime ("3rdparty dependencies" in its build information, the docs/*_version_string.inc
+    # of the Emgu.CV.runtime.maui.mini.* packages: Android, iOS and Mac Catalyst of 5.1.0.6721).
     for name, version, license, path, url in [
-        ("libjpeg-turbo", "3.1.0", "IJG, BSD-3-Clause and zlib", "3rdparty/libjpeg-turbo/LICENSE.md", "https://libjpeg-turbo.org"),
-        ("libpng", "1.6.43", "libpng-2.0", "3rdparty/libpng/LICENSE", "http://www.libpng.org"),
-        ("libtiff", "4.6.0", "libtiff", "3rdparty/libtiff/COPYRIGHT", "https://libtiff.gitlab.io/libtiff/"),
+        ("libjpeg-turbo", "3.1.2", "IJG, BSD-3-Clause and zlib", "3rdparty/libjpeg-turbo/LICENSE.md", "https://libjpeg-turbo.org"),
+        ("libpng", "1.6.57", "libpng-2.0", "3rdparty/libpng/LICENSE", "http://www.libpng.org"),
+        ("libtiff", "4.7.2", "libtiff", "3rdparty/libtiff/LICENSE.md", "https://libtiff.gitlab.io/libtiff/"),
         ("libwebp", None, "BSD-3-Clause", "3rdparty/libwebp/COPYING", "https://developers.google.com/speed/webp"),
-        ("OpenJPEG", "2.5.3", "BSD-2-Clause", "3rdparty/openjpeg/LICENSE", "https://www.openjpeg.org"),
-        ("OpenEXR", "2.3.0", "BSD-3-Clause", "3rdparty/openexr/LICENSE", "https://openexr.com"),
-        ("cpufeatures", None, "BSD-2-Clause", "3rdparty/cpufeatures/LICENSE", "https://github.com/opencv/opencv/tree/4.x/3rdparty/cpufeatures"),
+        ("OpenJPEG", "2.5.4", "BSD-2-Clause", "3rdparty/openjpeg/LICENSE", "https://www.openjpeg.org"),
+        ("HarfBuzz", "14.2.1", "MIT", "3rdparty/harfbuzz/COPYING", "https://harfbuzz.github.io"),
+        ("ittnotify (in OpenCV)", None, "BSD-3-Clause or GPL-2.0-only", "3rdparty/ittnotify/src/ittnotify/BSD-3-Clause.txt", "https://github.com/intel/ittapi"),
+        ("cpufeatures", None, "BSD-2-Clause", "3rdparty/cpufeatures/LICENSE", "https://github.com/opencv/opencv/tree/5.1.0/3rdparty/cpufeatures"),
         ("Protocol Buffers (in OpenCV)", "3.19.1", "BSD-3-Clause", "3rdparty/protobuf/LICENSE", "https://protobuf.dev"),
-        ("FlatBuffers (in OpenCV)", "23.5.9", "Apache-2.0", "3rdparty/flatbuffers/LICENSE.txt", "https://github.com/google/flatbuffers"),
-        ("zlib (in OpenCV)", "1.3.0.1", "zlib", "3rdparty/zlib/LICENSE", "https://zlib.net"),
+        ("FlatBuffers (in OpenCV)", "25.9.23", "Apache-2.0", "3rdparty/flatbuffers/LICENSE.txt", "https://github.com/google/flatbuffers"),
+        ("zlib (in OpenCV)", "1.3.2 (Apple), 1.3.0.1 (Android)", "zlib", "3rdparty/zlib/LICENSE", "https://zlib.net"),
     ]:
         add(category, name, license, fetch(cv + path), version=version, url=url)
     # Carotene has no licence file of its own: its sources carry it.
     header = fetch(cv + "hal/carotene/src/add.cpp").split("*/")[0]
     add(category, "Carotene", "BSD-3-Clause", re.sub(r"^\s*/?\*+ ?", "", header, flags=re.MULTILINE),
-        copyright="Copyright (C) 2014, NVIDIA Corporation", url="https://github.com/opencv/opencv/tree/4.12.0/hal/carotene")
-    add(category, "KleidiCV", "Apache-2.0", APACHE, version="0.5.0", copyright="Arm Limited",
+        copyright="Copyright (C) 2014, NVIDIA Corporation", url="https://github.com/opencv/opencv/tree/5.1.0/hal/carotene")
+    add(category, "KleidiCV", "Apache-2.0", APACHE, version="26.09", copyright="Arm Limited",
         url="https://gitlab.arm.com/kleidi/kleidicv")
     add(category, "Tesseract OCR", "Apache-2.0", fetch("https://raw.githubusercontent.com/tesseract-ocr/tesseract/5.5.0/LICENSE"),
         url="https://github.com/tesseract-ocr/tesseract")
