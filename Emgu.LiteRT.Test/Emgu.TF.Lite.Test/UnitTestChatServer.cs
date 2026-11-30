@@ -298,7 +298,7 @@ public class UnitTestChatServer
         Assert.That(request.Options.Instructions, Is.EqualTo("Be kind."));
         Assert.That(request.Options.Reasoning?.Effort, Is.Not.EqualTo(ReasoningEffort.None));
         Assert.That(request.Messages.Single().Text, Is.EqualTo("Hi"));
-        Assert.That(host.Requests.Single().Device, Is.EqualTo("Test phone"));
+        Assert.That((await host.RequestAsync(r => true)).Device, Is.EqualTo("Test phone"));
 
         // Not streamed.
         model.Replies.Enqueue(new[] { Update(new TextContent("Fine.")) });
@@ -354,7 +354,7 @@ public class UnitTestChatServer
         // No model loaded: 503, which the OpenAI client throws.
         host.Served = null;
         Assert.ThrowsAsync<ClientResultException>(() => host.Client().GetResponseAsync(new[] { new ChatMessage(ChatRole.User, "Hi") }));
-        Assert.That(host.Requests.Last().Status, Is.EqualTo(503));
+        Assert.That((await host.RequestAsync(r => r.Status == 503)).Status, Is.EqualTo(503));
 
         // A wrong pairing code: 401.
         HttpResponseMessage pair = await http.PostAsync(host.Url + "pair", new StringContent("{\"code\":\"999999x\",\"device\":\"Intruder\"}"));
@@ -384,8 +384,8 @@ public class UnitTestChatServer
         GeneratedEmbeddings<Embedding<float>> embeddings = await generator.GenerateAsync(new[] { "a cat", "the dog" }, new EmbeddingGenerationOptions { Dimensions = 3 });
         Assert.That(embeddings.Select(e => e.Vector.ToArray()), Is.EqualTo(new[] { ScriptedEmbedder.Vector("a cat", 0), ScriptedEmbedder.Vector("the dog", 1) }));
         Assert.That(search.Requests.Single().Options.Dimensions, Is.EqualTo(3));
-        Assert.That(host.Requests.Last().Path, Is.EqualTo("/v1/embeddings"));
-        Assert.That(host.Requests.Last().Device, Is.EqualTo("Test phone"));
+        ServerRequestInfo embeddingRequest = await host.RequestAsync(r => r.Path == "/v1/embeddings");
+        Assert.That(embeddingRequest.Device, Is.EqualTo("Test phone"));
 
         // A query, as JSON numbers: "input_type" reaches the generator.
         HttpResponseMessage query = await http.PostAsync(host.Url + "v1/embeddings", new StringContent("{\"input\":\"cats\",\"input_type\":\"query\",\"encoding_format\":\"float\"}"));
@@ -520,7 +520,7 @@ public class UnitTestChatServer
         Assert.That((picture.Png, picture.Seed, picture.Elapsed), Is.EqualTo((png, 42L, TimeSpan.FromSeconds(19))));
         Assert.That((await phone.GenerateAsync("a cat", null, CancellationToken.None)).Seed, Is.EqualTo(7));
         Assert.That(asked, Is.EqualTo(new[] { ("a red fox in the snow", (long?)42), ("a cat", (long?)null) }));
-        Assert.That(host.Requests.Last().Path, Is.EqualTo("/v1/images/generations"));
+        Assert.That((await host.RequestAsync(r => r.Path == "/v1/images/generations")).Path, Is.EqualTo("/v1/images/generations"));
 
         // The model's refusal is a bad request with its words; no image model is 503; no token is 401.
         refuse = true;
@@ -551,13 +551,14 @@ public class UnitTestChatServer
         // Spaces come before the picture while it is drawn; the client reads past them.
         using var phone = new ServerImageGenerator(() => host.Url + "v1", () => host.Token, "bonsai-image-4b-gpu");
         Assert.That((await phone.GenerateAsync("a fox", 9, CancellationToken.None)).Png, Is.EqualTo(png));
-        Assert.That(host.Requests.Last().Status, Is.EqualTo(200));
+        Assert.That((await host.RequestAsync(r => r.Path == "/v1/images/generations")).Status, Is.EqualTo(200));
 
         // A failure after the status (200) was sent is in the body.
         fail = true;
         Assert.That(Assert.ThrowsAsync<InvalidOperationException>(() => phone.GenerateAsync("a fox", 9, CancellationToken.None)).Message,
             Does.Contain("couldn't draw it").And.Contain("ran out of memory"));
-        Assert.That((host.Requests.Last().Status, host.Requests.Last().Error), Is.EqualTo((500, "The GPU ran out of memory.")));
+        ServerRequestInfo failed = await host.RequestAsync(r => r.Status == 500);
+        Assert.That((failed.Status, failed.Error), Is.EqualTo((500, "The GPU ran out of memory.")));
     }
 
     [Test]
@@ -880,6 +881,24 @@ public class UnitTestChatServer
         public ServedEmbeddings Embeddings { get; set; }
         public ServedImages Images { get; set; }
         public List<ServerRequestInfo> Requests { get; } = new List<ServerRequestInfo>();
+
+        // The server logs a request (RequestCompleted) after the response has been written, so the client can return first:
+        // wait for the latest request that matches instead of reading Requests right away.
+        public async Task<ServerRequestInfo> RequestAsync(Func<ServerRequestInfo, bool> match)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                lock (Requests)
+                {
+                    ServerRequestInfo found = Requests.LastOrDefault(match);
+                    if (found != null)
+                        return found;
+                }
+                await Task.Delay(50);
+            }
+            Assert.Fail("The server didn't log the request in 10 s.");
+            return null;
+        }
 
         public static async Task<ServerHost> StartAsync(IChatClient model)
         {
