@@ -134,4 +134,143 @@ public class UnitTestHomeworkPageCheck
         Assert.That(sections.Single().Items.Select(i => i.Label), Is.EqualTo(new[] { "1a" }));
         Assert.That(sections.Single().Verdict, Is.EqualTo(HomeworkVerdict.Correct));
     }
+
+    // An answer written in the gap above the next question (the model read the question above as blank and gave the gap's value to
+    // the question below): the question above is read again from its own picture, and so is the one that held its value.
+    private const string GapRead =
+        "4c. Question: 3.7 x 4 | Student's answer: 14.8\n" +
+        "4d. Question: 3 x 33.58 | Student's answer: [blank]\n" +
+        "5. Question: Divide 43.5 into 3 equal parts | Student's answer: 100.74 (on top), 43.5 (below)\n" +
+        "6. Question: 2.5 + 2.5 | Student's answer: 5";
+
+    [Test]
+    public void ABlankAnswerWithHandwritingInItsRegionIsReadAgain()
+    {
+        var items = HomeworkPageCheck.Parse(GapRead, "4c. 14.8\n4d. 100.74\n5. 14.5\n6. 5", "4c. ✅ Correct\n4d. ❓ Not answered\n5. ❌ Not the same\n6. ✅ Correct");
+        // 4d's region has a line the recognizer was unsure of (handwriting); the printed regions have none.
+        var handwriting = new System.Collections.Generic.Dictionary<string, bool> { ["4d"] = true, ["6"] = false };
+        var again = HomeworkPageCheck.RereadCandidates(items, i => handwriting.TryGetValue(i.Label, out bool yes) && yes);
+        Assert.That(again.Select(i => i.Label), Is.EqualTo(new[] { "4d" }));
+        // A blank answer with no handwriting (the student left it empty) is not read again.
+        Assert.That(HomeworkPageCheck.RereadCandidates(items, i => false), Is.Empty);
+    }
+
+    [Test]
+    public void AQuestionWithPartsHasNoStemToReadAgain()
+    {
+        var items = HomeworkPageCheck.Parse("1. Question: Write a decimal | Student's answer: [blank]\n1a. Question: a | Student's answer: [blank]", string.Empty, string.Empty);
+        Assert.That(HomeworkPageCheck.RereadCandidates(items, i => true).Select(i => i.Label), Is.EqualTo(new[] { "1a" }));
+    }
+
+    [Test]
+    public void HandwritingIsALineTheRecognizerWasUnsureOf()
+    {
+        Assert.That(HomeworkPageCheck.HasHandwriting(new[] { "4d. Multiply 3 x 33.58", "100.74 [unsure]" }), Is.True);
+        Assert.That(HomeworkPageCheck.HasHandwriting(new[] { "4d. Multiply 3 x 33.58" }), Is.False);
+        Assert.That(HomeworkPageCheck.HasHandwriting(null), Is.False);
+    }
+
+    [Test]
+    public void ANumberTheQuestionDoesNotContainIsWhatTheStudentWrote()
+    {
+        // 4d: the recognizer read the handwritten 100.74 in the gap confidently (no [unsure]), but the printed question has no such number.
+        var d = new HomeworkPageItem { Label = "4d", Question = "4", Part = "d", StudentAnswer = "[blank]", QuestionText = "About how long would 3 blue whales be if they swam head to tail?" };
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(d, new[] { "Ocean Sunfish // 2.95", "d) About how long would 3 blue whales be if they swam head to tail?", "100.74" }.SelectMany(t => t.Split(new[] { " // " }, System.StringSplitOptions.None))), Is.True);
+        // 7: left blank; every number in its region (and the label's own "7") is the printed question's.
+        var seven = new HomeworkPageItem { Label = "7", Question = "7", StudentAnswer = "[blank]", QuestionText = "Encke's Comet appears every 3.3 years, first seen in 1786. When was the last time before 1800 (the 1700s)?" };
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(seven, new[] { "Encke's Comet appears in our sky every 3.3 years. It was first seen in 1786.", "7.", "When was the last time the comet was seen in the 1700s (that is, before 1800)?", "Show your work." }), Is.False);
+        // An unsure line counts whatever the numbers say.
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(seven, new[] { "7.", "x [unsure]" }), Is.True);
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(seven, null), Is.False);
+    }
+
+    [Test]
+    public void ANumberInsideASentenceIsThePrintedQuestionsNotTheStudents()
+    {
+        // 8a: the model shortened the question and left its numbers out; they are still inside printed sentences.
+        var a = new HomeworkPageItem { Label = "8a", Question = "8", Part = "a", StudentAnswer = "[blank]", QuestionText = "How much less is this than the Canadian average?" };
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(a, new[] { "a) In Canada, the average ecological footprint is 7.25 hectares of land per person.", "In Sudbury, the ecological footprint is 6.87 hectares per person. How much less" }), Is.False);
+        // A line that is only a number the question lacks is an answer ("100.74"), with a unit or a full stop after it too.
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(a, new[] { "a) In Canada", "0.38 hectares." }), Is.False);
+        Assert.That(HomeworkPageCheck.HasWrittenAnswer(a, new[] { "a) In Canada", "0.38" }), Is.True);
+    }
+
+    [Test]
+    public void OnlyAnItemWithoutAnAnswerOfItsOwnTakesTheSolvedOne()
+    {
+        var items = HomeworkPageCheck.Parse(GapRead, "4c. 14.8\n6. 5", string.Empty).ToList();
+        HomeworkPageItem c = items.Single(i => i.Label == "4c"), d = items.Single(i => i.Label == "4d");
+        HomeworkPageCheck.ApplySolved(new[] { c, d }, "4c. 15\n4d. 100.74");
+        Assert.That((c.MyAnswer, d.MyAnswer), Is.EqualTo(("14.8", "100.74")));
+    }
+
+    [Test]
+    public void ABareNumberEqualToTheModelsAnswerIsNotWrongForALeftOutUnit()
+    {
+        HomeworkPageItem Wrong(string student, string mine) => new HomeworkPageItem { Label = "4d", Question = "4", Part = "d", StudentAnswer = student, MyAnswer = mine, Verdict = HomeworkVerdict.Wrong, Detail = "the student wrote " + student };
+        var same = Wrong("100.74", "100.74 m");
+        var thousands = Wrong("1,200", "1200 km");
+        var different = Wrong("100.79", "100.74 m");
+        var withUnit = Wrong("100.74 cm", "100.74 m");
+        var severalNumbers = Wrong("3", "3 pens for 2.88");
+        var correct = Wrong("5", "5");
+        correct.Verdict = HomeworkVerdict.Correct;
+        HomeworkPageCheck.AcceptSameNumber(new[] { same, thousands, different, withUnit, severalNumbers, correct });
+        Assert.That(same.Verdict, Is.EqualTo(HomeworkVerdict.Correct));
+        Assert.That(same.Detail, Is.Empty);
+        Assert.That(thousands.Verdict, Is.EqualTo(HomeworkVerdict.Correct));
+        Assert.That(different.Verdict, Is.EqualTo(HomeworkVerdict.Wrong));
+        Assert.That(withUnit.Verdict, Is.EqualTo(HomeworkVerdict.Wrong));
+        Assert.That(severalNumbers.Verdict, Is.EqualTo(HomeworkVerdict.Wrong));
+        Assert.That(correct.Verdict, Is.EqualTo(HomeworkVerdict.Correct));
+    }
+
+    [Test]
+    public void TheQuestionThatHeldTheGapsAnswerIsReadAgainToo()
+    {
+        var items = HomeworkPageCheck.Parse(GapRead, string.Empty, string.Empty);
+        HomeworkPageItem d = items.Single(i => i.Label == "4d");
+        d.StudentAnswer = "100.74";
+        Assert.That(HomeworkPageCheck.Rivals(items, d).Select(i => i.Label), Is.EqualTo(new[] { "5" }));
+        // A number that only contains the answer's digits is not the same answer: 3 in 3.5 or 33.58, 5 in 5.5.
+        HomeworkPageItem c = items.Single(i => i.Label == "4c");
+        c.StudentAnswer = "3";
+        Assert.That(HomeworkPageCheck.Rivals(items, c), Is.Empty);
+        c.StudentAnswer = "14.8";
+        Assert.That(HomeworkPageCheck.Rivals(items, c), Is.Empty);
+        // A blank answer has no rivals.
+        d.StudentAnswer = "[blank]";
+        Assert.That(HomeworkPageCheck.Rivals(items, d), Is.Empty);
+    }
+
+    [Test]
+    public void ANewComparisonMarksTheItemsWhoseAnswerChanged()
+    {
+        var items = HomeworkPageCheck.Parse(GapRead, "4d. 100.74\n5. 14.5", "4d. ❓ Not answered\n5. ❌ Not the same");
+        HomeworkPageItem d = items.Single(i => i.Label == "4d"), five = items.Single(i => i.Label == "5");
+        d.StudentAnswer = "100.74";
+        five.StudentAnswer = "[blank]";
+        var changed = new[] { d, five };
+        Assert.That(HomeworkPageCheck.ReadList(changed), Does.StartWith("4d. Question: 3 x 33.58 | Student's answer: 100.74\n5. Question: Divide 43.5"));
+        Assert.That(HomeworkPageCheck.SolvedList(changed), Is.EqualTo("4d. 100.74\n5. 14.5"));
+        HomeworkPageCheck.ApplyCheck(changed, "4d. ✅ Correct");
+        Assert.That(d.Verdict, Is.EqualTo(HomeworkVerdict.Correct));
+        // The comparison doesn't list a blank answer: it is "not answered".
+        Assert.That(five.Verdict, Is.EqualTo(HomeworkVerdict.NotAnswered));
+        d.StudentAnswer = "100.7";
+        HomeworkPageCheck.ApplyCheck(new[] { d }, "4d. ❌ Not the same: the student wrote 100.7, the answer is 100.74");
+        Assert.That((d.Verdict, d.Detail), Is.EqualTo((HomeworkVerdict.Wrong, "the student wrote 100.7, the answer is 100.74")));
+    }
+
+    [Test]
+    public void ARereadsReplyIsJustTheAnswer()
+    {
+        Assert.That(HomeworkCheck.RereadAnswer("100.74"), Is.EqualTo("100.74"));
+        Assert.That(HomeworkCheck.RereadAnswer("**Answer:** \"100.74\""), Is.EqualTo("100.74"));
+        Assert.That(HomeworkCheck.RereadAnswer("The student's answer is 3, 4, 2, 1"), Is.EqualTo("3, 4, 2, 1"));
+        Assert.That(HomeworkCheck.RereadAnswer("[blank]"), Is.EqualTo("[blank]"));
+        Assert.That(HomeworkCheck.RereadAnswer("Nothing."), Is.EqualTo("[blank]"));
+        Assert.That(HomeworkCheck.RereadAnswer("  "), Is.EqualTo("[blank]"));
+        Assert.That(HomeworkCheck.RereadPrompt("3 x 33.58"), Does.Contain("3 x 33.58").And.Contain("[blank]"));
+    }
 }

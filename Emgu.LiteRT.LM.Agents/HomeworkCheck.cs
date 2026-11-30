@@ -27,6 +27,27 @@ public static class HomeworkCheck
         "2a. Question: ... | Student's answer: ...\n" +
         "Write only the list." + NoteLine(note);
 
+    /// <summary>
+    /// The extra request for an answer the page read left blank although the question's region has handwriting (an answer written in
+    /// the gap above the next question): look at that question's own picture and read only what was written for it.
+    /// </summary>
+    /// <param name="question">The question as the page read gave it (shortened)</param>
+    public static string RereadPrompt(string question) =>
+        "This picture is one question of a student's homework" + (string.IsNullOrWhiteSpace(question) ? "." : ": " + question.Trim() + ".") +
+        " Look for what the student wrote by hand as the answer to this question: it can be beside the question, below it, or in " +
+        "the space just above or below the printed text. Copy it exactly as it is written, even when it looks wrong. If you cannot " +
+        "read a character write [?] in its place: never guess a digit. If the student wrote nothing for this question write [blank]. " +
+        "Reply with the answer only.";
+
+    /// <summary>The answer in a re-read's reply: no label, no quotes; "[blank]" when it says nothing was written.</summary>
+    /// <param name="reply">The model's reply to <see cref="RereadPrompt"/></param>
+    public static string RereadAnswer(string reply)
+    {
+        string text = (reply ?? string.Empty).Replace("**", string.Empty).Trim();
+        text = Regex.Replace(text, @"^(the\s+)?(student'?s\s+)?answer\s*(is)?\s*[:\-–—]?\s*", string.Empty, RegexOptions.IgnoreCase).Trim().Trim('"', '\u201C', '\u201D', '`').Trim();
+        return text.Length == 0 || Regex.IsMatch(text, @"^\W*\[?\(?(blank|nothing|none|empty)\)?\]?\W*$", RegexOptions.IgnoreCase) ? "[blank]" : text;
+    }
+
     /// <summary>The second request: solve the questions alone.</summary>
     /// <param name="questions">The questions, without the student's answers (<see cref="QuestionsOnly"/>)</param>
     public static string SolvePrompt(string questions) =>

@@ -1034,6 +1034,21 @@ Settings > "Search my videos" (off by default; the library's `VideoSearchFeature
   still got the gap answer (read as 100.79 this time). The other differences from the earlier 12B run are the usual run-to-run
   variation (3 ✅ wrong, 4a and 4b read right). So a sentence does not move the 12B's attribution; the sentence was reverted.
   Claude got 4d right without any hint, so this is a small-model problem.
+- **Gap answers, read again from the question's own picture** (2026-11-30, Gemma 4 12B, Mac GPU, page two of the two photos): an answer
+  written in the gap above the next question (4d's 100.74, above question 5) is read by the page request as the next question's, and the
+  question above it as `[blank]`. Segmenting already gives that handwriting to the question above (4d's region has the line "100.74"),
+  but the page request never sees the regions. Now, after the page read, `RereadGapAnswersAsync` (`HomeworkFeature.cs`) looks at each
+  item the read left blank whose region seems to hold an answer (`HomeworkPageCheck.HasWrittenAnswer`: a line the recognizer was unsure
+  of, or a line that is only a number the question does not contain - the recognizer reads handwritten digits confidently, so
+  "unsure" alone missed 4d; a number inside a printed sentence does not count, which kept 7 and 8a-8c, blank, from being read again:
+  the first version counted those and took about 16 minutes instead of 8, five re-reads at about a minute each). That region's
+  picture is read alone (`HomeworkCheck.RereadPrompt`, with thinking: without it the digits were read 100.79 once, with it 100.74
+  twice); an answer found replaces the blank, any other item whose read answer holds the same number is read again from its own picture
+  (`Rivals`), the page's solve is run again for an item it skipped (4d had no answer of its own, so the comparison said "can't tell:
+  the answer is missing"), and only those items are compared again. A bare number that equals the number of the model's own answer
+  ("100.74" against "100.74 m") is never wrong (`AcceptSameNumber`: the comparison marked 4d "check units"). Result: 4d is 100.74 ✅
+  (was "Not answered"), 5 stays ❌ with the student's 43.5 (right), the run takes about 8 minutes as before, 3 of 8 on the page. Unit
+  tests: `UnitTestHomeworkPageCheck`.
 - **One homework chip** (2026-11-16): "🔬 Check each question" is removed; "📝 Check homework" (the quick check above) is the only
   homework check. It still segments each page with PP-OCR for the question pictures, but there is no plan step (Skip, Check them,
   Stop) and no per-question requests. The summary card that ends the reply is now a plain card. Chats saved with the old per-question

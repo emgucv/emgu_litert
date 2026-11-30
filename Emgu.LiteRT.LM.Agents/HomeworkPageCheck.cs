@@ -143,6 +143,127 @@ public static class HomeworkPageCheck
         return items;
     }
 
+    /// <summary>Whether a region's text (<c>HomeworkPageUnit.Text</c>) has a line the recognizer was unsure of: handwriting, which printed text isn't.</summary>
+    /// <param name="regionText">What the recognizer read on each line of the region</param>
+    public static bool HasHandwriting(IEnumerable<string> regionText) =>
+        (regionText ?? Enumerable.Empty<string>()).Any(t => t != null && t.IndexOf("[unsure]", StringComparison.OrdinalIgnoreCase) >= 0);
+
+    /// <summary>
+    /// Whether a region seems to hold what the student wrote for an item: a line the recognizer was unsure of (<see cref="HasHandwriting"/>),
+    /// or a line that is only a number the question does not contain. The recognizer reads digits confidently even in handwriting, and
+    /// an answer stands on a line of its own, while the numbers of the printed question are inside its sentences.
+    /// </summary>
+    /// <param name="item">The item, with the question as the page read gave it</param>
+    /// <param name="regionText">What the recognizer read on each line of the item's region</param>
+    public static bool HasWrittenAnswer(HomeworkPageItem item, IEnumerable<string> regionText)
+    {
+        if (HasHandwriting(regionText))
+            return true;
+        string question = item.QuestionText ?? string.Empty;
+        foreach (string line in regionText ?? Enumerable.Empty<string>())
+        {
+            Match only = Regex.Match(line ?? string.Empty, @"^\W*(\d+(?:[.,]\d+)*)\W*$");
+            if (only.Success && only.Groups[1].Value != item.Question && question.IndexOf(only.Groups[1].Value, StringComparison.Ordinal) < 0)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The items to read again from their own picture: the page read left them blank, yet the region has handwriting. That is an
+    /// answer written in the gap between two questions, which the page read gave to the question below (or to none).
+    /// </summary>
+    /// <param name="items">The page check's items</param>
+    /// <param name="regionHasHandwriting">Whether an item's region has handwriting (<see cref="HasHandwriting"/>; false when it has no region)</param>
+    public static IReadOnlyList<HomeworkPageItem> RereadCandidates(IEnumerable<HomeworkPageItem> items, Func<HomeworkPageItem, bool> regionHasHandwriting) =>
+        (items ?? Enumerable.Empty<HomeworkPageItem>())
+            .Where(i => (i.StudentAnswer.Length == 0 || i.StudentAnswer == "[blank]") && !IsStem(items, i) && regionHasHandwriting(i))
+            .ToList();
+
+    /// <summary>
+    /// The other items whose read answer contains the answer just found for <paramref name="changed"/> (the question below, which the
+    /// page read gave the gap's answer to): they are read again from their own pictures too.
+    /// </summary>
+    /// <param name="items">The page check's items</param>
+    /// <param name="changed">The item whose answer was read again, with its new answer</param>
+    public static IReadOnlyList<HomeworkPageItem> Rivals(IEnumerable<HomeworkPageItem> items, HomeworkPageItem changed)
+    {
+        string answer = changed.StudentAnswer.Trim();
+        if (answer.Length == 0 || answer == "[blank]")
+            return new List<HomeworkPageItem>();
+        var token = new Regex(@"(?<![\w.])" + Regex.Escape(answer) + @"(?![\w]|\.\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return (items ?? Enumerable.Empty<HomeworkPageItem>()).Where(i => i != changed && token.IsMatch(i.StudentAnswer)).ToList();
+    }
+
+    /// <summary>The read list of some items, in the form of the first request: "4d. Question: ... | Student's answer: ...".</summary>
+    /// <param name="items">The items</param>
+    public static string ReadList(IEnumerable<HomeworkPageItem> items) =>
+        string.Join("\n", items.Select(i => i.Label + ". Question: " + i.QuestionText + " | Student's answer: " + i.StudentAnswer));
+
+    /// <summary>The model's own answers of some items, in the form of the second request: "4d. 100.74".</summary>
+    /// <param name="items">The items</param>
+    public static string SolvedList(IEnumerable<HomeworkPageItem> items) =>
+        string.Join("\n", items.Select(i => i.Label + ". " + i.MyAnswer));
+
+    /// <summary>
+    /// Mark the items from a new comparison (<see cref="HomeworkCheck.TidyCheck"/>), after their answers were read again: the mark and
+    /// its words are replaced; an item the comparison does not list, or a blank answer, keeps the "not answered" or "can't tell" mark.
+    /// </summary>
+    /// <param name="items">The items whose answer changed</param>
+    /// <param name="check">The tidied comparison of those items</param>
+    public static void ApplyCheck(IReadOnlyList<HomeworkPageItem> items, string check)
+    {
+        IReadOnlyList<HomeworkPageItem> marked = Parse(ReadList(items), SolvedList(items), check);
+        foreach (HomeworkPageItem item in items)
+        {
+            HomeworkPageItem found = marked.FirstOrDefault(m => m.Label == item.Label);
+            item.Verdict = found != null ? found.Verdict : (item.StudentAnswer == "[blank]" ? HomeworkVerdict.NotAnswered : HomeworkVerdict.Unclear);
+            item.Detail = found?.Detail ?? string.Empty;
+        }
+    }
+
+    /// <summary>The model's own answers for some items, from a solve request's reply ("4d. 100.74"): only an item without one takes it.</summary>
+    /// <param name="items">The items</param>
+    /// <param name="solved">The reply to <see cref="HomeworkCheck.SolvePrompt"/> for those items</param>
+    public static void ApplySolved(IReadOnlyList<HomeworkPageItem> items, string solved)
+    {
+        IReadOnlyList<HomeworkPageItem> found = Parse(string.Empty, solved, string.Empty);
+        foreach (HomeworkPageItem item in items)
+            if (string.IsNullOrWhiteSpace(item.MyAnswer))
+                item.MyAnswer = found.FirstOrDefault(f => f.Label == item.Label)?.MyAnswer ?? string.Empty;
+    }
+
+    /// <summary>
+    /// A wrong mark is taken back when the student's answer is just the number the model's own answer has ("100.74" against "100.74 m"):
+    /// the comparison counts a unit the student left out as a difference, which a number written alone is not.
+    /// </summary>
+    /// <param name="items">The page check's items</param>
+    public static void AcceptSameNumber(IEnumerable<HomeworkPageItem> items)
+    {
+        foreach (HomeworkPageItem item in items ?? Enumerable.Empty<HomeworkPageItem>())
+        {
+            if (item.Verdict != HomeworkVerdict.Wrong)
+                continue;
+            Match student = Regex.Match(item.StudentAnswer ?? string.Empty, @"^\W*(\d+(?:[.,]\d+)*)\W*$");
+            if (!student.Success)
+                continue;
+            // The model's answer: one number, with a unit or a few words around it.
+            MatchCollection mine = Regex.Matches(item.MyAnswer ?? string.Empty, @"\d+(?:[.,]\d+)*");
+            if (mine.Count == 1 && Number(mine[0].Value) == Number(student.Groups[1].Value) && Regex.IsMatch(item.MyAnswer, @"^\W*\d+(?:[.,]\d+)*[^\d]{0,12}$"))
+            {
+                item.Verdict = HomeworkVerdict.Correct;
+                item.Detail = string.Empty;
+            }
+        }
+    }
+
+    private static decimal? Number(string text) =>
+        decimal.TryParse(text.Replace(",", string.Empty), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal value) ? value : (decimal?)null;
+
+    // A question's own line when it has parts ("2." beside "2a.", "2b."): no answer of its own.
+    private static bool IsStem(IEnumerable<HomeworkPageItem> items, HomeworkPageItem item) =>
+        item.Part.Length == 0 && items.Any(i => i.Question == item.Question && i.Part.Length > 0);
+
     /// <summary>
     /// One section per top-level question: those with a region of the page first, in the page's order, then the questions the check
     /// listed that no region has.

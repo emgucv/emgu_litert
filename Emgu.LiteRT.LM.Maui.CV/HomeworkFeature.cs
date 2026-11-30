@@ -479,8 +479,10 @@ public sealed class HomeworkFeature : ChatFeature
                 foreach (HomeworkPageUnit unit in pages[page])
                     if (!crops.ContainsKey(unit.Unit.Question))
                         crops[unit.Unit.Question] = unit.ParentCrop ?? unit.Crop;
-                IReadOnlyList<HomeworkSection> sections = HomeworkPageCheck.Group(
-                    HomeworkPageCheck.Parse(read, solved, check), pages[page].Select(u => u.Unit.Question).Distinct().ToList());
+                IReadOnlyList<HomeworkPageItem> items = HomeworkPageCheck.Parse(read, solved, check);
+                await RereadGapAnswersAsync(client, items, pages[page], page, token);
+                HomeworkPageCheck.AcceptSameNumber(items);
+                IReadOnlyList<HomeworkSection> sections = HomeworkPageCheck.Group(items, pages[page].Select(u => u.Unit.Question).Distinct().ToList());
                 foreach (HomeworkSection section in sections)
                 {
                     var q = new Question { Label = section.Question, Page = page, Verdict = section.Verdict };
@@ -516,6 +518,55 @@ public sealed class HomeworkFeature : ChatFeature
                 Rows = summary.Select(q => new SavedRow { Label = q.Label, Page = q.Page, Verdict = q.Verdict.ToString() }).ToList()
             })));
             return HomeworkCheck.Summary(new[] { HomeworkPageCheck.Marks(all) });
+        }
+
+        // An answer written in the gap above the next question is read by the page request as the next question's, and the question
+        // above it as blank. For each blank answer whose region has handwriting, look at that region alone: if it holds an answer, take
+        // it, read the question that held the same value from its own region too, and compare just those items again.
+        private async Task RereadGapAnswersAsync(IChatClient client, IReadOnlyList<HomeworkPageItem> items, IReadOnlyList<HomeworkPageUnit> units, int page, CancellationToken token)
+        {
+            HomeworkPageUnit UnitOf(HomeworkPageItem item) => units.FirstOrDefault(u => u.Label == item.Label);
+            string label = _images.Count > 1 ? "Page " + (page + 1) + " of " + _images.Count + ": " : string.Empty;
+            async Task<string> RereadAsync(HomeworkPageItem item)
+            {
+                HomeworkPageUnit unit = UnitOf(item);
+                byte[] crop = unit?.Crop ?? unit?.ParentCrop;
+                if (crop == null)
+                    return item.StudentAnswer;
+                Host.SetStatus(label + "looking again at " + item.Label + "...");
+                string reply = await AskAsync(client, new[] { new DataContent(crop, "image/jpeg") }, HomeworkCheck.RereadPrompt(item.QuestionText), 600, null, token);
+                return HomeworkCheck.RereadAnswer(reply);
+            }
+            var changed = new List<HomeworkPageItem>();
+            foreach (HomeworkPageItem item in HomeworkPageCheck.RereadCandidates(items, i => UnitOf(i) is HomeworkPageUnit u && HomeworkPageCheck.HasWrittenAnswer(i, u.Text)))
+            {
+                string answer = await RereadAsync(item);
+                if (answer == "[blank]")
+                    continue;
+                item.StudentAnswer = answer;
+                changed.Add(item);
+                foreach (HomeworkPageItem rival in HomeworkPageCheck.Rivals(items, item))
+                    if (!changed.Contains(rival))
+                    {
+                        rival.StudentAnswer = await RereadAsync(rival);
+                        changed.Add(rival);
+                    }
+            }
+            if (changed.Count == 0)
+                return;
+            // The page's solve can have skipped the question (nothing to compare with): solve it from the whole page.
+            List<HomeworkPageItem> unsolved = changed.Where(i => string.IsNullOrWhiteSpace(i.MyAnswer)).ToList();
+            if (unsolved.Count > 0)
+            {
+                Host.SetStatus(label + "solving again...");
+                string solved = await AskAsync(client, new[] { _images[page] },
+                    HomeworkCheck.SolvePrompt(string.Join("\n", unsolved.Select(i => i.Label + ". " + i.QuestionText))), 600, null, token);
+                HomeworkPageCheck.ApplySolved(unsolved, solved);
+            }
+            Host.SetStatus(label + "comparing again...");
+            string read = HomeworkPageCheck.ReadList(changed);
+            string check = HomeworkCheck.TidyCheck(await AskAsync(client, null, HomeworkCheck.ComparePrompt(read, HomeworkPageCheck.SolvedList(changed)), 600, ReasoningEffort.None, token));
+            HomeworkPageCheck.ApplyCheck(changed, HomeworkCheck.CheckOrderings(read, check));
         }
 
         // One request of its own (no tools, no earlier chat), with the pictures when given; the thinking is dropped from the text.
