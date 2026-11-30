@@ -223,6 +223,45 @@ public class UnitTestHomeworkLayout
         Assert.That(HomeworkLayout.Segment(Parse(PageTwo), 1200, 1600).Count(u => u.Question == "3"), Is.EqualTo(1));
     }
 
+    // A worksheet with two columns of questions: 1-3 on the left, 4-6 on the right (each with parts a and b), a title across the top.
+    private const string TwoColumns = @"
+1 200 60 800 40|Practice worksheet
+2 100 150 60 30|1.|1.
+3 170 150 330 30|Add 4 and 5
+4 120 190 300 30|a) 9|a) 9
+5 100 300 60 30|2.|2.
+6 170 300 330 30|Add 6 and 7
+7 120 340 300 30|a) 13|a) 13
+8 100 450 60 30|3.|3.
+9 170 450 330 30|Add 1 and 1
+10 120 490 300 30|a) 2|a) 2
+11 650 150 60 30|4.|4.
+12 720 150 330 30|Add 2 and 2
+13 670 190 300 30|a) 4|a) 4
+14 650 300 60 30|5.|5.
+15 720 300 330 30|Add 3 and 3
+16 670 340 300 30|a) 6|a) 6
+17 650 450 60 30|6.|6.
+18 720 450 330 30|Add 8 and 8
+19 670 490 300 30|a) 16|a) 16";
+
+    [Test]
+    public void TwoColumnsAreReadLeftColumnFirst()
+    {
+        var units = HomeworkLayout.Segment(Parse(TwoColumns), 1200, 1600);
+        Assert.That(units.Select(u => u.Label), Is.EqualTo(new[] { "1a", "2a", "3a", "4a", "5a", "6a" }));
+        Assert.That(units.First(u => u.Label == "4a").ParentLines, Is.EquivalentTo(new[] { 11, 12, 13 }), "4 keeps its own lines, not question 1's row");
+        Assert.That(units.First(u => u.Label == "3a").ParentLines, Is.EquivalentTo(new[] { 8, 9, 10 }));
+    }
+
+    [Test]
+    public void OneColumnPageIsNotSplit()
+    {
+        // A decimal or a handwritten number in the middle of the page is not a second margin of questions.
+        var units = HomeworkLayout.Segment(Parse(PageTwo), 1200, 1600);
+        Assert.That(units.Count, Is.EqualTo(21));
+    }
+
     [Test]
     public void NoLabelsMeansNoUnits()
     {
