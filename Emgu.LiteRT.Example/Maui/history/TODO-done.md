@@ -530,8 +530,21 @@ gallery / the Pictures folder), "Share..." and "Save image...".
         the packing list in one. The largest input was 3,157 tokens. E4B writes fewer words than asked, in parts as in one
         call. Model-free: `UnitTestDocumentWriter.ALongDocumentIsWrittenInParts`.
       A document is written in parts within one reply (the draft is cleared for each message): "add a section to that
-      document" in a later message isn't supported. Not tried: a phone's 4k window (a 1,700-word first part wouldn't fit
-      its reply budget), Gemma 4 E2B, and the cards replacing each other in the app (the screen was locked).
+      document" in a later message isn't supported. Not tried: the cards replacing each other in the app (the screen was
+      locked).
+- [x] Long content with Gemma 4 E2B and in a 4k window (2026-11-30, Windows GPU console, the same prompts). No change
+      was needed: at 4k the reply budget is ~3,400 tokens (4,096 - the ~620-token prompt - 64), room for a ~2,000-word
+      part, and neither model wrote a longer one.
+      - E2B never calls add_to_document: it writes the whole document in one create_document call, with every section
+        asked for and fewer words, the same at 8k and 4k. At 8k: the bicycle report's ten sections in 1,587 words
+        (52 s), the marathon PDF's eight in 1,924 (81 s), the garden guide in 1,385 (57 s), the packing list in 24 s.
+        At 4k: 1,527, 1,704 and 1,378 words, all sections. Its largest input, after the marathon guide's call at 4k,
+        was 3,472 tokens; the closing sentence still fit (budget 560).
+      - E4B at 4k: the bicycle report in 2 parts (1,822 + 331 words, ten sections and an eleventh, 128 s; the input after
+        part one was 3,335 tokens, then 1,661 with part one shortened), the marathon PDF in 7 small parts it chose itself
+        (~250-470 words each, 2,129 words, all eight sections, 175 s), the garden guide in one call (1,375 words, 88 s).
+      So a part that would overrun the 4k budget wasn't seen; a model asked for a much longer single part could still
+      be cut off there.
 - [x] Open and Share on Mac Catalyst (2026-11-05, Gemma 4 E2B, a temporary self-test): MAUI's file opener showed iOS's
       "open in" sheet (AirDrop, Mail, Notes...) with no app that edits the file, so Open now hands it to
       `UIApplication.OpenUrlAsync`, which opened the packing list in TextEdit (the Mac's app for .docx there); Share
