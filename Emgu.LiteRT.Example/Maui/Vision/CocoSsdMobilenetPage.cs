@@ -93,7 +93,7 @@ public class CocoSsdMobilenetPage : DemoPage
                 rects[0], rects[1], rects[2] - rects[0], rects[3] - rects[1]);
             CvInvoke.Rectangle(render, System.Drawing.Rectangle.Round(rect), color, 2);
             CvInvoke.PutText(render, $"{r.Label} {r.Score * 100:0}%", System.Drawing.Point.Round(rect.Location),
-                FontFace.HersheyDuplex, small ? 0.45 : 0.8, color, small ? 1 : 2);
+                HersheyFonts.Duplex, small ? 0.45 : 0.8, color, small ? 1 : 2);
         }
         return demo;
     }

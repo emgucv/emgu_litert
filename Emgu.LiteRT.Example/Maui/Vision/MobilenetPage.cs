@@ -118,8 +118,8 @@ public class MobilenetPage : DemoPage
         {
             string text = $"{label} {probability * 100:0}%";
             var at = new System.Drawing.Point(10, y);
-            CvInvoke.PutText(render, text, at, FontFace.HersheyDuplex, 0.7, new Emgu.CV.Structure.MCvScalar(0, 0, 0), 4);
-            CvInvoke.PutText(render, text, at, FontFace.HersheyDuplex, 0.7, new Emgu.CV.Structure.MCvScalar(255, 255, 255), 1);
+            CvInvoke.PutText(render, text, at, HersheyFonts.Duplex, 0.7, new Emgu.CV.Structure.MCvScalar(0, 0, 0), 4);
+            CvInvoke.PutText(render, text, at, HersheyFonts.Duplex, 0.7, new Emgu.CV.Structure.MCvScalar(255, 255, 255), 1);
             y += 28;
         }
     }

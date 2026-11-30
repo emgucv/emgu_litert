@@ -315,7 +315,7 @@ namespace Emgu.TF.Lite.ImageIO
                             String label = annotations[i].Label;
                             if (label != null)
                             {
-                                CvInvoke.PutText(img, label, origin, FontFace.HersheySimplex, 1.0, red, 2);
+                                CvInvoke.PutText(img, label, origin, HersheyFonts.Simplex, 1.0, red, 2);
                             }
                         }
                     }

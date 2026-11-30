@@ -95,8 +95,8 @@ public class HandGesturePage : DemoPage
             // The label with a dark outline, so it can be read over any photo.
             var at = new System.Drawing.Point(Math.Max(4, P(0).X - 60), Math.Min(render.Height - 8, P(0).Y + 24));
             string label = $"{name} {hand.GestureScore * 100:0}%";
-            CvInvoke.PutText(render, label, at, FontFace.HersheyDuplex, 0.6, new MCvScalar(0, 0, 0), 3);
-            CvInvoke.PutText(render, label, at, FontFace.HersheyDuplex, 0.6, new MCvScalar(255, 255, 255), 1);
+            CvInvoke.PutText(render, label, at, HersheyFonts.Duplex, 0.6, new MCvScalar(0, 0, 0), 3);
+            CvInvoke.PutText(render, label, at, HersheyFonts.Duplex, 0.6, new MCvScalar(255, 255, 255), 1);
             demo.Rows.Add(new ResultRow(name, $"{hand.GestureScore * 100:0}% · {hand.Handedness.ToLowerInvariant()} hand", hand.GestureScore));
         }
         if (hands.Count == 0)

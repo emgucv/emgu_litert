@@ -324,9 +324,11 @@ public class UnitTestHandTrackerTiltNative
         int size = (int)Math.Ceiling(Math.Sqrt(image.Width * image.Width + image.Height * image.Height));
         // A canvas big enough that nothing is cut off, the original centred in it.
         using var shifted = new Emgu.CV.Mat();
-        var m = new Emgu.CV.Matrix<double>(2, 3);
-        matrix.CopyTo(m);
-        m[0, 2] += (size - image.Width) / 2.0; m[1, 2] += (size - image.Height) / 2.0;
+        double[] values = new double[6];
+        matrix.CopyTo(values);
+        values[2] += (size - image.Width) / 2.0; values[5] += (size - image.Height) / 2.0;
+        using var m = new Emgu.CV.Mat(2, 3, Emgu.CV.CvEnum.DepthType.Cv64F, 1);
+        m.SetTo(values);
         var result = new Emgu.CV.Mat();
         Emgu.CV.CvInvoke.WarpAffine(image, result, m, new System.Drawing.Size(size, size), Emgu.CV.CvEnum.Inter.Linear, Emgu.CV.CvEnum.Warp.Default, Emgu.CV.CvEnum.BorderType.Constant, new Emgu.CV.Structure.MCvScalar(127, 127, 127));
         return result;

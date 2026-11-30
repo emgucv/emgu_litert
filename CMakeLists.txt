@@ -573,9 +573,16 @@ SET(EMGU_WINDOWS_MSVCRT_X64_NUGET_ID "Emgu.runtime.windows.msvc.rt.x64")
 
 
 SET(EMGU_LITERT_MAUI_DOTNET_VERSION "net${DOTNET_VERSION_MAJOR}.0")
+# The Microsoft.Maui.Controls version the MAUI projects use (their generated Directory.Build.props, and the packages' dependency).
+# Emgu CV 5.1's MAUI runtime packages depend on Microsoft.Maui.Controls 11.0.10, so .NET 11 uses that (11.0.0 is a package downgrade, NU1605).
+SET(EMGU_LITERT_MAUI_VERSION "${DOTNET_VERSION_MAJOR}.0.0")
 if ("${DOTNET_VERSION_MAJOR}" STREQUAL "10")
+	SET(EMGU_LITERT_MAUI_VERSION "10.0.11")
 	SET(MAUI_VERSION_MSBUILD "<MauiVersion>10.0.11</MauiVersion>")
     #message(STATUS "Using .NET 10")
+elseif ("${DOTNET_VERSION_MAJOR}" STREQUAL "11")
+	SET(EMGU_LITERT_MAUI_VERSION "11.0.10")
+	SET(MAUI_VERSION_MSBUILD "<MauiVersion>11.0.10</MauiVersion>")
 endif()
 
 SET(EMGU_LITERT_MAUI_ANDROID_SRC_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-android")

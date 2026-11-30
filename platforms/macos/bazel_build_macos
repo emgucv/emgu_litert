@@ -114,9 +114,9 @@ else
     # configuration only, so nothing in LiteRT-LM's own files changes.
     X64_STUBS_DIR="$BAZEL_OUTPUT_USER_ROOT/macos_x64_stubs"
     mkdir -p "$X64_STUBS_DIR"
-    clang -arch x86_64 -dynamiclib -mmacosx-version-min=11.0 -install_name @rpath/libGemmaModelConstraintProvider.dylib \
+    clang -arch x86_64 -dynamiclib -mmacosx-version-min=11.0 -Wl,-headerpad_max_install_names -install_name @rpath/libGemmaModelConstraintProvider.dylib \
         -o "$X64_STUBS_DIR/libGemmaModelConstraintProvider.dylib" ../litertextern/macos_x64_stubs/gemma_model_constraint_provider.c || exit 1
-    clang -arch x86_64 -dynamiclib -mmacosx-version-min=11.0 -install_name @rpath/libwebgpu_dawn.dylib \
+    clang -arch x86_64 -dynamiclib -mmacosx-version-min=11.0 -Wl,-headerpad_max_install_names -install_name @rpath/libwebgpu_dawn.dylib \
         -o "$X64_STUBS_DIR/libwebgpu_dawn.dylib" ../litertextern/macos_x64_stubs/dawn.c || exit 1
     PLATFORM_SUFFIX_ARCH="_x64"
     LITERT_LM_LINKOPTS="--linkopt=$X64_STUBS_DIR/libGemmaModelConstraintProvider.dylib --linkopt=$X64_STUBS_DIR/libwebgpu_dawn.dylib"

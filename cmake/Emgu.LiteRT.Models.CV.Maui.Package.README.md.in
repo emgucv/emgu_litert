@@ -45,7 +45,7 @@ A real app keeps at most one frame waiting for the UI and drops the others, inst
 
 ## Note
 
-On Android and iOS, apps on Emgu CV 4.12 should exclude `System.Drawing.Common`'s assets (`<PackageReference Include="System.Drawing.Common" Version="9.0.0" ExcludeAssets="all" />` for those targets). Emgu CV's MAUI runtime brings it through `Emgu.CV.Models`, and its Windows-only assembly makes Mono's AOT compiler fail (Android Release, iOS).
+On Android and iOS, apps on Emgu CV 4.12 or earlier (Emgu CV 5 no longer depends on it) should exclude `System.Drawing.Common`'s assets (`<PackageReference Include="System.Drawing.Common" Version="9.0.0" ExcludeAssets="all" />` for those targets). Emgu CV's MAUI runtime brings it through `Emgu.CV.Models`, and its Windows-only assembly makes Mono's AOT compiler fail (Android Release, iOS).
 
 For online documentation please visit
 <${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>

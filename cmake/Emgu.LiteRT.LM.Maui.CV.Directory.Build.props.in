@@ -11,7 +11,7 @@
 	<!-- From cmake/ios_min_version.txt, shared with the native iOS build. -->
 	<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">${EMGU_LITERT_IOS_MIN_VERSION}</SupportedOSPlatformVersion>
 
-	<MauiVersion Condition="'$(MauiVersion)' == ''">${DOTNET_VERSION_MAJOR}.0.0</MauiVersion>
+	<MauiVersion Condition="'$(MauiVersion)' == ''">${EMGU_LITERT_MAUI_VERSION}</MauiVersion>
 
     <EmguLiteRTProjectRoot>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\))</EmguLiteRTProjectRoot>
 

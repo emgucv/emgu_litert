@@ -528,8 +528,8 @@ def native():
 
 def opencv():
     category = "Emgu CV and OpenCV"
-    emgu = os.path.join(NUGET, "emgu.cv", "4.12.0.5764", "LICENSE.txt")
-    add(category, "Emgu CV", "GPL-3.0 or Emgu commercial licence", read(emgu), version="4.12.0",
+    emgu = os.path.join(NUGET, "emgu.cv", "5.1.0.6721", "LICENSE.txt")
+    add(category, "Emgu CV", "GPL-3.0 or Emgu commercial licence", read(emgu), version="5.1.0",
         copyright="Copyright (C) Emgu Corporation", url="https://www.emgu.com", used_for="Image decoding and drawing in the demos")
     cv = "https://raw.githubusercontent.com/opencv/opencv/4.12.0/"
     add(category, "OpenCV", "Apache-2.0", fetch(cv + "LICENSE") + "\n\n" + fetch(cv + "COPYRIGHT"), version="4.12.0",

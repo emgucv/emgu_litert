@@ -108,7 +108,7 @@ public class UnitTestPpOcr
             {
                 using var polygon = new VectorOfPoint(quad.Points.Select(p => Point.Round(p)).ToArray());
                 CvInvoke.Polylines(overlay, polygon, true, new MCvScalar(0, 0, 255), 2);
-                CvInvoke.PutText(overlay, (++number).ToString(), Point.Round(quad.Points[0]), FontFace.HersheySimplex, 0.6, new MCvScalar(255, 0, 0), 2);
+                CvInvoke.PutText(overlay, (++number).ToString(), Point.Round(quad.Points[0]), HersheyFonts.Simplex, 0.6, new MCvScalar(255, 0, 0), 2);
                 string start = recognizer.RecognizeStart(page, quad, 3, 3, out float startScore);
                 Console.WriteLine("  {0}: ({1:F0},{2:F0}) {3:F0}x{4:F0} angle {5:F1} score {6:F2} start '{7}' ({8:F2})", number, quad.Points[0].X, quad.Points[0].Y, quad.Width, quad.Height, quad.Angle, quad.Score, start, startScore);
             }
