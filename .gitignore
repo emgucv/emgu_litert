@@ -86,5 +86,7 @@ Directory.Build.props
 /Emgu.LiteRT.Example/Maui/MacCatalyst.Signing.props
 /Emgu.LiteRT.Example/Maui/tools/.license_cache/
 
-# The MAUI demo .apk and the NuGet packages the build scripts collect
+# The MAUI demo .apk and .msix and the NuGet packages the build scripts collect
 /package/
+# Where the Windows .msix is packaged (Emgu.LiteRT.Example/Maui/WindowsMsix.targets)
+/Emgu.LiteRT.Example/Maui/AppPackages/

@@ -55,6 +55,41 @@ IF(EMGU_LITERT_BUILD_MAUI_DEMO_ANDROID AND HAVE_ANDROID_LITE AND DOTNET_FOUND AN
     COMMENT "Copying the MAUI Android demo .apk to ${CMAKE_SOURCE_DIR}/package")
 ENDIF()
 
+
+# The MAUI demo's signed Windows .msix (x64), as Emgu CV's MAUI demo builds its own: one dotnet publish with
+# Platform and RuntimeIdentifier pinned (MAUI would take the build machine's architecture otherwise), signed with Emgu's
+# code-signing certificate and named Emgu.LiteRT.Maui.Demo.windows.x64.<version>.msix (Maui/WindowsMsix.targets), then
+# copied to package/. Only on a machine with Emgu's signing tool (EmguSign.bat, FindCodeSign.cmake): without the
+# certificate the publish would fail, or give a package nobody could install. x64 only: the native libraries
+# (lib/runtimes/win-x64/native) and the WebGPU bundle, which the package carries when it is there, are built for x64.
+OPTION(EMGU_LITERT_BUILD_MAUI_DEMO_WINDOWS_MSIX "Build the MAUI demo's signed Windows x64 .msix" ON)
+IF(EMGU_LITERT_BUILD_MAUI_DEMO_WINDOWS_MSIX AND WIN32 AND HAVE_WINDESKTOP_X64_LITE AND DOTNET_FOUND)
+  IF(EMGU_SIGN_FOUND)
+    PROJECT(Example.Maui.Demo.Windows.Msix)
+    SET(MAUI_WINDOWS_MSIX_NAME "Emgu.LiteRT.Maui.Demo.windows.x64.${CPACK_PACKAGE_VERSION}")
+    ADD_CUSTOM_TARGET(${PROJECT_NAME} ALL
+      COMMAND "${DOTNET_EXECUTABLE}" publish "${CMAKE_CURRENT_SOURCE_DIR}/Maui/Maui.Demo.Lite.csproj"
+        -c ${DEFAULT_CS_CONFIG} -f net${DOTNET_VERSION_MAJOR}.0-windows10.0.22621.0
+        -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:WindowsPackageType=MSIX -p:EmguLiteRTMsix=true
+      COMMAND ${CMAKE_COMMAND}
+        "-DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}/Maui"
+        "-DDEST_DIR=${CMAKE_SOURCE_DIR}/package"
+        "-DPACKAGE_NAME=${MAUI_WINDOWS_MSIX_NAME}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/CopyMauiMsix.cmake"
+      COMMENT "Building the MAUI demo's signed Windows .msix (x64) and copying it to ${CMAKE_SOURCE_DIR}/package")
+    SET_TARGET_PROPERTIES(${PROJECT_NAME} PROPERTIES FOLDER "Emgu.LiteRT.Examples")
+    # The packages the demo references from platforms/nuget come first (the WebGPU bundle's among them).
+    FOREACH(_dep Emgu.LiteRT.WebGPU.runtime.windows.nuget Emgu.LiteRT.runtime.windows.nuget Emgu.LiteRT.LM.runtime.windows.nuget
+        Emgu.TF.Lite.runtime.windows.nuget Emgu.LiteRT.LM.Maui Emgu.LiteRT.LM.Maui.CV)
+      IF(TARGET ${_dep})
+        ADD_DEPENDENCIES(${PROJECT_NAME} ${_dep})
+      ENDIF()
+    ENDFOREACH()
+  ELSE()
+    MESSAGE(STATUS "EmguSign.bat not found - skipping the MAUI demo's signed Windows .msix")
+  ENDIF()
+ENDIF()
+
 add_subdirectory(Inception.Console.Lite)
 
 add_subdirectory(CVInterop.Lite)

@@ -1,0 +1,63 @@
+<Project>
+  <!--
+  The signed release .msix of the Windows demo (x64), as Emgu CV's MAUI demo builds its own: Emgu.LiteRT.Example/CMakeLists.txt's
+  Example.Maui.Demo.Windows.Msix target runs
+
+    dotnet publish Maui.Demo.Lite.csproj -c Release -f net<N>.0-windows10.0.22621.0 -p:Platform=x64 -p:RuntimeIdentifier=win-x64
+      -p:EmguLiteRTMsix=true
+
+  when Emgu's code-signing tool is on the machine (EmguSign.bat, cmake/modules/FindCodeSign.cmake), and copies
+  AppPackages\Emgu.LiteRT.Maui.Demo.windows.x64.<version>_Test\Emgu.LiteRT.Maui.Demo.windows.x64.<version>.msix to package\.
+
+  - Signing: the Emgu Corporation EV code-signing certificate Emgu CV's MSIX and the Windows DLLs are signed with (in
+    Cert:\CurrentUser\My while its token is in; another one with -p:PackageCertificateThumbprint=...). The package's
+    publisher must be that certificate's subject, or signing fails.
+  - The identity: only this build gets the release identity (name, Emgu Corporation as the publisher, the release version
+    from Directory.Build.props): EmguUseReleaseAppxManifest gives MAUI a copy of Platforms\Windows\Package.appxmanifest with
+    it. The checked-in manifest keeps its placeholders, so a packaged debug build keeps the package identity (and with it
+    the app data folder) it had.
+  - The architecture: x64 only, the one the native libraries (lib\runtimes\win-x64\native) and the WebGPU bundle are built
+    for. Platform and RuntimeIdentifier are both given: MAUI sets RuntimeIdentifier from the build machine's architecture
+    unless it is set (Emgu CV's CMakeLists.txt, "Pinning Platform alone is NOT enough").
+  - The GPU: with the WebGPU bundle (WindowsGpu.targets, EnableWindowsGpu) the package carries it; WindowsGpu.targets makes
+    a GPU build unpackaged only when WindowsPackageType isn't set, and it is set here.
+  -->
+  <PropertyGroup Condition="'$(EmguLiteRTMsix)' == 'true'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <AppxBundle>Never</AppxBundle>
+    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
+    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == ''">915C6CDEAE1C4D16C872CBD3A8DE7142D79BB661</PackageCertificateThumbprint>
+    <EmguLiteRTMsixPublisher Condition="'$(EmguLiteRTMsixPublisher)' == ''">OID.1.3.6.1.4.1.311.60.2.1.3=CA, OID.2.5.4.15=Private Organization, CN=Emgu Corporation, SERIALNUMBER=887931-1, O=Emgu Corporation, L=Markham, S=Ontario, C=CA</EmguLiteRTMsixPublisher>
+    <EmguLiteRTMsixVersion Condition="'$(EmguLiteRTMsixVersion)' == ''">$(EmguLiteRTPackageVersion)</EmguLiteRTMsixVersion>
+    <AppxPackageDir>$(MSBuildThisFileDirectory)AppPackages\</AppxPackageDir>
+    <!-- "Emgu.LiteRT.Maui.Demo.windows.x64.2.4.0.2443.msix", named like the Android "Emgu.LiteRT.Maui.Demo.android.<version>.apk"
+         (the default would be "Maui.Demo.Lite_<version>_x64"). -->
+    <AppxPackageName>Emgu.LiteRT.Maui.Demo.windows.$(Platform).$(EmguLiteRTMsixVersion)</AppxPackageName>
+  </PropertyGroup>
+
+  <Target Name="EmguCheckReleaseMsix" BeforeTargets="Build" Condition="'$(EmguLiteRTMsix)' == 'true'">
+    <Error Condition="'$(EmguLiteRTMsixVersion)' == ''" Text="EmguLiteRTMsix: no version - run CMake (build_emgu_litert.ps1) so Directory.Build.props sets EmguLiteRTPackageVersion, or pass -p:EmguLiteRTMsixVersion=a.b.c.d." />
+    <Error Condition="'$(RuntimeIdentifier)' != 'win-x64'" Text="EmguLiteRTMsix: the native libraries are built for win-x64 only; pass -p:Platform=x64 -p:RuntimeIdentifier=win-x64 (got '$(RuntimeIdentifier)')." />
+  </Target>
+
+  <!-- Before MAUI fills in the manifest's placeholders (Resizetizer's MauiGeneratePackageAppxManifest), hand it a copy with
+       the release identity. -->
+  <Target Name="EmguUseReleaseAppxManifest" BeforeTargets="MauiGeneratePackageAppxManifest" Condition="'$(EmguLiteRTMsix)' == 'true' and '@(AppxManifest)' != ''">
+    <PropertyGroup>
+      <_EmguReleaseManifestDir>$(IntermediateOutputPath)EmguMsix\</_EmguReleaseManifestDir>
+      <_EmguReleaseManifest>$(_EmguReleaseManifestDir)Package.appxmanifest</_EmguReleaseManifest>
+      <_EmguManifestText>$([System.IO.File]::ReadAllText('%(AppxManifest.FullPath)'))</_EmguManifestText>
+      <_EmguManifestText>$([System.Text.RegularExpressions.Regex]::Replace($(_EmguManifestText), '(&lt;Identity\b[^&gt;]*\bName=")[^"]*"', '${1}Emgu.LiteRT.Maui.Demo"'))</_EmguManifestText>
+      <_EmguManifestText>$([System.Text.RegularExpressions.Regex]::Replace($(_EmguManifestText), '(&lt;Identity\b[^&gt;]*\bPublisher=")[^"]*"', '${1}$(EmguLiteRTMsixPublisher)"'))</_EmguManifestText>
+      <_EmguManifestText>$([System.Text.RegularExpressions.Regex]::Replace($(_EmguManifestText), '(&lt;Identity\b[^&gt;]*\bVersion=")[^"]*"', '${1}$(EmguLiteRTMsixVersion)"'))</_EmguManifestText>
+      <_EmguManifestText>$([System.Text.RegularExpressions.Regex]::Replace($(_EmguManifestText), '&lt;PublisherDisplayName&gt;[^&lt;]*&lt;/PublisherDisplayName&gt;', '&lt;PublisherDisplayName&gt;Emgu Corporation&lt;/PublisherDisplayName&gt;'))</_EmguManifestText>
+    </PropertyGroup>
+    <MakeDir Directories="$(_EmguReleaseManifestDir)" />
+    <WriteLinesToFile File="$(_EmguReleaseManifest)" Lines="$(_EmguManifestText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AppxManifest Remove="@(AppxManifest)" />
+      <AppxManifest Include="$(_EmguReleaseManifest)" />
+    </ItemGroup>
+  </Target>
+</Project>

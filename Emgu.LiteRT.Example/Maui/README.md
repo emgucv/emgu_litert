@@ -202,6 +202,23 @@ the model while retaining the conversation.
 Qwen3.5 loading can take several minutes. See [Windows GPU build instructions](../../platforms/windows/README.windows-gpu.md)
 for output locations, alternate bundle directories, and CPU-only builds.
 
+The signed release `.msix` (x64; `WindowsMsix.targets`, built as Emgu CV builds its MAUI demo's): the CMake build's
+`Example.Maui.Demo.Windows.Msix` target, added only when Emgu's signing tool is on the machine (`EmguSign.bat`), runs
+
+```powershell
+dotnet publish Emgu.LiteRT.Example\Maui\Maui.Demo.Lite.csproj -c Release -f net<N>.0-windows10.0.22621.0 `
+  -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:WindowsPackageType=MSIX -p:EmguLiteRTMsix=true
+```
+
+and copies `AppPackages\...\Emgu.LiteRT.Maui.Demo.windows.x64.<version>.msix` to `package\`. It is signed with the Emgu
+Corporation code-signing certificate (thumbprint in `WindowsMsix.targets`; another with
+`-p:PackageCertificateThumbprint=...`, whose subject must be the package's publisher, `-p:EmguLiteRTMsixPublisher=...`),
+and only this build gets the release identity (`Emgu.LiteRT.Maui.Demo`, Emgu Corporation, the release version): a copy of
+`Platforms\Windows\Package.appxmanifest` with it is handed to MAUI, so packaged debug builds keep their identity and app
+data. It carries the WebGPU bundle when it is there. Checked on 2026-11-30 with a self-signed certificate of the same
+subject (159 MB, x64, the accelerator, Dawn and every native DLL in it); not yet installed and run, nor signed with the
+real certificate.
+
 Model downloads retain their progress when cancelled or interrupted. The picker and download card show
 **Download paused** and **Continue**; resuming uses the server's strong ETag so different file revisions are never
 appended together. Servers without a strong validator restart safely. Completed downloads are checked against
