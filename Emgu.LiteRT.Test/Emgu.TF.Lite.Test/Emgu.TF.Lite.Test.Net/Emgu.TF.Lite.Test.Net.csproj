@@ -45,6 +45,7 @@
     <Compile Include="..\UnitTestChatHistoryStore.cs" Link="UnitTestChatHistoryStore.cs" />
     <Compile Include="..\UnitTestChatSkills.cs" Link="UnitTestChatSkills.cs" />
     <Compile Include="..\UnitTestModelLoadState.cs" Link="UnitTestModelLoadState.cs" />
+    <Compile Include="..\UnitTestModelCaches.cs" Link="UnitTestModelCaches.cs" />
     <Compile Include="..\UnitTestChatContextWindow.cs" Link="UnitTestChatContextWindow.cs" />
     <Compile Include="..\UnitTestReplySpeechText.cs" Link="UnitTestReplySpeechText.cs" />
     <Compile Include="..\UnitTestEmojiShortcodes.cs" Link="UnitTestEmojiShortcodes.cs" />

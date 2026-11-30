@@ -223,7 +223,10 @@ namespace Emgu.LiteRT.LM.Models
                         settings.MaxNumTokens = MaxNumTokens;
                     if (configureSettings != null)
                         configureSettings(settings);
-                    return new Engine(settings);
+                    Engine created = new Engine(settings);
+                    // The caches of an older copy of the file, for the backends not loaded now.
+                    ModelCaches.DeleteStale(modelPath, settings.CacheDir, Path.GetFileName(modelPath));
+                    return created;
                 }
             }).ConfigureAwait(false);
             if (cancellationToken.IsCancellationRequested)

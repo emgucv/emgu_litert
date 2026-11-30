@@ -152,7 +152,9 @@ namespace Emgu.LiteRT.LM.Models
                     settings.CacheDir = Path.GetDirectoryName(modelPath);
                     if (configureSettings != null)
                         configureSettings(settings);
-                    return new EmbeddingEngine(settings);
+                    EmbeddingEngine created = new EmbeddingEngine(settings);
+                    ModelCaches.DeleteStale(modelPath, settings.CacheDir, Path.GetFileName(modelPath));
+                    return created;
                 }
             }).ConfigureAwait(false);
             if (_engine != null)

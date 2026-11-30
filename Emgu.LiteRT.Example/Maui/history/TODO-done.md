@@ -2001,6 +2001,18 @@ Sound monitors (item 42) could only chime, speak and show a card; the camera's c
   8 GB iPhone, nor through the chat's UI.
 - [x] Bonsai at 512 x 512 (2026-11-01): Emgu's repackaging with a GPU-friendly VAE decoder (`tools/export_flux2_vae_decoder.py`, `MODELS.md`), on Emgu's public S3; `BonsaiImage4B512`, offered on Mac Catalyst (CPU and GPU); 66 s / 25 s on an M1.
 
+- [x] Caches of an older copy of a model file (2026-11-30): their names carry the file's identifier, "<modification
+  time in Unix seconds>_<size>" (LiteRT-LM's `GetFileCacheIdentifier`), so a file downloaded again gets new caches.
+  LiteRT-LM already deletes the old ones of the backend it loads (`DeleteStaleCaches` for the language and embedding
+  models, `GetCachePathAndCleanStale` in the omni engines), but not another backend's: a copy of Qwen3 0.6B with its time
+  changed and loaded on the CPU kept the old GPU caches (302 MB; 4.4 GB for Gemma 4 E4B) until the GPU was used again.
+  `Emgu.LiteRT.LM.Models.ModelCaches.DeleteStale` now runs after every engine is made (`LanguageModel`, `EmbeddingModel`,
+  `TextToImageModel`, `TextToSpeechModel`, `SpeechToTextModel`): it deletes the model's caches whose identifier isn't
+  the file's, for every backend - only when a cache of the current file is there, so an identifier read differently from
+  LiteRT-LM deletes nothing. Checked: on that Qwen3 copy it removed the old GPU caches and kept the new CPU one; a dry run
+  over the Windows models folder (Gemma 4 E2B/E4B, Qwen3, EmbeddingGemma, Bonsai 512, Kokoro, Parakeet) found nothing
+  to delete. Model-free: `UnitTestModelCaches`.
+
 ## 57. Kokoro text to speech through LiteRT-LM's omni engine
 
 `libomniextern` speaks with LiteRT-LM's Kokoro 82M (2026-11-01): `TextToSpeechEngine`, `TextToSpeechModel` with `Kokoro82M`, the chat's `ChatVoice` (read-aloud, the voice chat, alerts, exercise counts) and Settings > Voice (`VoiceFeature`: the choice, a voice per language, "Try it"), one Storage row. Measured on an M1 and a Galaxy S10 (`docs/litert-lm.md`, `FEATURES.md` "Voice").

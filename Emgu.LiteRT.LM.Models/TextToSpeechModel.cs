@@ -149,7 +149,9 @@ namespace Emgu.LiteRT.LM.Models
                 TextToSpeechEngine engine = await Task.Run(() =>
                 {
                     Directory.CreateDirectory(cache);
-                    return new TextToSpeechEngine(name, path, backend, threads, language, voice, cache);
+                    TextToSpeechEngine created = new TextToSpeechEngine(name, path, backend, threads, language, voice, cache);
+                    ModelCaches.DeleteStale(path, cache, "");
+                    return created;
                 }).ConfigureAwait(false);
                 if (_engine != null)
                     _engine.Dispose();

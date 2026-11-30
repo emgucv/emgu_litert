@@ -130,7 +130,10 @@ namespace Emgu.LiteRT.LM.Models
             TextToImageEngine engine = await Task.Run(() =>
             {
                 Directory.CreateDirectory(cacheFolder);
-                return new TextToImageEngine(name, modelPath, backend ?? "cpu", numThreads, size, cacheFolder);
+                TextToImageEngine created = new TextToImageEngine(name, modelPath, backend ?? "cpu", numThreads, size, cacheFolder);
+                // The folder is this model's own: every cache in it is of this file.
+                ModelCaches.DeleteStale(modelPath, cacheFolder, "");
+                return created;
             }).ConfigureAwait(false);
             await _gate.WaitAsync().ConfigureAwait(false);
             try

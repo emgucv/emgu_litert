@@ -117,7 +117,14 @@ namespace Emgu.LiteRT.LM.Models
             cancellationToken.ThrowIfCancellationRequested();
             String modelPath = ModelFile.LocalFile;
             String tokenizerPath = TokenizerFile == null ? null : TokenizerFile.LocalFile;
-            SpeechToTextEngine engine = await Task.Run(() => new SpeechToTextEngine(ModelName, modelPath, tokenizerPath, backend ?? "cpu", numThreads, OverlapRatio, TextMerger)).ConfigureAwait(false);
+            String modelName = ModelName;
+            SpeechToTextEngine engine = await Task.Run(() =>
+            {
+                SpeechToTextEngine created = new SpeechToTextEngine(modelName, modelPath, tokenizerPath, backend ?? "cpu", numThreads, OverlapRatio, TextMerger);
+                // Its caches are next to the model, named after the model ("parakeet-tdt-0.6b-v3_<id>.xnnpack_cache").
+                ModelCaches.DeleteStale(modelPath, Path.GetDirectoryName(modelPath), modelName + "_");
+                return created;
+            }).ConfigureAwait(false);
             if (_engine != null)
                 _engine.Dispose();
             _engine = engine;

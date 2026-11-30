@@ -540,7 +540,6 @@ Done so far: see [history/TODO-done.md](history/TODO-done.md), same number. Stil
       25 s cold, 13 s later, 29-33 s a picture (it fits a 4 GB card by spilling into system memory); CPU 108-118 s with 4 threads, 63-89 s with 8.
 - [ ] Bonsai on the Windows GPU, open: memory is ~5 GB (not beside a chat model on an 8 GB card): (the engine now goes after 3 idle minutes, `ImageFeature.GpuIdleRelease`, 2026-11-05: watched with `nvidia-smi` on Z-Image GPU; Bonsai itself not) or run one stage on the CPU (needs a patch exposing `Flux2ModelConfig`'s per-stage backends; measure the per-stage split first). FP16 was tried: noise (see `MODELS.md`).
 - [ ] Bonsai 512 on phones: on the Pixel Fold's GPU (2026-11-01) it loads in 159 s and draws in 201 s, but at 7.0 GB PSS (about 5 GB of GPU memory) Android closed the other apps and then killed the demo (in the background) before a second picture. To offer it on 12 GB phones: try with the demo in front, release the chat model while drawing, and limit it to phones with 12 GB or more.
-- [ ] Maybe: prune caches of an older copy of the model file (their names carry the file's time and size) when it is downloaded again.
 
 ## 57. Kokoro text to speech through LiteRT-LM's omni engine
 
