@@ -14,6 +14,29 @@
             <!-- The chat page's fonts (Emgu.LiteRT.LM.Maui's ChatTheme keys): the demo's Inter. -->
             <x:String x:Key="ChatTitleFont">InterSemiBold</x:String>
             <x:String x:Key="ChatBodyFont">InterRegular</x:String>
+            <!-- The chat page's colours (Emgu.LiteRT.LM.Maui's ChatTheme keys): the Emgu CV demo's black and white palette
+                 (Theme.cs). The library draws white text on ChatAccent, so in dark mode it stays a dark grey, not white. -->
+            <Color x:Key="ChatAccentLight">#0E0E0E</Color>
+            <Color x:Key="ChatAccentDark">#3A3A3A</Color>
+            <Color x:Key="ChatAccentTextLight">#0E0E0E</Color>
+            <Color x:Key="ChatAccentTextDark">#F4F4F2</Color>
+            <Color x:Key="ChatPrimaryTextLight">#0E0E0E</Color>
+            <Color x:Key="ChatPrimaryTextDark">#F4F4F2</Color>
+            <Color x:Key="ChatSecondaryTextLight">#6B6B6B</Color>
+            <Color x:Key="ChatSecondaryTextDark">#A3A3A3</Color>
+            <Color x:Key="ChatReplyBubbleLight">#F1F1EE</Color>
+            <Color x:Key="ChatReplyBubbleDark">#1E1E1E</Color>
+            <Color x:Key="ChatSurfaceLight">#F5F5F3</Color>
+            <Color x:Key="ChatSurfaceDark">#161616</Color>
+            <Color x:Key="ChatPageBackgroundLight">#FFFFFF</Color>
+            <Color x:Key="ChatPageBackgroundDark">#0D0D0D</Color>
+            <Color x:Key="ChatRowBorderLight">#ECECEA</Color>
+            <Color x:Key="ChatRowBorderDark">#2A2A2A</Color>
+            <Color x:Key="ChatSelectedRowLight">#ECECE8</Color>
+            <Color x:Key="ChatSelectedRowDark">#242424</Color>
+            <Color x:Key="ChatCodeBackground">#141414</Color>
+            <Color x:Key="ChatCodeText">#F4F4F2</Color>
+            <Color x:Key="ChatCodeSecondaryText">#A3A3A3</Color>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

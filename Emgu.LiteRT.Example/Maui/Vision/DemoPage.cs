@@ -117,6 +117,10 @@ public abstract class DemoPage : ContentPage
     private readonly MenuSheet _sheet;
 
     private readonly VerticalStackLayout _content;
+    private readonly Border _controlsPanel;
+    private readonly Border _photoPanel;
+    private readonly Border _photoBadge;
+    private readonly Label _photoBadgeLabel;
     private Mat _currentImage;
     private byte[] _lastResultPng;
     private bool _running;
@@ -142,28 +146,43 @@ public abstract class DemoPage : ContentPage
         _resultsTitle = resultsTitle;
         _idleText = idleText;
 
-        // ---------- Input image card ----------
-        var inputHeader = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        inputHeader.Add(Theme.SectionTitle("Input Image"), 0, 0);
-        inputHeader.Add(Theme.PillButton(Theme.GlyphImage, "Change Photo", OnChangePhoto), 1, 0);
-
-        _previewImage = new Image { Aspect = Aspect.AspectFit, HeightRequest = 340 };
-        var previewFrame = new Border
+        // ---------- Photo panel (the Emgu CV demo's: a grey well with the result's badge and a change-photo pill) ----------
+        _previewImage = new Image { Aspect = Aspect.AspectFit, Margin = new Thickness(0, 52, 0, 0) };
+        _photoBadgeLabel = new Label { FontFamily = Theme.TitleFont, FontSize = 13, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaximumWidthRequest = 300 };
+        _photoBadge = new Border
         {
-            BackgroundColor = Theme.ImageBackground,
-            Stroke = Theme.RowBorder,
-            StrokeThickness = 1,
-            Padding = new Thickness(10),
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(16) },
-            Content = _previewImage
+            BackgroundColor = Theme.PhotoBadgeBackground,
+            Stroke = Colors.Transparent,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(100) },
+            Padding = new Thickness(12, 7),
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.Start,
+            IsVisible = false,
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 8,
+                Children = { new BoxView { WidthRequest = 8, HeightRequest = 8, CornerRadius = 4, Color = Theme.StatusGreen, VerticalOptions = LayoutOptions.Center }, _photoBadgeLabel }
+            }
         };
-        var inputCard = Theme.Card(new VerticalStackLayout { Spacing = 14, Children = { inputHeader, previewFrame } });
+        var changePhoto = Theme.PillButton(Theme.GlyphImage, "Change photo", OnChangePhoto);
+        changePhoto.HorizontalOptions = LayoutOptions.End;
+        changePhoto.VerticalOptions = LayoutOptions.Start;
+        _photoPanel = new Border
+        {
+            BackgroundColor = Theme.CardBackground,
+            Stroke = Colors.Transparent,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(28) },
+            Padding = new Thickness(16),
+            Content = new Grid { Children = { _previewImage, _photoBadge, changePhoto } }
+        };
 
         // ---------- Buttons ----------
         _runButton = Theme.PrimaryButton(runText, Theme.GlyphPlay);
         _runButton.Clicked += OnRunClicked;
 
-        // ---------- Results card ----------
+        // ---------- Results ----------
         _resultsCountLabel = new Label { Text = "", FontFamily = Theme.BodyFont, FontSize = 14, TextColor = Theme.SecondaryText, VerticalOptions = LayoutOptions.Center };
         _resultsCheck = Theme.MakeIcon(Theme.GlyphCheck, Theme.Success, 18);
         _resultsCheck.IsVisible = false;
@@ -185,28 +204,76 @@ public abstract class DemoPage : ContentPage
             Children = { Theme.MakeIcon(Theme.GlyphImage, Theme.Chevron, 40), _emptyTitle, _emptySubtitle }
         };
         _resultsRows = new VerticalStackLayout { Spacing = 0 };
-        var resultsCard = Theme.Card(new VerticalStackLayout { Spacing = 12, Children = { resultsHeader, _emptyState, _resultsRows } });
+        var results = new VerticalStackLayout { Spacing = 12, Children = { Theme.Divider(), resultsHeader, _emptyState, _resultsRows } };
 
-        // ---------- Page content ----------
-        var content = new VerticalStackLayout
+        // ---------- Controls: options, the run and live camera buttons, results, about ----------
+        _content = new VerticalStackLayout { Spacing = 16 };
+        _content.Children.Add(_runButton);
+        _content.Children.Add(results);
+        _content.Children.Add(Theme.AboutCard(about));
+        // Wide windows: one panel beside the photo, as the Emgu CV demo's; phones: under the photo, no panel.
+        _controlsPanel = new Border
         {
-            Spacing = 18,
-            Padding = new Thickness(20, 16, 20, 28)
+            Stroke = Colors.Transparent,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(28) },
+            Content = _content
         };
-        content.Children.Add(Theme.PageHeader(this, glyph, title, subtitle));
-        content.Children.Add(inputCard);
-        _content = content;
-        content.Children.Add(_runButton);
-        content.Children.Add(resultsCard);
-        content.Children.Add(Theme.AboutCard(about));
+
+        // ---------- Page ----------
+        var (tag, category) = MainPage.Describe(title);
+        var header = Theme.PageHeader(this, glyph, title, subtitle, tag: tag, category: category);
+        var body = new Grid { ColumnSpacing = 24, RowSpacing = 20 };
+        var page = new VerticalStackLayout { Spacing = 24, Children = { header, body } };
 
         _loading = new LoadingOverlay();
         _sheet = new MenuSheet();
 
-        // Cap the column width and centre it on wide windows.
-        content.HorizontalOptions = LayoutOptions.Center;
-        var scroll = new Microsoft.Maui.Controls.ScrollView { Content = content };
-        scroll.SizeChanged += (s, e) => content.WidthRequest = Math.Min(760, scroll.Width);
+        bool? wideNow = null;
+        void Layout(double width)
+        {
+            bool wide = width >= 900;
+            page.Padding = new Thickness(wide ? 40 : 16, 16, wide ? 40 : 16, 32);
+            if (wideNow == wide)
+                return;
+            wideNow = wide;
+            body.Children.Clear();
+            body.ColumnDefinitions.Clear();
+            body.RowDefinitions.Clear();
+            if (wide)
+            {
+                body.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                body.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(400)));
+                body.Add(_photoPanel, 0, 0);
+                body.Add(_controlsPanel, 1, 0);
+                _previewImage.HeightRequest = 560;
+                _controlsPanel.BackgroundColor = Theme.CardBackground;
+                _controlsPanel.Padding = new Thickness(24);
+                _controlsPanel.VerticalOptions = LayoutOptions.Start;
+            }
+            else
+            {
+                body.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                body.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                body.Add(_photoPanel, 0, 0);
+                body.Add(_controlsPanel, 0, 1);
+                _previewImage.HeightRequest = 340;
+                _controlsPanel.BackgroundColor = Colors.Transparent;
+                _controlsPanel.Padding = new Thickness(0);
+            }
+        }
+
+        // Cap the width and centre it on very wide windows.
+        page.HorizontalOptions = LayoutOptions.Center;
+        var scroll = new Microsoft.Maui.Controls.ScrollView { Content = page };
+        scroll.SizeChanged += (s, e) =>
+        {
+            if (scroll.Width <= 0)
+                return;
+            page.WidthRequest = Math.Min(1400, scroll.Width);
+            Layout(scroll.Width);
+        };
+        Layout(400);
         Content = new Grid { Children = { scroll, _loading, _sheet } };
     }
 
@@ -424,6 +491,7 @@ public abstract class DemoPage : ContentPage
         _resultsCountLabel.Text = "";
         _resultsCheck.IsVisible = false;
         _resultsTimeLabel.IsVisible = false;
+        _photoBadge.IsVisible = false;
         _lastResultPng = null;
     }
 
@@ -475,6 +543,9 @@ public abstract class DemoPage : ContentPage
             _resultsCheck.IsVisible = result.Rows.Count > 0;
             _resultsTimeLabel.Text = result.Summary ?? "";
             _resultsTimeLabel.IsVisible = !string.IsNullOrEmpty(result.Summary);
+            // On the photo: "3 results · 18 ms", as the Emgu CV demo's badge.
+            _photoBadgeLabel.Text = _resultsCountLabel.Text + (string.IsNullOrEmpty(result.Summary) ? "" : " · " + result.Summary);
+            _photoBadge.IsVisible = true;
 
             if (result.Rows.Count == 0)
             {

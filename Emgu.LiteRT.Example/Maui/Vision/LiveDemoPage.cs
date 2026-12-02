@@ -18,7 +18,7 @@ namespace Maui.Demo.Lite;
 /// </summary>
 internal sealed class LiveDemoPage : ContentPage
 {
-    private static readonly Color Pill = Color.FromArgb("#E01A1C2E");
+    private static readonly Color Pill = Color.FromArgb("#E0111111");
 
     private readonly DemoPage _demo;
     private readonly LiveCameraPreview _preview;
@@ -100,7 +100,7 @@ internal sealed class LiveDemoPage : ContentPage
 #endif
 
         _resultLabel = new Label { FontFamily = Theme.TitleFont, FontSize = 15, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, Text = "Starting the camera…" };
-        _statusLabel = new Label { FontFamily = Theme.BodyFont, FontSize = 12, TextColor = Color.FromArgb("#D6D6DE"), HorizontalTextAlignment = TextAlignment.Center };
+        _statusLabel = new Label { FontFamily = Theme.BodyFont, FontSize = 12, TextColor = Color.FromArgb("#D6D6D6"), HorizontalTextAlignment = TextAlignment.Center };
         var strip = new Border
         {
             BackgroundColor = Pill,

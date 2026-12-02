@@ -7,26 +7,52 @@ using Microsoft.Maui.Controls.Shapes;
 namespace Maui.Demo.Lite;
 
 /// <summary>
-/// Shared look and feel of the demo: palette, fonts, Material Symbols glyphs and small
-/// view builders, matching the Emgu CV MAUI demo.
+/// Shared look and feel of the demo, matching the Emgu CV MAUI demo: a plain storefront (white with black type, or the
+/// reverse in dark mode), grey details, pill-shaped buttons and tags, giant lowercase page titles. Pages read the colours
+/// when they are built; App rebuilds them when the light / dark setting changes.
 /// </summary>
 internal static class Theme
 {
-    // ---------- Palette ----------
-    public static readonly Color PageBackground = Color.FromArgb("#EEF1F8");
-    public static readonly Color CardBackground = Colors.White;
-    public static readonly Color PrimaryText = Color.FromArgb("#1A1C2E");
-    public static readonly Color SecondaryText = Color.FromArgb("#656B81");
-    public static readonly Color Accent = Color.FromArgb("#2563EB");
-    public static readonly Color RowBorder = Color.FromArgb("#ECEEF5");
-    public static readonly Color TileBackground = Color.FromArgb("#E8EFFE");
-    public static readonly Color ImageBackground = Color.FromArgb("#F2F2F7");
-    public static readonly Color Chevron = Color.FromArgb("#C2C7D6");
-    public static readonly Color Success = Color.FromArgb("#207B36");
-    public static readonly Color Danger = Color.FromArgb("#D02828");
+    // ---------- Palette (the Emgu CV demo's DemoTheme) ----------
+    /// <summary>True when the phone / computer is in dark mode.</summary>
+    public static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+
+    private static Color Pick(string light, string dark) => Color.FromArgb(IsDark ? dark : light);
+
+    public static Color PageBackground => Pick("#FFFFFF", "#0D0D0D");
+    // Cards are flat grey "wells" on the page, as the Emgu CV demo's panels.
+    public static Color CardBackground => Pick("#F5F5F3", "#161616");
+    public static Color PrimaryText => Pick("#0E0E0E", "#F4F4F2");
+    public static Color SecondaryText => Pick("#6B6B6B", "#A3A3A3");
+    // "Faint" text: captions, chevrons, placeholders.
+    public static Color MutedText => Pick("#9A9A9A", "#6E6E6E");
+    // Buttons, selections and links use the main text colour (black, or white in dark mode).
+    public static Color Accent => PrimaryText;
+    // Text and icons drawn on an Accent-coloured pill.
+    public static Color OnAccent => PageBackground;
+    public static Color RowBorder => Pick("#ECECEA", "#232323");
+    // Fill for chips, tags, secondary buttons and icon tiles.
+    public static Color TileBackground => Pick("#ECECE8", "#242424");
+    // Backdrop behind photos, inside a card.
+    public static Color ImageBackground => Pick("#FFFFFF", "#0D0D0D");
+    public static Color Chevron => MutedText;
+    public static Color Success => Pick("#207B36", "#2BA84A");
+    public static Color Danger => Pick("#D02828", "#E36C6C");
+    // Half-see-through page colour behind loading spinners.
+    public static Color LoadingVeil => Pick("#B3FFFFFF", "#B30D0D0D");
+    // The grab handle at the top of bottom sheets.
+    public static Color SheetHandle => Pick("#D4D4D4", "#444444");
+    // The one accent colour (lime): only for "live" / status marks, as in the Emgu CV demo.
+    public static readonly Color Lime = Color.FromArgb("#D4FF3A");
+    // "On device" dot.
+    public static readonly Color StatusGreen = Color.FromArgb("#22C55E");
+    // Dark glass behind controls on top of the camera picture.
+    public static readonly Color PhotoBadgeBackground = Color.FromArgb("#B3111111");
 
     public const string BodyFont = "InterRegular";
     public const string TitleFont = "InterSemiBold";
+    // Extra-bold display face for the huge lowercase hero / page titles.
+    public const string HeroFont = "InterDisplayExtraBold";
     public const string IconFont = "MaterialSymbols";
 
     // ---------- Material Symbols glyphs (the bundled font is a subset) ----------
@@ -51,6 +77,9 @@ internal static class Theme
     // Material icon outlines (Apache 2.0, 24x24 viewbox) for states the bundled icon font subset has no glyph for.
     public const string PathDevice = "M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z";
     public const string PathCloudDownload = "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z";
+    public const string PathSearch = "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+    /// <summary>ClassId for an Entry drawn without the native border (see MauiProgram).</summary>
+    public const string BorderlessEntry = "borderless";
     public const string PathPause = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
 
     public static Microsoft.Maui.Controls.Shapes.Path MakePathIcon(string pathData, Color color, double size)
@@ -89,22 +118,47 @@ internal static class Theme
         view.GestureRecognizers.Add(tap);
     }
 
+    /// <summary>Desktop hover: dim slightly while the pointer is over the view (as the Emgu CV demo).</summary>
+    public static void AddHover(View view)
+    {
+        var hover = new PointerGestureRecognizer();
+        hover.PointerEntered += (s, e) => view.Opacity = 0.82;
+        hover.PointerExited += (s, e) => view.Opacity = 1;
+        view.GestureRecognizers.Add(hover);
+    }
+
+    /// <summary>Flat grey panel with no border (the Emgu CV demo's "well").</summary>
     public static Border Card(View content, double padding = 16) => new Border
     {
         BackgroundColor = CardBackground,
         Stroke = Colors.Transparent,
+        StrokeThickness = 0,
         StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(22) },
         Padding = new Thickness(padding),
         Content = content
     };
 
+    /// <summary>Small uppercase, letter-spaced grey heading, e.g. "INPUT IMAGE".</summary>
     public static Label SectionTitle(string text) => new Label
     {
-        Text = text,
-        FontFamily = TitleFont,
-        FontSize = 19,
-        TextColor = PrimaryText,
+        Text = text.ToUpperInvariant(),
+        FontFamily = BodyFont,
+        FontSize = 12,
+        CharacterSpacing = 2,
+        TextColor = SecondaryText,
         VerticalOptions = LayoutOptions.Center
+    };
+
+    /// <summary>Small pill tag such as "LiteRT" or "GPU".</summary>
+    public static Border Tag(string text) => new Border
+    {
+        BackgroundColor = TileBackground,
+        Stroke = Colors.Transparent,
+        StrokeThickness = 0,
+        StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(100) },
+        Padding = new Thickness(9, 4),
+        VerticalOptions = LayoutOptions.Center,
+        Content = new Label { Text = text, FontFamily = TitleFont, FontSize = 11, CharacterSpacing = 0.6, TextColor = PrimaryText }
     };
 
     public static Border IconTile(string glyph, double tileSize, double iconSize, double radius) => new Border
@@ -113,125 +167,165 @@ internal static class Theme
         HeightRequest = tileSize,
         BackgroundColor = TileBackground,
         Stroke = Colors.Transparent,
+        StrokeThickness = 0,
         StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(radius) },
         VerticalOptions = LayoutOptions.Center,
-        Content = MakeIcon(glyph, Accent, iconSize)
+        Content = MakeIcon(glyph, PrimaryText, iconSize)
     };
 
-    public static Border CircleButton(string glyph, Action onTap)
+    /// <summary>Round, grey-filled icon button (info, settings...).</summary>
+    public static Border CircleButton(string glyph, Action onTap, double size = 40)
     {
         var cb = new Border
         {
-            WidthRequest = 44,
-            HeightRequest = 44,
-            BackgroundColor = CardBackground,
-            Stroke = RowBorder,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(22) },
+            WidthRequest = size,
+            HeightRequest = size,
+            BackgroundColor = TileBackground,
+            Stroke = Colors.Transparent,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(size / 2) },
             VerticalOptions = LayoutOptions.Center,
-            Content = MakeIcon(glyph, PrimaryText, 22)
+            Content = MakeIcon(glyph, PrimaryText, size * 0.5)
         };
         cb.OnTap(onTap);
+        AddHover(cb);
         return cb;
     }
 
+    /// <summary>Bare tappable icon (no circle or outline), for the back / info buttons of a page header.</summary>
+    public static View IconButton(string glyph, Action onTap, string description)
+    {
+        var holder = new Grid { WidthRequest = 44, HeightRequest = 44, Children = { MakeIcon(glyph, PrimaryText, 24) } };
+        SemanticProperties.SetDescription(holder, description);
+        holder.OnTap(onTap);
+        AddHover(holder);
+        return holder;
+    }
+
+    /// <summary>Tappable grey pill with spaced uppercase text, e.g. "CHANGE PHOTO".</summary>
     public static Border PillButton(string glyph, string text, Action onTap)
     {
         var pill = new Border
         {
             BackgroundColor = TileBackground,
             Stroke = Colors.Transparent,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(13) },
-            Padding = new Thickness(14, 9),
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(100) },
+            Padding = new Thickness(16, 9),
             VerticalOptions = LayoutOptions.Center,
             Content = new HorizontalStackLayout
             {
                 Spacing = 7,
                 Children =
                 {
-                    MakeIcon(glyph, Accent, 18),
-                    new Label { Text = text, FontFamily = TitleFont, FontSize = 14, TextColor = Accent, VerticalOptions = LayoutOptions.Center }
+                    MakeIcon(glyph, PrimaryText, 16),
+                    new Label { Text = text.ToUpperInvariant(), FontFamily = TitleFont, FontSize = 12, CharacterSpacing = 1.3, TextColor = PrimaryText, VerticalOptions = LayoutOptions.Center }
                 }
             }
         };
+        SemanticProperties.SetDescription(pill, text);
         pill.OnTap(onTap);
+        AddHover(pill);
         return pill;
     }
 
+    /// <summary>Full-width pill filled with the text colour, spaced uppercase text.</summary>
     public static Button PrimaryButton(string text, string glyph)
     {
         return new Button
         {
             Text = text,
+            TextTransform = TextTransform.Uppercase,
+            CharacterSpacing = 2,
             FontFamily = TitleFont,
-            FontSize = 17,
+            FontSize = 15,
             BackgroundColor = Accent,
-            TextColor = Colors.White,
-            CornerRadius = 16,
+            TextColor = OnAccent,
+            BorderWidth = 0,
+            CornerRadius = 28,
             HeightRequest = 56,
-            ImageSource = MakeGlyphSource(glyph, Colors.White, 20),
-            ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 8)
+            ImageSource = glyph == null ? null : MakeGlyphSource(glyph, OnAccent, 20),
+            ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 10)
         };
     }
 
+    /// <summary>Full-width grey pill for the secondary action.</summary>
     public static Button SecondaryButton(string text, string glyph)
     {
         return new Button
         {
             Text = text,
+            TextTransform = TextTransform.Uppercase,
+            CharacterSpacing = 2,
             FontFamily = TitleFont,
-            FontSize = 16,
-            BackgroundColor = CardBackground,
-            TextColor = Accent,
-            BorderColor = Accent,
-            BorderWidth = 1,
-            CornerRadius = 16,
-            HeightRequest = 52,
-            ImageSource = MakeGlyphSource(glyph, Accent, 20),
-            ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 8)
+            FontSize = 15,
+            BackgroundColor = TileBackground,
+            TextColor = PrimaryText,
+            BorderWidth = 0,
+            CornerRadius = 28,
+            HeightRequest = 56,
+            ImageSource = glyph == null ? null : MakeGlyphSource(glyph, PrimaryText, 18),
+            ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 10)
         };
     }
 
-    /// <summary>Back button, optional info button and the big title block shared by every page.</summary>
-    public static View PageHeader(ContentPage page, string glyph, string title, string subtitle, bool showBack = true, bool showInfo = true)
+    /// <summary>
+    /// Standard page header, as the Emgu CV demo's: a round back button with the page's trail ("Demos / Detection /
+    /// hand gestures") and an about button, a giant lowercase title sized to its length, the model's tag and category,
+    /// and the page's one-line description.
+    /// </summary>
+    public static View PageHeader(ContentPage page, string glyph, string title, string subtitle, bool showBack = true, bool showInfo = true, string tag = null, string category = null)
     {
-        var headerTile = new Border
-        {
-            WidthRequest = 64,
-            HeightRequest = 64,
-            BackgroundColor = CardBackground,
-            Stroke = RowBorder,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
-            VerticalOptions = LayoutOptions.Start,
-            Content = MakeIcon(glyph, Accent, 32)
-        };
-        var titleStack = new VerticalStackLayout
-        {
-            VerticalOptions = LayoutOptions.Center,
-            Children =
-            {
-                new Label { Text = title, FontFamily = TitleFont, FontSize = 28, TextColor = PrimaryText },
-                new Label { Text = subtitle, FontFamily = BodyFont, FontSize = 15, TextColor = SecondaryText, Margin = new Thickness(0, 2, 0, 0) }
-            }
-        };
-
-        var topRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        var topRow = new Grid { ColumnSpacing = 14, ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         if (showBack)
-            topRow.Add(CircleButton(GlyphChevronLeft, async () => await page.Navigation.PopAsync()), 0, 0);
-        if (showInfo)
-            topRow.Add(CircleButton(GlyphInfo, async () => await page.Navigation.PushAsync(new AboutPage())), 2, 0);
-
-        var headerBody = new Grid
         {
-            ColumnSpacing = 16,
-            Margin = new Thickness(0, 12, 0, 0),
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }
-        };
-        headerBody.Add(headerTile, 0, 0);
-        headerBody.Add(titleStack, 1, 0);
+            var back = CircleButton(GlyphChevronLeft, async () => await page.Navigation.PopAsync(), 44);
+            SemanticProperties.SetDescription(back, "Back");
+            topRow.Add(back, 0, 0);
+            var trail = new FormattedString();
+            trail.Spans.Add(new Span { Text = "Demos", TextColor = SecondaryText });
+            if (!string.IsNullOrEmpty(category))
+                trail.Spans.Add(new Span { Text = "  /  " + category, TextColor = SecondaryText });
+            trail.Spans.Add(new Span { Text = "  /  " + title.ToLowerInvariant(), TextColor = PrimaryText, FontFamily = TitleFont });
+            topRow.Add(new Label { FormattedText = trail, FontFamily = BodyFont, FontSize = 15, LineBreakMode = LineBreakMode.TailTruncation, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        }
+        if (showInfo)
+        {
+            var info = CircleButton(GlyphInfo, async () => await page.Navigation.PushAsync(new AboutPage()), 44);
+            SemanticProperties.SetDescription(info, "About");
+            topRow.Add(info, 2, 0);
+        }
 
-        return new VerticalStackLayout { Children = { topRow, headerBody } };
+        // Short names get the biggest type; longer ones step down so they still fit a phone.
+        double titleSize = title.Length <= 6 ? 72 : title.Length <= 12 ? 56 : title.Length <= 20 ? 44 : 34;
+        var titleLabel = new Label
+        {
+            Text = title.ToLowerInvariant(),
+            FontFamily = HeroFont,
+            FontSize = titleSize,
+            CharacterSpacing = -titleSize * 0.05,
+            LineHeight = 0.95,
+            TextColor = PrimaryText,
+            // The giant title keeps its size: the largest text sizes would break it in the middle of a word.
+            FontAutoScalingEnabled = false,
+            Padding = new Thickness(0, 0, titleSize * 0.1, 0),
+            Margin = new Thickness(-2, 18, 0, 8)
+        };
+        SemanticProperties.SetHeadingLevel(titleLabel, SemanticHeadingLevel.Level1);
+        var header = new VerticalStackLayout { Spacing = 8, Children = { topRow, titleLabel } };
+
+        var meta = new HorizontalStackLayout { Spacing = 10 };
+        if (!string.IsNullOrEmpty(tag))
+            meta.Children.Add(Tag(tag));
+        else if (!string.IsNullOrEmpty(glyph))
+            meta.Children.Add(MakeIcon(glyph, PrimaryText, 22));
+        if (!string.IsNullOrEmpty(category))
+            meta.Children.Add(new Label { Text = category, FontFamily = BodyFont, FontSize = 15, TextColor = SecondaryText, VerticalOptions = LayoutOptions.Center });
+        if (meta.Children.Count > 0 && (!string.IsNullOrEmpty(tag) || !string.IsNullOrEmpty(category)))
+            header.Children.Add(meta);
+        if (!string.IsNullOrEmpty(subtitle))
+            header.Children.Add(new Label { Text = subtitle, FontFamily = BodyFont, FontSize = 17, LineHeight = 1.25, TextColor = SecondaryText });
+        return header;
     }
 
     /// <summary>Collapsible "About this module" card.</summary>
@@ -277,9 +371,9 @@ internal sealed class LoadingOverlay : Grid
     public LoadingOverlay()
     {
         IsVisible = false;
-        BackgroundColor = Color.FromArgb("#B3EEF1F8");
+        BackgroundColor = Theme.LoadingVeil;
 
-        _indicator = new ActivityIndicator { IsRunning = false, Color = Theme.Accent, WidthRequest = 44, HeightRequest = 44, HorizontalOptions = LayoutOptions.Center };
+        _indicator = new ActivityIndicator { IsRunning = false, Color = Theme.PrimaryText, WidthRequest = 44, HeightRequest = 44, HorizontalOptions = LayoutOptions.Center };
         _label = new Label
         {
             Text = "Working...",
@@ -291,7 +385,7 @@ internal sealed class LoadingOverlay : Grid
         };
         Children.Add(new Border
         {
-            BackgroundColor = Theme.CardBackground,
+            BackgroundColor = Theme.PageBackground,
             Stroke = Theme.RowBorder,
             StrokeThickness = 1,
             Padding = new Thickness(28, 22),
@@ -344,7 +438,7 @@ internal sealed class MenuSheet : Grid
         IsVisible = false;
         _card = new Border
         {
-            BackgroundColor = Theme.CardBackground,
+            BackgroundColor = Theme.PageBackground,
             Stroke = Colors.Transparent,
             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(28, 28, 0, 0) },
             Padding = new Thickness(20, 8, 20, 24),
@@ -378,11 +472,11 @@ internal sealed class MenuSheet : Grid
             {
                 _list.Children.Add(new Label
                 {
-                    Text = r.Section,
+                    Text = r.Section.ToUpperInvariant(),
                     FontFamily = Theme.TitleFont,
                     FontSize = 12,
                     TextColor = Theme.SecondaryText,
-                    CharacterSpacing = 1.2,
+                    CharacterSpacing = 1.6,
                     Margin = new Thickness(2, 16, 0, 2)
                 });
             }
@@ -411,7 +505,7 @@ internal sealed class MenuSheet : Grid
         _list.Children.Clear();
         _header.Children.Clear();
         _footer.Children.Clear();
-        _header.Children.Add(new BoxView { WidthRequest = 40, HeightRequest = 5, CornerRadius = 3, Color = Color.FromArgb("#D5D8E0"), HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 10, 0, 6) });
+        _header.Children.Add(new BoxView { WidthRequest = 40, HeightRequest = 5, CornerRadius = 3, Color = Theme.SheetHandle, HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 10, 0, 6) });
         _header.Children.Add(new Label { Text = title, FontFamily = Theme.TitleFont, FontSize = 20, TextColor = Theme.PrimaryText, HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, 6) });
     }
 
@@ -419,12 +513,12 @@ internal sealed class MenuSheet : Grid
     {
         var cancel = new Border
         {
-            BackgroundColor = Theme.ImageBackground,
+            BackgroundColor = Theme.TileBackground,
             Stroke = Colors.Transparent,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(26) },
             HeightRequest = 52,
             Margin = new Thickness(0, 14, 0, 0),
-            Content = new Label { Text = closeText, FontFamily = Theme.TitleFont, FontSize = 17, TextColor = Theme.Accent, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+            Content = new Label { Text = closeText.ToUpperInvariant(), FontFamily = Theme.TitleFont, FontSize = 14, CharacterSpacing = 2, TextColor = Theme.PrimaryText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
         };
         cancel.OnTap(() => Close(null));
         _footer.Children.Add(cancel);
@@ -448,7 +542,7 @@ internal sealed class MenuSheet : Grid
             ColumnSpacing = 16,
             ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }
         };
-        grid.Add(Theme.MakeIcon(glyph, Theme.Accent, 26), 0, 0);
+        grid.Add(Theme.MakeIcon(glyph, Theme.PrimaryText, 26), 0, 0);
         grid.Add(new Label { Text = text, FontFamily = Theme.BodyFont, FontSize = 17, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 1, 0);
         grid.OnTap(() => Close(value));
 
