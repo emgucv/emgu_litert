@@ -648,13 +648,9 @@ public partial class MainPage : ContentPage
                 VerticalOptions = LayoutOptions.Center,
                 Content = Theme.MakeIcon(o.Glyph, isLast ? Colors.Black : Theme.PrimaryText, 24),
             };
-            var title = new HorizontalStackLayout
-            {
-                Spacing = 8,
-                Children = { new Label { Text = o.Title, FontFamily = Theme.TitleFont, FontSize = 17, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center } }
-            };
-            if (isLast)
-                title.Children.Add(new Label { Text = "LAST USED", FontFamily = Theme.TitleFont, FontSize = 10, CharacterSpacing = 1, TextColor = lastLabel, VerticalOptions = LayoutOptions.Center });
+            // The name gets the row's width (shortened with "..." if it must be); "LAST USED" is a caption above it, not beside
+            // it, where a long name ("describe the scene") squeezed it against the speed.
+            var title = new Label { Text = o.Title, FontFamily = Theme.TitleFont, FontSize = 17, TextColor = Theme.PrimaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
             var speed = new HorizontalStackLayout
             {
                 Spacing = 6,
@@ -675,7 +671,12 @@ public partial class MainPage : ContentPage
             {
                 Spacing = 2,
                 VerticalOptions = LayoutOptions.Center,
-                Children = { title, new Label { Text = o.Subtitle, FontFamily = Theme.BodyFont, FontSize = 13, TextColor = Theme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation } }
+                Children =
+                {
+                    new Label { Text = "LAST USED", FontFamily = Theme.TitleFont, FontSize = 10, CharacterSpacing = 1, TextColor = lastLabel, IsVisible = isLast },
+                    title,
+                    new Label { Text = o.Subtitle, FontFamily = Theme.BodyFont, FontSize = 13, TextColor = Theme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation }
+                }
             }, 1, 0);
             row.Add(speed, 2, 0);
             var cell = new Border
