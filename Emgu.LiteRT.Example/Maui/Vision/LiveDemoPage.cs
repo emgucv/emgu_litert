@@ -50,8 +50,11 @@ internal sealed class LiveDemoPage : ContentPage
         Title = title + " (live)";
         Shell.SetNavBarIsVisible(this, false);
         BackgroundColor = Colors.Black;
+        // As the Emgu CV demo's live camera: the picture runs under the status bar and the home indicator (true full
+        // screen, its sides cropped on a tall phone like a viewfinder); only the controls keep clear of them.
+        SafeAreaEdges = SafeAreaEdges.None;
 
-        _preview = new LiveCameraPreview { Aspect = Aspect.AspectFit, BackgroundColor = Colors.Black };
+        _preview = new LiveCameraPreview { Aspect = Aspect.AspectFill, BackgroundColor = Colors.Black };
 
         var exit = new Border
         {
@@ -151,11 +154,30 @@ internal sealed class LiveDemoPage : ContentPage
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.End,
             MaximumWidthRequest = 560,
-            Content = new VerticalStackLayout { Spacing = 3, Children = { _resultLabel, _statusLabel } }
+            Content = new VerticalStackLayout
+            {
+                Spacing = 3,
+                Children =
+                {
+                    // Emgu CV's green "live" dot beside what was found.
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 8,
+                        HorizontalOptions = LayoutOptions.Center,
+                        Children =
+                        {
+                            new Border { WidthRequest = 10, HeightRequest = 10, BackgroundColor = Color.FromArgb("#2BE07A"), Stroke = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(5) }, VerticalOptions = LayoutOptions.Center },
+                            _resultLabel
+                        }
+                    },
+                    _statusLabel
+                }
+            }
         };
 
         _loading = new LoadingOverlay();
-        Content = new Grid { Children = { _preview, topLeft, _flip, strip, _loading } };
+        var controls = new Grid { SafeAreaEdges = SafeAreaEdges.All, Children = { topLeft, _flip, strip } };
+        Content = new Grid { Children = { _preview, controls, _loading } };
     }
 
     protected override async void OnAppearing()

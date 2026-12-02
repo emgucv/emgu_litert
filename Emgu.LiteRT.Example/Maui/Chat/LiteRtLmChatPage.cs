@@ -472,6 +472,76 @@ public sealed class LiteRtLmChatPage : ChatPage
     {
         base.OnPageBuilt();
         Shell.SetNavBarIsVisible(this, false);
+        // The Emgu CV demo's chat page header (Chat/ChatTemplates.xaml's ChatPageTemplate): the breadcrumb ends with the
+        // title, the subtitle says what the chat runs, and the composer asks as Emgu CV's does.
+        if (GetTemplateChild("DEMO_CrumbTitle") is Span crumb)
+            crumb.Text = Options.Title.ToLowerInvariant();
+        if (GetTemplateChild("DEMO_Subtitle") is Label subtitle)
+            subtitle.Text = Emgu.LiteRT.LM.LiteRtLmInvoke.IsAvailable
+                ? "Chat with Gemma 4 or Qwen on this device - images, voice and web search too."
+                : "Chat with Claude or your own server - images, voice and web search too.";
+        Chat.Placeholder = "Type your message...";
+    }
+
+    // A narrow window (a phone): a smaller title, no breadcrumb or subtitle, and the conversation without its card, so the
+    // messages keep the room; wide, Emgu CV's giant title and outlined card.
+    private bool? _narrowHeader;
+
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (width <= 0)
+            return;
+        // The library's page hides its title below its wide layout's width (a header bar too small for it); here the
+        // title has a row of its own, shown at every width.
+        if (GetTemplateChild("PART_Title") is Label shownTitle)
+            shownTitle.IsVisible = true;
+        // The library's side panel shows from 820 wide; the header and card switch with it.
+        bool narrow = width < 820;
+        if (_narrowHeader == narrow)
+            return;
+        // The header's pills: narrower on a phone, so the back button and all three fit.
+        foreach (string name in new[] { "PART_Chats", "PART_NewChat", "PART_Settings" })
+            if (GetTemplateChild(name) is Button pill)
+            {
+                pill.Padding = new Thickness(narrow ? 12 : 16, 0);
+                pill.CharacterSpacing = narrow ? 0.6 : 1.2;
+                if (name == "PART_NewChat")
+                    pill.Text = narrow ? "New" : "New chat";
+            }
+        _narrowHeader = narrow;
+        if (GetTemplateChild("PART_Title") is Label title)
+        {
+            title.FontSize = narrow ? 36 : 64;
+            title.CharacterSpacing = -title.FontSize * 0.05;
+        }
+        // Wide, the tag, the model and the subtitle sit beside the title (as Emgu CV's); narrow, under it.
+        if (GetTemplateChild("DEMO_Meta") is View meta)
+        {
+            Grid.SetRow(meta, narrow ? 1 : 0);
+            Grid.SetColumn(meta, narrow ? 0 : 1);
+        }
+        if (GetTemplateChild("DEMO_HeaderRow") is Grid headerRow)
+            headerRow.Padding = narrow ? new Thickness(16, 10, 16, 0) : new Thickness(24, 16, 24, 0);
+        if (GetTemplateChild("DEMO_TitleRow") is Grid titleRow)
+            titleRow.Padding = narrow ? new Thickness(16, 16, 16, 12) : new Thickness(24, 14, 24, 22);
+        if (GetTemplateChild("DEMO_Crumbs") is View crumbs)
+            crumbs.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_Subtitle") is View subtitle)
+            subtitle.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_Category") is View category)
+            category.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_Body") is Grid body)
+        {
+            body.Padding = narrow ? new Thickness(0) : new Thickness(24, 0, 24, 24);
+            // No gap for the side panel's column while it is hidden.
+            body.ColumnSpacing = narrow ? 0 : 24;
+        }
+        if (GetTemplateChild("DEMO_ChatCard") is Border card)
+        {
+            card.StrokeThickness = narrow ? 0 : 1;
+            card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = narrow ? 0 : 28 };
+        }
     }
 
     // The "+" menu (the demo's MenuSheet): a layer over the page while it is open.
