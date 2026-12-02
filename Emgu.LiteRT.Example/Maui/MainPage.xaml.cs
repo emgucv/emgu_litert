@@ -152,16 +152,22 @@ public partial class MainPage : ContentPage
         }
 
         // ---------- Top bar ----------
-        View OnDeviceTag()
+        // A line of plain text separated by dots ("On device · Windows · macOS..."), after a green dot: pills read as buttons.
+        View DotLine(params string[] items)
         {
-            var tag = Theme.Tag("On device");
-            var label = (Label)tag.Content;
-            tag.Content = new HorizontalStackLayout
+            var text = new Label
             {
-                Spacing = 6,
-                Children = { new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 3.5, Color = Theme.StatusGreen, VerticalOptions = LayoutOptions.Center }, label }
+                Text = string.Join("  ·  ", items),
+                FontFamily = Theme.BodyFont,
+                FontSize = 13,
+                TextColor = Theme.SecondaryText,
+                LineBreakMode = LineBreakMode.WordWrap,
+                VerticalOptions = LayoutOptions.Center
             };
-            return tag;
+            var line = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) } };
+            line.Add(new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 3.5, Color = Theme.StatusGreen, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            line.Add(text, 1, 0);
+            return line;
         }
         View SettingsButton(double size)
         {
@@ -194,7 +200,7 @@ public partial class MainPage : ContentPage
         wideTop.Add(wideSearch, 1, 0);
         wideTop.Add(SettingsButton(44), 2, 0);
         var phoneTop = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        phoneTop.Add(new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { Theme.Tag("LiteRT"), OnDeviceTag() } }, 0, 0);
+        phoneTop.Add(new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { DotLine("LiteRT", "On device") } }, 0, 0);
         phoneTop.Add(SettingsButton(40), 1, 0);
 
         // ---------- Hero ----------
@@ -230,12 +236,7 @@ public partial class MainPage : ContentPage
                 }
             }
         };
-        var platformTags = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
-        foreach (var v in new[] { OnDeviceTag() }.Concat(new[] { "Windows", "macOS", "Linux", "iOS", "Android" }.Select(p => (View)Theme.Tag(p))))
-        {
-            v.Margin = new Thickness(0, 0, 8, 8);
-            platformTags.Children.Add(v);
-        }
+        var platformTags = DotLine("On device", "Windows", "macOS", "Linux", "iOS", "Android");
         var widePitch = new VerticalStackLayout
         {
             Spacing = 18,
