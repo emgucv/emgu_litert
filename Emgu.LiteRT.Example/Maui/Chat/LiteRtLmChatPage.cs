@@ -568,6 +568,10 @@ public sealed class LiteRtLmChatPage : ChatPage
                 pill.Padding = new Thickness(narrow ? 12 : 16, 0);
                 pill.CharacterSpacing = narrow ? 0.6 : 1.2;
                 // Wide, New chat is the side panel's pill (as Emgu CV's); narrow, the header's "New".
+                // "Chat settings" says they are the chat's (thinking, voice, memories...), not the app's (the home page's
+                // gear); a phone has no room for it beside Chats and New.
+                if (name == "PART_Settings")
+                    pill.Text = narrow ? "Settings" : "Chat settings";
                 if (name == "PART_NewChat")
                 {
                     pill.Text = "New";
