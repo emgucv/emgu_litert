@@ -42,7 +42,9 @@ internal sealed class LiveDemoPage : ContentPage
     private readonly Queue<long> _frameTimes = new Queue<long>();
     private long _lastText;
 
-    public LiveDemoPage(DemoPage demo, string title)
+    /// <param name="fromHome">Opened from the home page's Camera tab (the demo page under it was never shown): Exit goes
+    /// back to the home page, and a "<name> demo ›" pill opens the demo page instead.</param>
+    public LiveDemoPage(DemoPage demo, string title, bool fromHome = false)
     {
         _demo = demo;
         Title = title + " (live)";
@@ -71,7 +73,45 @@ internal sealed class LiveDemoPage : ContentPage
             }
         };
         SemanticProperties.SetDescription(exit, "Close the live camera");
-        exit.OnTap(async () => await Navigation.PopAsync(false));
+        exit.OnTap(async () =>
+        {
+            if (fromHome && Navigation.NavigationStack.Contains(_demo))
+                Navigation.RemovePage(_demo);
+            await Navigation.PopAsync(false);
+        });
+        View topLeft = exit;
+        if (fromHome)
+        {
+            var demoLink = new Border
+            {
+                BackgroundColor = Pill,
+                Stroke = Colors.Transparent,
+                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+                Padding = new Thickness(16, 8, 10, 8),
+                VerticalOptions = LayoutOptions.Center,
+                Content = new HorizontalStackLayout
+                {
+                    Spacing = 2,
+                    Children =
+                    {
+                        new Label { Text = title + " demo", FontFamily = Theme.TitleFont, FontSize = 15, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center },
+                        Theme.MakeIcon(Theme.GlyphChevronRight, Colors.White, 22)
+                    }
+                }
+            };
+            SemanticProperties.SetDescription(demoLink, "Close the camera and open the " + title + " demo");
+            // The demo page is right under this one.
+            demoLink.OnTap(async () => await Navigation.PopAsync(false));
+            exit.Margin = new Thickness(0);
+            topLeft = new HorizontalStackLayout
+            {
+                Spacing = 8,
+                Margin = new Thickness(12, 12, 0, 0),
+                HorizontalOptions = LayoutOptions.Start,
+                VerticalOptions = LayoutOptions.Start,
+                Children = { exit, demoLink }
+            };
+        }
 
         _flip = new Border
         {
@@ -115,7 +155,7 @@ internal sealed class LiveDemoPage : ContentPage
         };
 
         _loading = new LoadingOverlay();
-        Content = new Grid { Children = { _preview, exit, _flip, strip, _loading } };
+        Content = new Grid { Children = { _preview, topLeft, _flip, strip, _loading } };
     }
 
     protected override async void OnAppearing()

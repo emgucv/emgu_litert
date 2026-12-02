@@ -8,9 +8,17 @@ public partial class App : Application
         // Light or dark, following the device (Theme.cs, the Emgu CV demo's palette). Pages take their colours when they
         // are built, so a change rebuilds them - at once on the home page, else when the user is back on it (a chat or a
         // live camera in progress isn't thrown away).
+        // Settings can pin light or dark; "system" leaves it Unspecified. Changed from Settings, the pages are rebuilt
+        // at once and Settings opened again on top.
+        UserAppTheme = SettingsPage.SavedAppearance;
         RequestedThemeChanged += (s, e) => MainThread.BeginInvokeOnMainThread(() =>
         {
-            if (Shell.Current?.Navigation.NavigationStack.Count > 1 || Shell.Current?.Navigation.ModalStack.Count > 0)
+            if (SettingsPage.ReopenAfterThemeChange)
+            {
+                SettingsPage.ReopenAfterThemeChange = false;
+                RebuildPages(reopenSettings: true);
+            }
+            else if (Shell.Current?.Navigation.NavigationStack.Count > 1 || Shell.Current?.Navigation.ModalStack.Count > 0)
                 ThemeChangePending = true;
             else
                 RebuildPages();
@@ -28,13 +36,29 @@ public partial class App : Application
     internal static bool ThemeChangePending { get; set; }
 
     /// <summary>Build the app's pages again in the current theme's colours (back on the home page).</summary>
-    internal static void RebuildPages()
+    internal static void RebuildPages() => RebuildPages(false);
+
+    private static void RebuildPages(bool reopenSettings)
     {
         ThemeChangePending = false;
         if (Current == null)
             return;
         foreach (var window in Current.Windows)
-            window.Page = new AppShell();
+        {
+            var shell = new AppShell();
+            window.Page = shell;
+            // Pushed once the new shell is on screen (iOS ignores a push made before it has loaded).
+            if (reopenSettings)
+            {
+                EventHandler onLoaded = null;
+                onLoaded = async (ls, le) =>
+                {
+                    shell.Loaded -= onLoaded;
+                    await shell.Navigation.PushAsync(new SettingsPage(), false);
+                };
+                shell.Loaded += onLoaded;
+            }
+        }
     }
 
     private static async Task ShowChatPageAsync()

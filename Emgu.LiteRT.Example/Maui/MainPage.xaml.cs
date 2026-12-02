@@ -2,6 +2,7 @@
 //  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
 //----------------------------------------------------------------------------
 
+using Emgu.LiteRT.Models.CV.Maui;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace Maui.Demo.Lite;
@@ -162,11 +163,11 @@ public partial class MainPage : ContentPage
             };
             return tag;
         }
-        View AboutButton(double size)
+        View SettingsButton(double size)
         {
-            var about = Theme.CircleButton(Theme.GlyphInfo, async () => await Navigation.PushAsync(new AboutPage()), size);
-            SemanticProperties.SetDescription(about, "About");
-            return about;
+            var gear = Theme.CircleButton(Theme.GlyphSettings, async () => await Navigation.PushAsync(new SettingsPage()), size);
+            SemanticProperties.SetDescription(gear, "Settings");
+            return gear;
         }
         var logo = new Border
         {
@@ -191,10 +192,10 @@ public partial class MainPage : ContentPage
             }
         }, 0, 0);
         wideTop.Add(wideSearch, 1, 0);
-        wideTop.Add(AboutButton(44), 2, 0);
+        wideTop.Add(SettingsButton(44), 2, 0);
         var phoneTop = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         phoneTop.Add(new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { Theme.Tag("LiteRT"), OnDeviceTag() } }, 0, 0);
-        phoneTop.Add(AboutButton(40), 1, 0);
+        phoneTop.Add(SettingsButton(40), 1, 0);
 
         // ---------- Hero ----------
         Label Wordmark() => new Label
@@ -412,8 +413,46 @@ public partial class MainPage : ContentPage
         };
         searchEntry.TextChanged += (s, e) => { RefreshChips(); layoutCards(); };
 
+        // ---------- Phone tab bar: Demos, Camera, Settings ----------
+        var tabBar = new Grid
+        {
+            BackgroundColor = Theme.PageBackground,
+            Padding = new Thickness(8, 8, 8, 4),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }
+        };
+        View Tab(string glyph, string label, bool active, Action onTap)
+        {
+            var c = active ? Theme.PrimaryText : Theme.MutedText;
+            var v = new VerticalStackLayout
+            {
+                Spacing = 3,
+                HorizontalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    Theme.MakeIcon(glyph, c, 22),
+                    new Label { Text = label, FontFamily = active ? Theme.TitleFont : Theme.BodyFont, FontSize = 11, TextColor = c, HorizontalOptions = LayoutOptions.Center }
+                }
+            };
+            SemanticProperties.SetDescription(v, label + (active ? ", selected" : ""));
+            if (onTap != null)
+                v.OnTap(onTap);
+            return v;
+        }
+        var cameraChoices = CameraChoices(cards);
+        int tabColumn = 0;
+        tabBar.Add(Tab(Theme.GlyphGrid, "Demos", true, null), tabColumn++, 0);
+        if (cameraChoices.Count > 0)
+            tabBar.Add(Tab(Theme.GlyphCamera, "Camera", false, () => ShowCameraSheet(cameraChoices)), tabColumn++, 0);
+        tabBar.Add(Tab(Theme.GlyphSettings, "Settings", false, async () => await Navigation.PushAsync(new SettingsPage())), tabColumn++, 0);
+        while (tabBar.ColumnDefinitions.Count > tabColumn)
+            tabBar.ColumnDefinitions.RemoveAt(tabBar.ColumnDefinitions.Count - 1);
+        var tabHost = new VerticalStackLayout { Children = { new BoxView { HeightRequest = 1, Color = Theme.RowBorder }, tabBar } };
+
         // ---------- Arrange for the current width ----------
         var scroll = new ScrollView();
+        _homeRoot = new Grid { RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        _homeRoot.Add(scroll, 0, 0);
+        _homeRoot.Add(tabHost, 0, 1);
         void SizeWordmark(double width)
         {
             double pad = wide ? 40 : 16;
@@ -465,6 +504,7 @@ public partial class MainPage : ContentPage
             page.Children.Add(grid);
             page.Children.Add(emptyLabel);
             scroll.Content = page;
+            tabHost.IsVisible = !wide;
             layoutCards();
             // A new layout starts at the top (the scroll view would keep the old one's position).
             Dispatcher.Dispatch(() => _ = scroll.ScrollToAsync(0, 0, false));
@@ -486,7 +526,203 @@ public partial class MainPage : ContentPage
         };
 
         RefreshChips();
-        Content = scroll;
+        Content = _homeRoot;
+    }
+
+    // ---------- Camera tab: which live demo to run ----------
+
+    private const string LastCameraKey = "main_page_last_camera";
+    private Grid _homeRoot;
+
+    private sealed class CameraChoice
+    {
+        public string Key, Title, Subtitle, Glyph;
+        public bool Fast;
+        public Func<Task> Open;
+    }
+
+    // Every demo here with a live camera mode, if this device has a camera the demos can use.
+    private List<CameraChoice> CameraChoices(List<DemoCard> cards)
+    {
+        var options = new List<CameraChoice>();
+        void Add(string card, string title, string subtitle, bool fast, bool photoDemo = true)
+        {
+            var c = cards.FirstOrDefault(x => x.Name == card);
+            if (c == null || (photoDemo && !LiveCamera.Supported))
+                return;
+            Func<Task> open = photoDemo
+                // The demo page goes under the live camera (it holds the model); Exit takes both away.
+                ? async () =>
+                {
+                    var demo = (DemoPage)c.Create();
+                    await Navigation.PushAsync(demo, false);
+                    await Navigation.PushAsync(new LiveDemoPage(demo, demo.Title, fromHome: true), false);
+                }
+                : async () => await Navigation.PushAsync(c.Create());
+            options.Add(new CameraChoice { Key = card, Title = title, Subtitle = subtitle, Glyph = c.Glyph, Fast = fast, Open = open });
+        }
+        Add("coco ssd mobilenet", "objects", "80 everyday things · SSD MobileNet", true);
+        Add("hand gestures", "hands & gestures", "Thumbs up, victory, open palm · MediaPipe", true);
+        Add("face", "faces", "Faces and their expressions · MediaPipe", true);
+        Add("body pose", "body pose", "A person's skeleton · MediaPipe", true);
+        Add("holistic", "body, hands & face", "All of them at once · MediaPipe", false);
+        Add("mobilenet", "what's in view", "Names the main thing · MobileNet", true);
+        Add("inception", "flowers", "Names the flower species · Inception", true);
+        Add("watch and listen", "describe the scene", "Gemma describes what it sees and hears", false, photoDemo: false);
+        return options;
+    }
+
+    /// <summary>
+    /// A themed bottom sheet over the home page (as the Emgu CV demo's): one row per live demo, with an icon, a one-line
+    /// description and a fast / slower hint. The last one used is highlighted.
+    /// </summary>
+    private void ShowCameraSheet(List<CameraChoice> options)
+    {
+        if (_homeRoot == null || _homeRoot.Children.OfType<View>().Any(v => v.ClassId == "camera-sheet"))
+            return;
+        bool dark = Theme.IsDark;
+        string last = "coco ssd mobilenet";
+        try { last = Preferences.Default.Get(LastCameraKey, last); } catch (Exception) { }
+        var lastLabel = Color.FromArgb(dark ? "#D4FF3A" : "#5E7D00");
+        var orange = Color.FromArgb("#F59E0B");
+
+        var overlay = new Grid { ClassId = "camera-sheet" };
+        Grid.SetRowSpan(overlay, 2);
+        var scrim = new BoxView { Color = Color.FromArgb("#99000000"), Opacity = 0 };
+        overlay.Add(scrim);
+
+        var list = new VerticalStackLayout { Spacing = 2 };
+        var sheet = new Border
+        {
+            BackgroundColor = Color.FromArgb(dark ? "#161616" : "#FFFFFF"),
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(30, 30, 0, 0) },
+            Padding = new Thickness(14, 10, 14, 20),
+            Margin = new Thickness(8, 0, 8, 0),
+            VerticalOptions = LayoutOptions.End,
+            MaximumWidthRequest = 520,
+        };
+        overlay.Add(sheet);
+
+        bool closing = false;
+        async Task Close()
+        {
+            if (closing) return;
+            closing = true;
+            await Task.WhenAll(scrim.FadeToAsync(0, 160), sheet.TranslateToAsync(0, sheet.Height + 120, 200, Easing.CubicIn));
+            _homeRoot.Children.Remove(overlay);
+        }
+        scrim.OnTap(async () => await Close());
+
+        var closeBtn = Theme.CircleButton(Theme.GlyphClose, async () => await Close(), 36);
+        closeBtn.VerticalOptions = LayoutOptions.Start;
+        SemanticProperties.SetDescription(closeBtn, "Close");
+
+        var header = new Grid
+        {
+            Padding = new Thickness(6, 4, 0, 10),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
+        };
+        header.Add(new VerticalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                new Label { Text = "LIVE CAMERA", FontFamily = Theme.TitleFont, FontSize = 12, CharacterSpacing = 1.6, TextColor = Theme.SecondaryText },
+                new Label { Text = "what should it detect?", FontFamily = Theme.HeroFont, FontSize = 30, CharacterSpacing = -1.2, LineHeight = 0.95, TextColor = Theme.PrimaryText },
+            }
+        }, 0, 0);
+        header.Add(closeBtn, 1, 0);
+
+        foreach (var o in options)
+        {
+            bool isLast = o.Key == last;
+            var icon = new Border
+            {
+                WidthRequest = 46,
+                HeightRequest = 46,
+                BackgroundColor = isLast ? Theme.Lime : Theme.TileBackground,
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 14 },
+                VerticalOptions = LayoutOptions.Center,
+                Content = Theme.MakeIcon(o.Glyph, isLast ? Colors.Black : Theme.PrimaryText, 24),
+            };
+            var title = new HorizontalStackLayout
+            {
+                Spacing = 8,
+                Children = { new Label { Text = o.Title, FontFamily = Theme.TitleFont, FontSize = 17, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center } }
+            };
+            if (isLast)
+                title.Children.Add(new Label { Text = "LAST USED", FontFamily = Theme.TitleFont, FontSize = 10, CharacterSpacing = 1, TextColor = lastLabel, VerticalOptions = LayoutOptions.Center });
+            var speed = new HorizontalStackLayout
+            {
+                Spacing = 6,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Ellipse { WidthRequest = 7, HeightRequest = 7, Fill = o.Fast ? Theme.StatusGreen : orange, VerticalOptions = LayoutOptions.Center },
+                    new Label { Text = o.Fast ? "Fast" : "Slower", FontFamily = Theme.TitleFont, FontSize = 12, TextColor = Theme.SecondaryText, VerticalOptions = LayoutOptions.Center },
+                }
+            };
+            var row = new Grid
+            {
+                ColumnSpacing = 14,
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
+            };
+            row.Add(icon, 0, 0);
+            row.Add(new VerticalStackLayout
+            {
+                Spacing = 2,
+                VerticalOptions = LayoutOptions.Center,
+                Children = { title, new Label { Text = o.Subtitle, FontFamily = Theme.BodyFont, FontSize = 13, TextColor = Theme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation } }
+            }, 1, 0);
+            row.Add(speed, 2, 0);
+            var cell = new Border
+            {
+                Padding = new Thickness(8, 8, 12, 8),
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 18 },
+                BackgroundColor = isLast ? Theme.TileBackground : Colors.Transparent,
+                Content = row,
+            };
+            SemanticProperties.SetDescription(cell, $"{o.Title}, {o.Subtitle}, {(o.Fast ? "fast" : "slower")}");
+            var choice = o;
+            cell.OnTap(async () =>
+            {
+                if (closing) return;
+                try { Preferences.Default.Set(LastCameraKey, choice.Key); } catch (Exception) { }
+                await Close();
+                await choice.Open();
+            });
+            Theme.AddHover(cell);
+            list.Children.Add(cell);
+        }
+
+        sheet.Content = new VerticalStackLayout
+        {
+            Children =
+            {
+                new BoxView { WidthRequest = 40, HeightRequest = 5, CornerRadius = 3, Color = Theme.SheetHandle, HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, 10) },
+                header,
+                new ScrollView { Content = list, MaximumHeightRequest = Math.Max(240, (Height > 0 ? Height : 800) - 220) },
+            }
+        };
+
+        _homeRoot.Add(overlay);
+        sheet.TranslationY = 1200;
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(30), async () =>
+        {
+            try
+            {
+                sheet.TranslationY = sheet.Height > 0 ? sheet.Height + 120 : 1200;
+                await Task.WhenAll(scrim.FadeToAsync(1, 180), sheet.TranslateToAsync(0, 0, 260, Easing.CubicOut));
+            }
+            catch (Exception)
+            {
+                sheet.TranslationY = 0;
+                scrim.Opacity = 1;
+            }
+        });
     }
 
     // ---------- Cards ----------
