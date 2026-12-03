@@ -720,13 +720,29 @@ Global
 		SolutionGuid = {61F7FB11-1E47-470C-91E2-47F8143E1572}
 	EndGlobalSection
 	GlobalSection(SharedMSBuildProjectFiles) = preSolution
-		..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.Shared.projitems*{593619dc-5cda-4ee4-9147-7849a4e2497b}*SharedItemsImports = 5
-		..\..\Emgu.TF.Lite.ImageIO\Emgu.TF.Lite.ImageIO.Shared.projitems*{8edce0c8-ba71-4396-9428-35d05877258c}*SharedItemsImports = 13
-		..\..\Emgu.TF.Lite\Emgu.TF.Lite.Shared.projitems*{8f587fb9-bba6-4c30-9329-8cbac7020fe0}*SharedItemsImports = 13
-		..\..\Emgu.LiteRT.Util\Emgu.LiteRT.Util.Shared.projitems*{98561642-5ec3-4244-baf9-6876d9ba5527}*SharedItemsImports = 13
-		..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.Shared.projitems*{e956dd26-1294-4731-8a90-c4cba9f291b6}*SharedItemsImports = 13
-		..\..\Emgu.TF.Lite\Emgu.TF.Lite.Shared.projitems*{fdab1bd5-2bc7-4839-83a6-3dcd6e8c4b5a}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Agents.CV\Emgu.LiteRT.LM.Agents.CV.Shared.projitems*{d1fbcbc8-5ae5-46ce-9294-4e7752eff774}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Agents.Documents\Emgu.LiteRT.LM.Agents.Documents.Shared.projitems*{ca786e99-46ef-48a7-8861-03d42baa712a}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Agents.Mcp\Emgu.LiteRT.LM.Agents.Mcp.Shared.projitems*{b46e652b-8459-4b16-8917-79a01a141dcd}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Chat.Sqlite\Emgu.LiteRT.LM.Chat.Sqlite.Shared.projitems*{9869400d-9438-45be-88e4-9444ecc3ba4b}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Chat\Emgu.LiteRT.LM.Chat.Shared.projitems*{dbea496f-3218-41a6-97d7-782737461c63}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui.Claude\Emgu.LiteRT.LM.Maui.Claude.Shared.projitems*{2bb0194d-fed0-402d-bd31-de6b058ae7d9}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui.CV\Emgu.LiteRT.LM.Maui.CV.Shared.projitems*{4f8a2c6d-1e7b-4d3a-9c5e-8b6f0a2d7e19}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui.Documents\Emgu.LiteRT.LM.Maui.Documents.Shared.projitems*{5c2a9f31-8d4e-4b6a-9e17-3f0d2c8b7a54}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui.Images\Emgu.LiteRT.LM.Maui.Images.Shared.projitems*{45bf80bd-aa54-4643-ad31-8c5f1b49d13f}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui.Mcp\Emgu.LiteRT.LM.Maui.Mcp.Shared.projitems*{9e7b3d52-4a1c-4f6e-8b2d-6c0a5e9f1d37}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui.OpenAI\Emgu.LiteRT.LM.Maui.OpenAI.Shared.projitems*{cfa6d3e9-ddb8-4d1b-a40b-24ce1370aad8}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Maui\Emgu.LiteRT.LM.Maui.Shared.projitems*{b393e40a-091f-4f93-b611-b22d3991fff6}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.LM.Server\Emgu.LiteRT.LM.Server.Shared.projitems*{3b70b439-7118-4cc3-a133-af8850262a75}*SharedItemsImports = 5
 		..\..\Emgu.LiteRT.LM\Emgu.LiteRT.LM.Shared.projitems*{7fbb7295-8167-43cd-ad5f-6ea8a51a52c9}*SharedItemsImports = 13
 		..\..\Emgu.LiteRT.LM\Emgu.LiteRT.LM.Shared.projitems*{b10d6464-2a82-46ea-87e6-4ed24814db27}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.Models.CV.Maui\Emgu.LiteRT.Models.CV.Maui.Shared.projitems*{938275a9-033d-4323-8e28-7246e8572e5a}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.Models.CV\Emgu.LiteRT.Models.CV.Shared.projitems*{6b839d11-7836-4a41-864a-8064eac67308}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.Models\Emgu.LiteRT.Models.Shared.projitems*{199ec10a-1ec8-4034-b681-085a188ef580}*SharedItemsImports = 5
+		..\..\Emgu.LiteRT.Util\Emgu.LiteRT.Util.Shared.projitems*{98561642-5ec3-4244-baf9-6876d9ba5527}*SharedItemsImports = 13
+		..\..\Emgu.TF.Lite.ImageIO\Emgu.TF.Lite.ImageIO.Shared.projitems*{8edce0c8-ba71-4396-9428-35d05877258c}*SharedItemsImports = 13
+		..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.Shared.projitems*{593619dc-5cda-4ee4-9147-7849a4e2497b}*SharedItemsImports = 5
+		..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.Shared.projitems*{e956dd26-1294-4731-8a90-c4cba9f291b6}*SharedItemsImports = 13
+		..\..\Emgu.TF.Lite\Emgu.TF.Lite.Shared.projitems*{8f587fb9-bba6-4c30-9329-8cbac7020fe0}*SharedItemsImports = 13
+		..\..\Emgu.TF.Lite\Emgu.TF.Lite.Shared.projitems*{fdab1bd5-2bc7-4839-83a6-3dcd6e8c4b5a}*SharedItemsImports = 5
 	EndGlobalSection
 EndGlobal
