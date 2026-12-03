@@ -89,6 +89,36 @@ internal static class Theme
         view.GestureRecognizers.Add(tap);
     }
 
+    // An async tap (the overload async lambdas pick): taps while it runs are ignored (a double tap pushed a page twice),
+    // and a failure is shown instead of ending the app (an async void handler's exception does).
+    public static void OnTap(this View view, Func<Task> action)
+    {
+        bool busy = false;
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (s, e) =>
+        {
+            if (busy)
+                return;
+            busy = true;
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                UiStallWatchdog.Mark("Tap failed: " + ex.Message);
+                Page page = view.Window?.Page;
+                if (page != null)
+                    await page.DisplayAlertAsync("Something went wrong", ex.Message, "OK");
+            }
+            finally
+            {
+                busy = false;
+            }
+        };
+        view.GestureRecognizers.Add(tap);
+    }
+
     public static Border Card(View content, double padding = 16) => new Border
     {
         BackgroundColor = CardBackground,

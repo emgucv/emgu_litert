@@ -170,6 +170,10 @@ internal static class UiStallWatchdog
         {
             try
             {
+                // Started again past 1 MB, so a long-running debug install doesn't fill the app's storage.
+                var log = new FileInfo(_logPath);
+                if (log.Exists && log.Length > 1024 * 1024)
+                    log.Delete();
                 File.AppendAllText(_logPath, text);
             }
             catch (Exception)

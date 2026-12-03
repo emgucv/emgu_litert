@@ -12,7 +12,7 @@ using Emgu.LiteRT.LM.Maui.CV;
 
 namespace Maui.Demo.Lite;
 
-// The body in a photo: 33 landmarks drawn as a skeleton, with MediaPipe's pose landmarker (BlazePose). The first step towards pose
+// The body in a photo or the live camera: 33 landmarks drawn as a skeleton, with MediaPipe's pose landmarker (BlazePose). The first step towards pose
 // monitors for the camera agent (Emgu.LiteRT.Models/POSE.md).
 public class PosePage : DemoPage
 {
@@ -36,11 +36,7 @@ public class PosePage : DemoPage
         _variant.Items.Add("Heavy (30.7 MB)");
         _variant.SelectedIndex = 0;
         _variant.SelectedIndexChanged += (_, _) => ReleaseModel();
-        _backend = new Picker { Title = "Backend", FontFamily = Theme.BodyFont, FontSize = 16, TextColor = Theme.PrimaryText, TitleColor = Theme.SecondaryText };
-        _backend.Items.Add("CPU");
-        if (CocoDetector.CanTryGpu) _backend.Items.Add("GPU (CPU fallback)");
-        _backend.SelectedIndex = 0;
-        _backend.SelectedIndexChanged += (_, _) => ReleaseModel();
+        _backend = BackendPicker();
         AddOptionsCard(Theme.Card(new VerticalStackLayout { Spacing = 6, Children = { _variant, _backend } }, 14));
     }
 
@@ -65,7 +61,7 @@ public class PosePage : DemoPage
     protected override async Task PrepareAsync()
     {
         _detector ??= DetectorFactory.Pose();
-        await _detector.PrepareAsync(Variant, _backend.SelectedIndex == 1, CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
+        await _detector.PrepareAsync(Variant, UsesGpu(_backend), CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
         _preparedVariant = Variant.Name;
     }
 

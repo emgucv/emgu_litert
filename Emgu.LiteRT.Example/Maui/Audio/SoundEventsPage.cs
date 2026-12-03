@@ -27,6 +27,10 @@ public class SoundEventsPage : ContentPage
     private Stopwatch _clock;
     private string _lastLogged;
     private bool _running;
+    private int _start;
+    private volatile bool _classifyFailed;
+    private readonly SemaphoreSlim _detectorGate = new SemaphoreSlim(1, 1);
+    private readonly CancellationTokenSource _closed = new CancellationTokenSource();
 
     public SoundEventsPage()
     {
@@ -105,34 +109,81 @@ public class SoundEventsPage : ContentPage
         _ = StopAsync();
     }
 
+    // Popped: the download or load is cancelled, and the model let go of once nothing uses it.
+    protected override void OnNavigatedFrom(NavigatedFromEventArgs args)
+    {
+        base.OnNavigatedFrom(args);
+        if (Navigation.NavigationStack.Contains(this) || Navigation.ModalStack.Contains(this))
+            return;
+        _closed.Cancel();
+        _ = ReleaseDetectorAsync();
+    }
+
+    private async Task ReleaseDetectorAsync()
+    {
+        await StopAsync();
+        await _detectorGate.WaitAsync();
+        try { _detector.Dispose(); }
+        finally { _detectorGate.Release(); }
+    }
+
     private async Task ToggleAsync(Func<Task<ISoundSource>> create)
     {
         if (_running) { await StopAsync(); return; }
         _running = true;
+        // Stop (or leaving the page) during one of the awaits below ends this start: _start changes.
+        int start = ++_start;
         SetButtons(true);
+        ISoundSource source = null;
         try
         {
-            await _detector.PrepareAsync(CpuThreadSettings.Count, text => MainThread.BeginInvokeOnMainThread(() => _status.Text = text), CancellationToken.None);
-            if (!_running) return;
+            // YamNetClassifier wants its prepare, classify calls and dispose one at a time.
+            await _detectorGate.WaitAsync(_closed.Token);
+            try
+            {
+                await _detector.PrepareAsync(CpuThreadSettings.Count, text => MainThread.BeginInvokeOnMainThread(() => _status.Text = text), _closed.Token);
+            }
+            finally { _detectorGate.Release(); }
+            if (start != _start) return;
             _windower.Reset();
             _lastLogged = null;
+            _classifyFailed = false;
             _clock = Stopwatch.StartNew();
             _log.Clear();
-            _source = await create();
-            _source.Samples += OnSamples;
-            if (_source is ClipSoundSource clip) clip.Finished += () => MainThread.BeginInvokeOnMainThread(async () => await StopAsync());
-            if (!await _source.StartAsync())
+            source = await create();
+            if (start != _start) return;
+            source.Samples += OnSamples;
+            if (source is ClipSoundSource clip) clip.Finished += () => MainThread.BeginInvokeOnMainThread(async () => await StopAsync());
+            bool started = await source.StartAsync();
+            if (start != _start)
             {
+                source.Samples -= OnSamples;
+                try { await source.StopAsync(); } catch (Exception) { }
+                return;
+            }
+            if (!started)
+            {
+                source.Samples -= OnSamples;
                 _status.Text = "The microphone permission was denied.";
                 await StopAsync();
                 return;
             }
+            // StopAsync stops and disposes it from now on.
+            _source = source;
+            source = null;
             _status.Text = "Listening...";
         }
         catch (Exception ex)
         {
-            _status.Text = ex.Message;
-            await StopAsync();
+            if (start == _start)
+            {
+                _status.Text = ex is OperationCanceledException ? "Stopped." : ex.Message;
+                await StopAsync();
+            }
+        }
+        finally
+        {
+            source?.Dispose();
         }
     }
 
@@ -140,12 +191,13 @@ public class SoundEventsPage : ContentPage
     {
         if (!_running) return;
         _running = false;
+        _start++;
         ISoundSource source = _source;
         _source = null;
         if (source != null)
         {
             source.Samples -= OnSamples;
-            try { await source.StopAsync(); } catch { }
+            try { await source.StopAsync(); } catch (Exception) { }
             source.Dispose();
         }
         SetButtons(false);
@@ -167,8 +219,16 @@ public class SoundEventsPage : ContentPage
         if (window == null) return;
         Task.Run(() =>
         {
+            if (!_detectorGate.Wait(0))
+            {
+                // The model is being let go of (the page was closed).
+                _windower.Done();
+                return;
+            }
             try
             {
+                if (_closed.IsCancellationRequested)
+                    return;
                 Stopwatch watch = Stopwatch.StartNew();
                 var top = _detector.Classify(window, 0, Rows);
                 watch.Stop();
@@ -176,8 +236,20 @@ public class SoundEventsPage : ContentPage
                 TimeSpan at = _clock.Elapsed;
                 MainThread.BeginInvokeOnMainThread(() => Show(top, watch.Elapsed.TotalMilliseconds, level, at));
             }
-            catch { }
-            finally { _windower.Done(); }
+            catch (Exception ex)
+            {
+                // Once, not twice a second.
+                if (!_classifyFailed)
+                {
+                    _classifyFailed = true;
+                    MainThread.BeginInvokeOnMainThread(() => { if (_running) _status.Text = "Couldn't score the sound: " + ex.Message; });
+                }
+            }
+            finally
+            {
+                _detectorGate.Release();
+                _windower.Done();
+            }
         });
     }
 

@@ -2,10 +2,7 @@
 //  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
 //----------------------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
 using System.Text;
-using System.Threading;
 using Emgu.TF.Lite;
 using Emgu.LiteRT.LM.Maui;
 
@@ -80,7 +77,6 @@ public class ModelCheckerPage : ContentPage
             modelResult.Append(String.Format("File Name:{0}{1}", fileName, Environment.NewLine));
             modelResult.Append(Environment.NewLine);
 
-            //string contents = System.Text.Encoding.UTF8.GetString(fileData.DataArray);
             using (FlatBufferModel fbm = new FlatBufferModel(fileName))
             {
                 if (!fbm.CheckModelIdentifier())
@@ -131,7 +127,7 @@ public class ModelCheckerPage : ContentPage
         }
         catch (Exception ex)
         {
-            modelResult.Append(String.Format("Exception processing file {0}: {1}{2} ", fileName, ex.ToString(),
+            modelResult.Append(String.Format("The file could not be read as a TF Lite model: {0}{1}", ex.Message,
                 Environment.NewLine));
             return modelResult.ToString();
         }
@@ -139,14 +135,29 @@ public class ModelCheckerPage : ContentPage
 
     private async void OnButtonClicked(Object sender, EventArgs args)
     {
-        FileResult fileResult = await FilePicker.PickAsync(PickOptions.Default);
-        if (fileResult == null) //canceled
-            return;
-        String fileName = fileResult.FullPath;
+        // One model at a time: a second pick while the first is read would be overwritten by the slower one.
+        Button pick = (Button)sender;
+        pick.IsEnabled = false;
+        try
+        {
+            FileResult fileResult = await FilePicker.PickAsync(PickOptions.Default);
+            if (fileResult == null) //canceled
+                return;
+            String fileName = fileResult.FullPath;
 
-        _fileLabel.Text = System.IO.Path.GetFileName(fileName);
-        _infoLabel.TextColor = Theme.PrimaryText;
-        _infoLabel.Text = "Reading model...";
-        _infoLabel.Text = await Task.Run(() => GetModelInfo(fileName));
+            _fileLabel.Text = System.IO.Path.GetFileName(fileName);
+            _infoLabel.TextColor = Theme.PrimaryText;
+            _infoLabel.Text = "Reading model...";
+            _infoLabel.Text = await Task.Run(() => GetModelInfo(fileName));
+        }
+        catch (Exception ex)
+        {
+            _infoLabel.TextColor = Theme.Danger;
+            _infoLabel.Text = "The file could not be opened: " + ex.Message;
+        }
+        finally
+        {
+            pick.IsEnabled = true;
+        }
     }
 }

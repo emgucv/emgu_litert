@@ -29,11 +29,7 @@ public class FacePage : DemoPage
             "Find Faces",
             "Expressions")
     {
-        _backend = new Picker { Title = "Backend", FontFamily = Theme.BodyFont, FontSize = 16, TextColor = Theme.PrimaryText, TitleColor = Theme.SecondaryText };
-        _backend.Items.Add("CPU");
-        if (CocoDetector.CanTryGpu) _backend.Items.Add("GPU (CPU fallback)");
-        _backend.SelectedIndex = 0;
-        _backend.SelectedIndexChanged += (_, _) => ReleaseModel();
+        _backend = BackendPicker();
         AddOptionsCard(Theme.Card(_backend, 14));
     }
 
@@ -52,7 +48,7 @@ public class FacePage : DemoPage
     protected override async Task PrepareAsync()
     {
         _detector ??= DetectorFactory.Face();
-        await _detector.PrepareAsync(_backend.SelectedIndex == 1, CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
+        await _detector.PrepareAsync(UsesGpu(_backend), CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
     }
 
     protected override DemoResult Analyze(Mat input, Mat render)

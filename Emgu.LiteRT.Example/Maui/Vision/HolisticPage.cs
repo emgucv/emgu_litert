@@ -34,11 +34,7 @@ public class HolisticPage : DemoPage
             "Find Body, Hands and Face",
             "Holistic")
     {
-        _backend = new Picker { Title = "Backend", FontFamily = Theme.BodyFont, FontSize = 16, TextColor = Theme.PrimaryText, TitleColor = Theme.SecondaryText };
-        _backend.Items.Add("CPU");
-        if (CocoDetector.CanTryGpu) _backend.Items.Add("GPU for hands and face (if faster)");
-        _backend.SelectedIndex = 0;
-        _backend.SelectedIndexChanged += (_, _) => ReleaseModel();
+        _backend = BackendPicker(gpuText: "GPU for hands and face (if faster)");
         AddOptionsCard(Theme.Card(_backend, 14));
     }
 
@@ -57,7 +53,7 @@ public class HolisticPage : DemoPage
     protected override async Task PrepareAsync()
     {
         _detector ??= DetectorFactory.Holistic();
-        await _detector.PrepareAsync(_backend.SelectedIndex == 1, CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
+        await _detector.PrepareAsync(UsesGpu(_backend), CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
     }
 
     protected override DemoResult Analyze(Mat input, Mat render) => Show(input, render, false);

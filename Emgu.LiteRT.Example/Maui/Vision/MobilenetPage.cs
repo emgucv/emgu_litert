@@ -3,12 +3,10 @@
 //----------------------------------------------------------------------------
 
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Emgu.CV;
 using Emgu.CV.CvEnum;
 using Emgu.TF.Lite;
 using Emgu.TF.Lite.Models;
-using Microsoft.Maui.Controls.Shapes;
 using Emgu.LiteRT.LM.Maui;
 
 namespace Maui.Demo.Lite;
@@ -85,13 +83,27 @@ public class MobilenetPage : DemoPage
         ShowProgress("Preparing the Mobilenet model...\n(the first run downloads it)");
         await _mobilenet.Init();
 
+        if (!_mobilenet.Imported)
+            throw new Exception("Failed to initialize the Mobilenet model.");
+
         if (_picker.SelectedIndex > 0 && !_delegateApplied)
         {
             string backend = _picker.SelectedItem.ToString();
-            if (backend == "NNAPI")
-                _mobilenet.Interpreter.ModifyGraphWithDelegate(TfLiteInvoke.DefaultNnApiDelegate);
-            else if (backend == "GPU")
-                _mobilenet.Interpreter.ModifyGraphWithDelegate(TfLiteInvoke.DefaultGpuDelegateV2);
+            Mobilenet mobilenet = _mobilenet;
+            ShowProgress("Preparing " + backend + "...");
+            // On a background thread (a GPU delegate compiles its programs here), and on the same thread as the status
+            // check: LastErrorMessage is the calling thread's.
+            string error = await Task.Run(() =>
+            {
+                IDelegate tfDelegate = backend == "NNAPI" ? TfLiteInvoke.DefaultNnApiDelegate : TfLiteInvoke.DefaultGpuDelegateV2;
+                return mobilenet.Interpreter.ModifyGraphWithDelegate(tfDelegate) == Status.Ok ? null : TfLiteInvoke.LastErrorMessage;
+            });
+            if (error != null)
+            {
+                // A failed delegate can leave the graph half modified: start again from a fresh model on the next run.
+                ReleaseModel();
+                throw new Exception(backend + " could not be used: " + (string.IsNullOrEmpty(error) ? "the delegate failed." : error));
+            }
             _delegateApplied = true;
         }
     }
@@ -106,21 +118,7 @@ public class MobilenetPage : DemoPage
         DemoResult demo = new DemoResult { Summary = $"Recognized in {watch.ElapsedMilliseconds} ms" };
         foreach (var r in result.Take(5))
             demo.Rows.Add(new ResultRow(r.Label, $"{r.Probability * 100:0.#}%", r.Probability));
-        DrawLabels(render, result.Take(3).Select(r => (r.Label, r.Probability)));
+        ImageUtil.DrawLabels(render, result.Take(3).Select(r => (r.Label, (double)r.Probability)));
         return demo;
-    }
-
-    // The top labels at the top of a live frame, outlined so they can be read over any picture.
-    internal static void DrawLabels(Mat render, IEnumerable<(string Label, double Probability)> top)
-    {
-        int y = 28;
-        foreach (var (label, probability) in top)
-        {
-            string text = $"{label} {probability * 100:0}%";
-            var at = new System.Drawing.Point(10, y);
-            CvInvoke.PutText(render, text, at, HersheyFonts.Duplex, 0.7, new Emgu.CV.Structure.MCvScalar(0, 0, 0), 4);
-            CvInvoke.PutText(render, text, at, HersheyFonts.Duplex, 0.7, new Emgu.CV.Structure.MCvScalar(255, 255, 255), 1);
-            y += 28;
-        }
     }
 }

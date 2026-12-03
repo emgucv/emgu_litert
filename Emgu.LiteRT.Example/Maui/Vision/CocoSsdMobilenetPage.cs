@@ -44,13 +44,8 @@ public class CocoSsdMobilenetPage : DemoPage
         _useYoloX = useYoloX;
         _useDFine = useDFine;
         _usePicoDet = usePicoDet;
-        _backend = new Picker { Title = "Detector backend", FontFamily = Theme.BodyFont, FontSize = 16,
-            TextColor = Theme.PrimaryText, TitleColor = Theme.SecondaryText };
-        _backend.Items.Add("CPU");
-        bool gpu = CocoDetector.CanTryGpu && !useDFine; // D-FINE's graph doesn't compile for the GPU.
-        if (gpu) _backend.Items.Add("GPU (CPU fallback)");
-        _backend.SelectedIndex = gpu ? 1 : 0;
-        _backend.SelectedIndexChanged += (_, _) => ReleaseModel();
+        // D-FINE's graph doesn't compile for the GPU.
+        _backend = BackendPicker("Detector backend", gpu: !useDFine, gpuByDefault: true);
         AddOptionsCard(Theme.Card(_backend, 14));
     }
 
@@ -70,7 +65,7 @@ public class CocoSsdMobilenetPage : DemoPage
     protected override async Task PrepareAsync()
     {
         _detector ??= _usePicoDet ? DetectorFactory.PicoDet() : _useDFine ? DetectorFactory.DFine() : _useYoloX ? DetectorFactory.YoloX() : DetectorFactory.Coco();
-        await _detector.PrepareAsync(_backend.SelectedIndex == 1, CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
+        await _detector.PrepareAsync(UsesGpu(_backend), CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
     }
 
     protected override DemoResult Analyze(Mat input, Mat render)

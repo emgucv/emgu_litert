@@ -33,6 +33,8 @@ internal sealed class DemoAttachmentSource : IChatAttachmentSource
     // Sample inputs bundled with the app (Resources/Raw, plus LiteRT-LM's audio test sample).
     private static readonly string[] SampleImages = { "surfers.jpg", "tulips.jpg", "space_shuttle.jpg" };
     private const string SampleAudio = "audio_sample.wav";
+    // The menu's value for a sample image: this, then its file name.
+    private const string SampleImageAction = "image:";
 
     // Images are downscaled to this size before sending: the vision encoder resizes them anyway, and smaller images
     // keep the base64-encoded message small.
@@ -79,7 +81,7 @@ internal sealed class DemoAttachmentSource : IChatAttachmentSource
             if (MediaPicker.Default.IsCaptureSupported)
                 rows.Add((null, Theme.GlyphCamera, "Take Photo", "camera"));
             foreach (string sample in SampleImages)
-                rows.Add((null, Theme.GlyphImage, "Sample: " + System.IO.Path.GetFileNameWithoutExtension(sample).Replace('_', ' '), "image:" + sample));
+                rows.Add((null, Theme.GlyphImage, "Sample: " + System.IO.Path.GetFileNameWithoutExtension(sample).Replace('_', ' '), SampleImageAction + sample));
         }
         if (kinds.HasFlag(ChatAttachmentKinds.Audio))
         {
@@ -127,9 +129,9 @@ internal sealed class DemoAttachmentSource : IChatAttachmentSource
                 if (file != null)
                     AddImage(picked, await ReadAllBytesAsync(file, sessionVersion, privateRead), "Photo");
             }
-            else if (action.StartsWith("image:"))
+            else if (action.StartsWith(SampleImageAction, StringComparison.Ordinal))
             {
-                string sample = action.Substring("image:".Length);
+                string sample = action.Substring(SampleImageAction.Length);
                 AddImage(picked, await ImageUtil.ReadAppFileAsync(sample), sample);
             }
             else if (action == "audio")
@@ -176,9 +178,15 @@ internal sealed class DemoAttachmentSource : IChatAttachmentSource
             if (madeHere != null)
                 try { System.IO.File.Delete(madeHere); } catch (Exception) { }
             else if (privateRead)
-                try { StorageFiles.DeleteTemporaryFile(FileSystem.CacheDirectory, file.FullPath); }
-                catch (Exception ex) { _setStatus("Could not remove a temporary picker copy: " + ex.Message); }
+                DeletePickerCopy(file);
         }
+    }
+
+    // In a private chat the picker's temporary copy of a file goes as soon as it is read.
+    private void DeletePickerCopy(FileResult file)
+    {
+        try { StorageFiles.DeleteTemporaryFile(FileSystem.CacheDirectory, file.FullPath); }
+        catch (Exception ex) { _setStatus("Could not remove a temporary picker copy: " + ex.Message); }
     }
 
     private async Task<byte[]> ReadAllBytesAsync(FileResult file, int sessionVersion, bool privateRead)
@@ -195,8 +203,7 @@ internal sealed class DemoAttachmentSource : IChatAttachmentSource
         finally
         {
             if (privateRead)
-                try { StorageFiles.DeleteTemporaryFile(FileSystem.CacheDirectory, file.FullPath); }
-                catch (Exception ex) { _setStatus("Could not remove a temporary picker copy: " + ex.Message); }
+                DeletePickerCopy(file);
         }
     }
 
