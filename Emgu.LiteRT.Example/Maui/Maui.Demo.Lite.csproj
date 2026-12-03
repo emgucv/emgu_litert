@@ -175,16 +175,14 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Emgu.CV.runtime.maui.mini" Version="5.1.0.6721" />
 		<!--
-		Emgu.CV.Models (pulled in by Emgu.CV.runtime.maui.mini) has no Android target, so Android resolves its
-		netstandard2.0 dependency on System.Drawing.Common. That package's Windows-only System.Private.Windows.Core.dll
-		crashes Mono's AOT compiler (it references System.Formats.Nrbf, absent on Android), failing the Android Release
-		build - and on iOS every AOT build (Release, or Debug without the interpreter): "Failed to AOT compile
-		System.Private.Windows.Core.dll ... exited with code 139". Exclude the package's assets on Android and iOS;
-		nothing here uses it there. The version is Emgu.TF.Lite.ImageIO's (a lower one is a package downgrade, NU1605, an
-		error on the CI runner). Emgu.CV.Models dropped the dependency
-		upstream (emgucv EMGUCV_5_0, commit a2309f10c), so this can go once the demo uses an Emgu CV release with that fix.
+		Emgu CV up to 4.x brought System.Drawing.Common to Android and iOS (Emgu.CV.Models' netstandard2.0 dependency), and
+		its Windows-only System.Private.Windows.Core.dll crashed Mono's AOT compiler ("Failed to AOT compile
+		System.Private.Windows.Core.dll ... exited with code 139"), so its assets were excluded there. Emgu CV 5.1 has no
+		such dependency: on Android nothing brings the package any more (the Release build, checked 2026-12-03 without this
+		reference, has none), so it is gone there. Kept for iOS until an iOS AOT build without it is checked on a Mac
+		(TODO item 63).
 		-->
-		<PackageReference Include="System.Drawing.Common" Version="9.0.2" ExcludeAssets="all" Condition="'$(EmguTargetPlatform)' == 'android' or '$(EmguTargetPlatform)' == 'ios'" />
+		<PackageReference Include="System.Drawing.Common" Version="9.0.2" ExcludeAssets="all" Condition="'$(EmguTargetPlatform)' == 'ios'" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 	</ItemGroup>
 

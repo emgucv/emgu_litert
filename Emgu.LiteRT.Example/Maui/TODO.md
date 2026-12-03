@@ -645,9 +645,11 @@ Still open:
 
 ## 63. Clean-up waiting on dependencies, and review leftovers (2026-12-03 review)
 
-- [ ] Drop the `System.Drawing.Common` `ExcludeAssets="all"` reference from `Maui.Demo.Lite.csproj`: Emgu CV 5.1.0.6721
-  (the demo's since 2026-12) no longer depends on it (neither `Emgu.CV` nor `Emgu.CV.Models` for netstandard2.0), so
-  nothing should bring it to Android or iOS any more. Check an Android Release build and an iOS AOT build without it.
+- [ ] Drop the `System.Drawing.Common` `ExcludeAssets="all"` reference from `Maui.Demo.Lite.csproj` on iOS too: Emgu CV
+  5.1.0.6721 (the demo's since 2026-12) no longer depends on it (neither `Emgu.CV` nor `Emgu.CV.Models`). Android done
+  2026-12-03: the Release build (android-arm64, .NET 11) without it has no System.Drawing.Common in its graph and
+  builds. Left: an iOS AOT build (Release, or Debug without the interpreter) on a Mac without it, then remove the
+  reference.
 - [ ] Larger refactors the review suggested but didn't do: the image, search-model and storage lists of
   `LiteRtLmChatPage` (`ImageModelOptions`, `SearchModelOptions`, `CreateStorageCatalog`) into the libraries with tests;
   a common base for the five detector pages and a shared skeleton drawing for `HandGesturePage`/`HolisticPage`; an
