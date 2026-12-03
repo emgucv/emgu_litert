@@ -911,7 +911,8 @@ public class UnitTestChatServer
             var server = new ChatServer(pairing, () => host.Served, () => host.Embeddings, () => host.Images) { Name = "Test Mac" };
             host = new ServerHost(server, "http://localhost:" + port + "/");
             host.Served = new ServedChat(model, new ServedModel("test-model", "Test model") { ContextLength = 4096, Tools = true, Thinking = true });
-            server.Start(port);
+            // Loopback only: listening on every address ("*") needs a URL reservation or an administrator on Windows.
+            server.Start(port, "localhost");
             using var http = new HttpClient();
             HttpResponseMessage pair = await http.PostAsync(host.Url + "pair", new StringContent("{\"code\":\"" + pairing.NewCode() + "\",\"device\":\"Test phone\"}"));
             using (JsonDocument doc = JsonDocument.Parse(await pair.Content.ReadAsStringAsync()))

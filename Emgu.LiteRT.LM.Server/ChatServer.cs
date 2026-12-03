@@ -119,15 +119,18 @@ namespace Emgu.LiteRT.LM.Server
         /// <summary>Raised (on any thread) after each request.</summary>
         public event EventHandler<ServerRequestInfo> RequestCompleted;
 
-        /// <summary>Start listening on every address of the device.</summary>
+        /// <summary>Start listening on every address of the device, or only on this device's own (loopback) address.</summary>
         /// <param name="port">The port</param>
+        /// <param name="host">"*" (the default) for every address, which phones on the network reach; "localhost" for this
+        /// device only. On Windows "*" needs a URL reservation (netsh http add urlacl) or an administrator, and "localhost"
+        /// doesn't</param>
         /// <exception cref="HttpListenerException">The port is taken, or listening isn't allowed</exception>
-        public void Start(int port = DefaultPort)
+        public void Start(int port = DefaultPort, string host = "*")
         {
             if (IsRunning)
                 return;
             var listener = new HttpListener();
-            listener.Prefixes.Add("http://*:" + port + "/");
+            listener.Prefixes.Add("http://" + host + ":" + port + "/");
             listener.Start();
             _listener = listener;
             _stop = new CancellationTokenSource();

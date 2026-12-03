@@ -189,8 +189,9 @@ with open(state, 'a') as f: f.write('stdin closed\n')
     [Test]
     public async Task StartsAProgramOverStdioAndEndsItWhenDisposed()
     {
-        // Windows: "python3" is usually the Microsoft Store's stub (it fails), the python.org install is "python" or the "py" launcher.
-        string python = new[] { "python3", "python", "py", "/opt/homebrew/bin/python3", "/usr/bin/python3" }.FirstOrDefault(CanRun);
+        // Windows: "python3" is usually the Microsoft Store's stub (it fails), the python.org install is "python" or the "py" launcher;
+        // and an MSYS2 or Cygwin python (C:\msys64\usr\bin first on the PATH) runs but can't open the script's Windows path.
+        string python = new[] { "python3", "python", "py", "/opt/homebrew/bin/python3", "/usr/bin/python3" }.FirstOrDefault(CanRunPython);
         if (python == null)
             Assert.Ignore("No python3 to run the test server.");
         string folder = System.IO.Path.Combine(TestContext.CurrentContext.WorkDirectory, "mcp-stdio-" + Guid.NewGuid().ToString("N"));
@@ -218,11 +219,15 @@ with open(state, 'a') as f: f.write('stdin closed\n')
         }
     }
 
-    private static bool CanRun(string program)
+    // A python that runs, and on Windows a native one (os.name "nt"; MSYS2's and Cygwin's say "posix").
+    private static bool CanRunPython(string program)
     {
+        string check = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)
+            ? "-c \"import os, sys; sys.exit(os.name != 'nt')\""
+            : "--version";
         try
         {
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program, "--version") { RedirectStandardOutput = true, RedirectStandardError = true });
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program, check) { RedirectStandardOutput = true, RedirectStandardError = true });
             process.WaitForExit(5000);
             return process.ExitCode == 0;
         }
