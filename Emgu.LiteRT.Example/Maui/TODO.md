@@ -642,3 +642,14 @@ Still open:
   "can't tell" with both answers (FEATURES.md, "A second look at the questions marked right"); 24.49 is caught (✅ became ❓), the
   two photos take about 4 minutes longer. Left: page two's 3 was ❌ already in that run, so it isn't shown to be caught by it; a wrong
   answer the second look repeats (the same small model) still passes.
+
+## 63. Clean-up waiting on dependencies, and review leftovers (2026-12-03 review)
+
+- [ ] Drop the `System.Drawing.Common` `ExcludeAssets="all"` reference from `Maui.Demo.Lite.csproj`: Emgu CV 5.1.0.6721
+  (the demo's since 2026-12) no longer depends on it (neither `Emgu.CV` nor `Emgu.CV.Models` for netstandard2.0), so
+  nothing should bring it to Android or iOS any more. Check an Android Release build and an iOS AOT build without it.
+- [ ] Larger refactors the review suggested but didn't do: the image, search-model and storage lists of
+  `LiteRtLmChatPage` (`ImageModelOptions`, `SearchModelOptions`, `CreateStorageCatalog`) into the libraries with tests;
+  a common base for the five detector pages and a shared skeleton drawing for `HandGesturePage`/`HolisticPage`; an
+  async `CreateSkills` for the scheduled tasks (no `SecureStorage...GetAwaiter().GetResult()`); cancelling model
+  downloads when a demo page is closed.
