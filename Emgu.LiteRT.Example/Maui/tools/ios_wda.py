@@ -27,6 +27,7 @@ Usage: ios_wda.py <server> <command> [args]
   setvalue <accessibility id|name> <text>
   screenshot <file.png>
   source [file.xml]
+  swipe <x1> <y1> <x2> <y2> [seconds]   (points: a scroll is a swipe up)
   home
   launch <bundleId>
   active                        -> the app in front (bundle id)
@@ -167,6 +168,11 @@ def main():
         call(server, "POST", f"/session/{sid}/wda/setPasteboard",
              {"content": base64.b64encode(args[0].encode()).decode(), "contentType": "plaintext"})
         print("clipboard set")
+    elif command == "swipe":
+        x1, y1, x2, y2 = (float(a) for a in args[:4])
+        call(server, "POST", f"/session/{sid}/wda/dragfromtoforduration",
+             {"fromX": x1, "fromY": y1, "toX": x2, "toY": y2, "duration": float(args[4]) if len(args) > 4 else 0.3})
+        print("swiped")
     elif command == "home":
         call(server, "POST", f"/wda/homescreen", {})
         print("home")

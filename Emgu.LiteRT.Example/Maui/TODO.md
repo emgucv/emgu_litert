@@ -612,8 +612,9 @@ per-question cards (Skip, Stop, timing per question, the E4B through the cards) 
 Still open:
 
 - [x] The quick check on the iPad Air (2026-11-16, 12B): 4 of 10, the same marks as the Mac, about 6 minutes, tap to enlarge works,
-  no crash in two runs (FEATURES.md). Left: the memory with the two PP-OCR graphs (not measured: `os_proc_available_memory` in a
-  self-test), and Stop on a touch screen (the Skip button is gone with the slow chip).
+  no crash in two runs (FEATURES.md). The memory with the two PP-OCR graphs measured 2026-12-04: about 190 MB at
+  the peak, 9 GB still available with the 12B loaded, 11.5 minutes with the gap re-read and the second look (FEATURES.md). Left: Stop on a
+  touch screen (the Skip button is gone with the slow chip).
 - [x] Gap answers (page two's 4d: the answer is written in the gap above question 5): a read-prompt sentence did not move the 12B
   (2026-11-16, tried and reverted). Done 2026-11-30: a blank answer whose region holds a number line the question does not contain
   is read again from its own picture (with thinking), the question that held the same number too, and only those are compared again;

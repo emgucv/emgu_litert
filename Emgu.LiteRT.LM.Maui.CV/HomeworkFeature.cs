@@ -11,6 +11,29 @@ using Microsoft.Maui.Controls.Shapes;
 
 namespace Emgu.LiteRT.LM.Maui.CV;
 
+// Measuring the quick check's memory on an iPad: with the environment variable EMGU_HW_MEM set, prints how much memory the app may
+// still take (os_proc_available_memory; iOS and Mac Catalyst) at each step to the console. Off otherwise.
+internal static class HomeworkMemory
+{
+    private static readonly bool Enabled = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("EMGU_HW_MEM"));
+
+#if IOS || MACCATALYST
+    [System.Runtime.InteropServices.DllImport("/usr/lib/libSystem.dylib", EntryPoint = "os_proc_available_memory")]
+    private static extern nuint AvailableMemory();
+#endif
+
+    public static void Log(string step)
+    {
+        if (!Enabled)
+            return;
+#if IOS || MACCATALYST
+        Console.WriteLine("HW_MEM " + step + ": " + (AvailableMemory() / (1024 * 1024)) + " MB available");
+#else
+        Console.WriteLine("HW_MEM " + step);
+#endif
+    }
+}
+
 /// <summary>
 /// The "Check homework" chip. With photos of homework pages attached, each page is cut into questions (<see cref="HomeworkSegmenter"/>,
 /// PaddleOCR's text detector and recognizer on LiteRT, four-point regions so a slanted page comes out straight), then checked
@@ -413,12 +436,15 @@ public sealed class HomeworkFeature : ChatFeature
                 try
                 {
                     Host.SetStatus("Getting the text finder ready...");
+                    HomeworkMemory.Log("before the text finder");
                     await segmenter.PrepareAsync(2, message => Host.SetStatus(message), token);
+                    HomeworkMemory.Log("text finder ready");
                     for (int page = 0; page < _images.Count; page++)
                     {
                         Host.SetStatus("Finding the questions on page " + (page + 1) + "...");
                         byte[] bytes = _images[page].Data.ToArray();
                         pages.Add(await Task.Run(() => segmenter.Segment(bytes), token));
+                        HomeworkMemory.Log("page " + (page + 1) + " segmented");
                     }
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
@@ -428,6 +454,7 @@ public sealed class HomeworkFeature : ChatFeature
                 }
             }
             token.ThrowIfCancellationRequested();
+            HomeworkMemory.Log("text finder released");
             if (problem != null || pages.All(p => p.Count == 0))
             {
                 yield return new ChatResponseUpdate(ChatRole.Assistant, problem != null
@@ -440,6 +467,7 @@ public sealed class HomeworkFeature : ChatFeature
             }
             // 2. Every page as a whole, then each top-level question gets its picture.
             string score = await PageCardsAsync(client, pages, token);
+            HomeworkMemory.Log("check done");
             Host.SetStatus(string.Empty);
             yield return new ChatResponseUpdate(ChatRole.Assistant, score.Length > 0 ? score : "Nothing was checked.");
         }
@@ -458,6 +486,7 @@ public sealed class HomeworkFeature : ChatFeature
             string check = HomeworkCheck.TidyCheck(await AskAsync(client, null, HomeworkCheck.ComparePrompt(read, solved), 900, ReasoningEffort.None, token));
             // An ordering of a copied table's rows is checked by sorting, not by the model.
             check = HomeworkCheck.CheckOrderings(read, check);
+            HomeworkMemory.Log("page " + (page + 1) + " read, solved and compared");
             return (read, solved, check);
         }
 

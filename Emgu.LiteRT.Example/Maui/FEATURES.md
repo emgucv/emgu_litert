@@ -1028,6 +1028,17 @@ Settings > "Search my videos" (off by default; the library's `VideoSearchFeature
   saved at 19:12, so about 6 minutes, the same as the Mac (I did not read a clock at the end). Tapping a question's picture on the
   summary card opens it full screen with Close, -, Fit and + (verified). The two PP-OCR graphs and the 12B did not run the iPad out of
   memory (no crash in two runs); the memory itself was not measured.
+  **The iPad Air's memory, measured** (2026-12-04, the same two photos, Gemma 4 12B on the GPU, with the gap re-read and the second look;
+  `EMGU_HW_MEM=1` makes `HomeworkMemory.Log` print what `os_proc_available_memory` says at each step, here through
+  `DEVICECTL_CHILD_EMGU_HW_MEM=1 xcrun devicectl device process launch --console`): 11,053 MB available before the text finder,
+  11,023 MB with both PP-OCR graphs ready (they cost about 30 MB at rest) and 10,874 / 10,867 MB after segmenting page one / page two
+  (about 190 MB at the peak, all released afterwards); the 12B then loaded and the check ran with 9,060 MB available after page one,
+  9,035 MB after page two and 9,048 MB at the end - the 12B takes about 1.8 GB of that limit, and
+  the PP-OCR step is not what threatens it. Time: sent 10:46:59, the last card at 10:58:31, **11.5 minutes** (page one done 1.5 minutes in,
+  page two 7.5 minutes in; the rest is the second look and the cards), against about 6 minutes in the 2026-11-16 run before the gap
+  re-read and the second look (the Mac takes about 12 minutes for them). Score both runs: **3 of 10 correct, 4 not the same, 3 not
+  answered or can't tell** (one fewer correct than on 2026-11-16: the second look turned the 24.49 check mark into "can't tell"). The
+  photos and the chats were deleted from the iPad afterwards.
   **Gap answers, a prompt tried and dropped** (Gemma 4 12B, Mac, 19:41 to 19:47, "5 of 10 correct, 3 not the same, 2 not answered or
   can't tell"): the read prompt got "a student writes the answer just below its question, so handwriting in the gap between two
   questions belongs to the question above it". It changed nothing for the case it was meant for: 4d was still "[blank]" and question 5
