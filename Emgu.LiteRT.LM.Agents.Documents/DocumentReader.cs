@@ -79,6 +79,10 @@ namespace Emgu.LiteRT.LM.Agents.Documents
     /// </summary>
     public static class DocumentReader
     {
+        // A .docx is a zip: a small file can unpack to gigabytes. The text and each picture are read up to this many bytes
+        // (the size the zip declares can be wrong, so reading is bounded as well, BoundedReadStream).
+        private const long MaxDocxPartBytes = 64L * 1024 * 1024;
+
         /// <summary>The file types it reads, by extension: PDF, Word and text files (anything else is read as text, too)</summary>
         public static readonly IReadOnlyList<string> Extensions = new[] { ".pdf", ".docx", ".txt", ".md" };
 
@@ -240,7 +244,9 @@ namespace Emgu.LiteRT.LM.Agents.Documents
                 if (body != null)
                 {
                     StringBuilder text = new StringBuilder();
-                    using (Stream xml = body.Open())
+                    if (body.Length > MaxDocxPartBytes)
+                        throw new InvalidDataException("The document's text is too large to read.");
+                    using (Stream xml = new BoundedReadStream(body.Open(), MaxDocxPartBytes))
                     using (XmlReader reader = XmlReader.Create(xml, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit }))
                     {
                         const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -283,7 +289,12 @@ namespace Emgu.LiteRT.LM.Agents.Documents
                 foreach (ZipArchiveEntry entry in media.OrderByDescending(e => e.Length).Take(maxImages).OrderBy(e => e.FullName))
                 {
                     byte[] jpeg;
-                    using (Stream entryStream = entry.Open())
+                    if (entry.Length > MaxDocxPartBytes)
+                    {
+                        content.ImagesSkipped++;
+                        continue;
+                    }
+                    using (Stream entryStream = new BoundedReadStream(entry.Open(), MaxDocxPartBytes))
                     using (MemoryStream copy = new MemoryStream())
                     {
                         entryStream.CopyTo(copy);
@@ -305,6 +316,46 @@ namespace Emgu.LiteRT.LM.Agents.Documents
         {
             using (StreamReader reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true))
                 return reader.ReadToEnd();
+        }
+    }
+
+    // Reads at most a limit's bytes from a stream, then fails: for an entry of a zip, whose declared size can't be trusted.
+    internal sealed class BoundedReadStream : Stream
+    {
+        private readonly Stream _inner;
+        private readonly long _limit;
+        private long _read;
+
+        public BoundedReadStream(Stream inner, long limit)
+        {
+            _inner = inner;
+            _limit = limit;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int n = _inner.Read(buffer, offset, count);
+            _read += n;
+            if (_read > _limit)
+                throw new InvalidDataException("The document is too large to read.");
+            return n;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                _inner.Dispose();
+            base.Dispose(disposing);
         }
     }
 }
