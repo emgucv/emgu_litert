@@ -66,7 +66,7 @@ public class SoundEventsPage : ContentPage
             Padding = new Thickness(16, 12, 16, 24),
             Children =
             {
-                Theme.PageHeader(this, Theme.GlyphSparkle, "Sound events", "Name the sounds around you."),
+                Theme.PageHeader(this, Theme.GlyphSparkle, "Sound events", "Name the sounds around you.", tag: MainPage.Describe("Sound events").Tag, category: MainPage.Describe("Sound events").Category),
                 _listen, _speech, _tone,
                 Theme.Card(new VerticalStackLayout { Spacing = 12, Children = { Theme.SectionTitle("Now"), rows, _timing, _status } }),
                 Theme.Card(new VerticalStackLayout { Spacing = 10, Children = { Theme.SectionTitle("Heard"), _log } }),

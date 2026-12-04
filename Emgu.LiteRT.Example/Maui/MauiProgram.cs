@@ -25,12 +25,29 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 				fonts.AddFont("Inter-Regular.ttf", "InterRegular");
 				fonts.AddFont("Inter-SemiBold.ttf", "InterSemiBold");
+				fonts.AddFont("InterDisplay-ExtraBold.ttf", "InterDisplayExtraBold");
 				fonts.AddFont("MaterialSymbolsOutlined.ttf", "MaterialSymbols");
 			});
 
 #if DEBUG
 		builder.Logging.AddDebug();
 #endif
+
+		// Entries marked Theme.BorderlessEntry (the home page's search field) sit inside their own rounded pill: no native border.
+		Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("Borderless", (handler, view) =>
+		{
+			if (view is Entry e && e.ClassId == Theme.BorderlessEntry)
+			{
+#if IOS || MACCATALYST
+				handler.PlatformView.BorderStyle = UIKit.UITextBorderStyle.None;
+				handler.PlatformView.BackgroundColor = UIKit.UIColor.Clear;
+#elif ANDROID
+				handler.PlatformView.Background = null;
+#elif WINDOWS
+				handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+#endif
+			}
+		});
 
 #if ANDROID
         // Latin-script languages for the reading voice and the translations: ML Kit (Emgu.LiteRT.LM.Maui uses Apple's recognizer on iOS and Mac Catalyst).

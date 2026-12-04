@@ -55,7 +55,7 @@ public class ModelCheckerPage : ContentPage
             Padding = new Thickness(16, 12, 16, 24),
             Children =
             {
-                Theme.PageHeader(this, Theme.GlyphSettings, "Model Checker", "Inspect the inputs and outputs of a .tflite model."),
+                Theme.PageHeader(this, Theme.GlyphSettings, "Model Checker", "Inspect the inputs and outputs of a .tflite model.", tag: MainPage.Describe("Model Checker").Tag, category: MainPage.Describe("Model Checker").Category),
                 pick,
                 Theme.Card(infoStack),
                 Theme.AboutCard("Loads a TensorFlow Lite model file with the interpreter, allocates its tensors and lists the input and output tensors together with the number of tensors and operations in the model.")

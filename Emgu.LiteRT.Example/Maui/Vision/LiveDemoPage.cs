@@ -18,7 +18,7 @@ namespace Maui.Demo.Lite;
 /// </summary>
 internal sealed class LiveDemoPage : ContentPage
 {
-    private static readonly Color Pill = Color.FromArgb("#E01A1C2E");
+    private static readonly Color Pill = Color.FromArgb("#E0111111");
 
     private readonly DemoPage _demo;
     private readonly LiveCameraPreview _preview;
@@ -44,14 +44,19 @@ internal sealed class LiveDemoPage : ContentPage
     private readonly Queue<long> _frameTimes = new Queue<long>();
     private long _lastText;
 
-    public LiveDemoPage(DemoPage demo, string title)
+    /// <param name="fromHome">Opened from the home page's Camera tab (the demo page under it was never shown): Exit goes
+    /// back to the home page, and a "<name> demo ›" pill opens the demo page instead.</param>
+    public LiveDemoPage(DemoPage demo, string title, bool fromHome = false)
     {
         _demo = demo;
         Title = title + " (live)";
         Shell.SetNavBarIsVisible(this, false);
         BackgroundColor = Colors.Black;
+        // As the Emgu CV demo's live camera: the picture runs under the status bar and the home indicator (true full
+        // screen, its sides cropped on a tall phone like a viewfinder); only the controls keep clear of them.
+        SafeAreaEdges = SafeAreaEdges.None;
 
-        _preview = new LiveCameraPreview { Aspect = Aspect.AspectFit, BackgroundColor = Colors.Black };
+        _preview = new LiveCameraPreview { Aspect = Aspect.AspectFill, BackgroundColor = Colors.Black };
 
         var exit = new Border
         {
@@ -73,7 +78,45 @@ internal sealed class LiveDemoPage : ContentPage
             }
         };
         SemanticProperties.SetDescription(exit, "Close the live camera");
-        exit.OnTap(async () => await Navigation.PopAsync(false));
+        exit.OnTap(async () =>
+        {
+            if (fromHome && Navigation.NavigationStack.Contains(_demo))
+                Navigation.RemovePage(_demo);
+            await Navigation.PopAsync(false);
+        });
+        View topLeft = exit;
+        if (fromHome)
+        {
+            var demoLink = new Border
+            {
+                BackgroundColor = Pill,
+                Stroke = Colors.Transparent,
+                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+                Padding = new Thickness(16, 8, 10, 8),
+                VerticalOptions = LayoutOptions.Center,
+                Content = new HorizontalStackLayout
+                {
+                    Spacing = 2,
+                    Children =
+                    {
+                        new Label { Text = title + " demo", FontFamily = Theme.TitleFont, FontSize = 15, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center },
+                        Theme.MakeIcon(Theme.GlyphChevronRight, Colors.White, 22)
+                    }
+                }
+            };
+            SemanticProperties.SetDescription(demoLink, "Close the camera and open the " + title + " demo");
+            // The demo page is right under this one.
+            demoLink.OnTap(async () => await Navigation.PopAsync(false));
+            exit.Margin = new Thickness(0);
+            topLeft = new HorizontalStackLayout
+            {
+                Spacing = 8,
+                Margin = new Thickness(12, 12, 0, 0),
+                HorizontalOptions = LayoutOptions.Start,
+                VerticalOptions = LayoutOptions.Start,
+                Children = { exit, demoLink }
+            };
+        }
 
         _flip = new Border
         {
@@ -102,7 +145,7 @@ internal sealed class LiveDemoPage : ContentPage
 #endif
 
         _resultLabel = new Label { FontFamily = Theme.TitleFont, FontSize = 15, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, Text = "Starting the camera…" };
-        _statusLabel = new Label { FontFamily = Theme.BodyFont, FontSize = 12, TextColor = Color.FromArgb("#D6D6DE"), HorizontalTextAlignment = TextAlignment.Center };
+        _statusLabel = new Label { FontFamily = Theme.BodyFont, FontSize = 12, TextColor = Color.FromArgb("#D6D6D6"), HorizontalTextAlignment = TextAlignment.Center };
         var strip = new Border
         {
             BackgroundColor = Pill,
@@ -113,11 +156,30 @@ internal sealed class LiveDemoPage : ContentPage
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.End,
             MaximumWidthRequest = 560,
-            Content = new VerticalStackLayout { Spacing = 3, Children = { _resultLabel, _statusLabel } }
+            Content = new VerticalStackLayout
+            {
+                Spacing = 3,
+                Children =
+                {
+                    // Emgu CV's green "live" dot beside what was found.
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 8,
+                        HorizontalOptions = LayoutOptions.Center,
+                        Children =
+                        {
+                            new Border { WidthRequest = 10, HeightRequest = 10, BackgroundColor = Color.FromArgb("#2BE07A"), Stroke = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(5) }, VerticalOptions = LayoutOptions.Center },
+                            _resultLabel
+                        }
+                    },
+                    _statusLabel
+                }
+            }
         };
 
         _loading = new LoadingOverlay();
-        Content = new Grid { Children = { _preview, exit, _flip, strip, _loading } };
+        var controls = new Grid { SafeAreaEdges = SafeAreaEdges.All, Children = { topLeft, _flip, strip } };
+        Content = new Grid { Children = { _preview, controls, _loading } };
     }
 
     protected override async void OnAppearing()
@@ -188,8 +250,18 @@ internal sealed class LiveDemoPage : ContentPage
         await StartCameraAsync();
     }
 
+    // How far to turn each frame clockwise. On Mac Catalyst the camera is read through OpenCV's capture, whose Apple
+    // backend there is the iOS one (cap_avfoundation.mm): it turns every frame a quarter turn clockwise (transpose and
+    // flip, for a phone held upright), so a Mac's landscape camera came out on its side; the frame is turned back.
+    private int FrameRotation() =>
+#if MACCATALYST
+        270;
+#else
+        LiveCamera.FrameRotation(_front) ?? 0;
+#endif
+
     private void OnDisplayChanged(object sender, DisplayInfoChangedEventArgs e) =>
-        Volatile.Write(ref _rotation, LiveCamera.FrameRotation(_front) ?? 0);
+        Volatile.Write(ref _rotation, FrameRotation());
 
     private async Task StartCameraAsync()
     {
@@ -215,7 +287,7 @@ internal sealed class LiveDemoPage : ContentPage
         }
         if (!_visible || _camera != null)
             return;
-        Volatile.Write(ref _rotation, LiveCamera.FrameRotation(_front) ?? 0);
+        Volatile.Write(ref _rotation, FrameRotation());
         DeviceDisplay.Current.MainDisplayInfoChanged += OnDisplayChanged;
         var camera = _camera = new LiveCamera { RotationDegrees = () => Volatile.Read(ref _rotation), Front = _front };
         camera.FrameReady = frame => OnFrame(camera, frame);

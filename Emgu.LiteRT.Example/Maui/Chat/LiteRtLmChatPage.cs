@@ -451,6 +451,147 @@ public sealed class LiteRtLmChatPage : ChatPage
     {
         base.OnPageBuilt();
         Shell.SetNavBarIsVisible(this, false);
+        // The Emgu CV demo's chat page header (Chat/ChatTemplates.xaml's ChatPageTemplate): the breadcrumb ends with the
+        // title, the subtitle says what the chat runs, and the composer asks as Emgu CV's does.
+        if (GetTemplateChild("DEMO_CrumbTitle") is Span crumb)
+            crumb.Text = Options.Title.ToLowerInvariant();
+        if (GetTemplateChild("DEMO_Subtitle") is Label subtitle)
+            subtitle.Text = Emgu.LiteRT.LM.LiteRtLmInvoke.IsAvailable
+                ? "Chat with Gemma 4 or Qwen on this device - images, voice and web search too."
+                : "Chat with Claude or your own server - images, voice and web search too.";
+        Chat.Placeholder = "Type your message...";
+        // Emgu CV's side panel (model, performance, the C# behind it) in place of the library's.
+        _sidePanel = new ChatSidePanel(this, () => (GetTemplateChild("PART_NewChat") as Button)?.SendClicked(), ShowCodeSheet);
+        if (GetTemplateChild("DEMO_SidePanel") is Border panel)
+            panel.Content = _sidePanel;
+        ExchangeCompleted += (s, e) => _sidePanel.ReplyFinished();
+    }
+
+    private ChatSidePanel _sidePanel;
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _sidePanel?.Start();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _sidePanel?.Stop();
+    }
+
+    // "View the C# behind this": how the page is made, in the library's bottom sheet.
+    private async void ShowCodeSheet()
+    {
+        if (GetTemplateChild("PART_Sheet") is not BottomSheet sheet)
+            return;
+        const string code =
+            "// Emgu.LiteRT.LM.Maui's chat page, with the models for this device\n" +
+            "// and the saved chats (SQLite).\n" +
+            "var options = new ChatPageOptions\n" +
+            "{\n" +
+            "    Title = \"LiteRT-LM Chat\",\n" +
+            "    History = new ChatHistoryStore(\n" +
+            "        Path.Combine(FileSystem.AppDataDirectory, \"chats\")),\n" +
+            "    ShowBackButton = true\n" +
+            "};\n" +
+            "foreach (ChatModelOption model in ChatDevicePlatform.AvailableModels())\n" +
+            "    options.Models.Add(model);\n" +
+            "\n" +
+            "// The features: web search, the camera, documents, voice...\n" +
+            "foreach (ChatFeature feature in ChatPage.DefaultFeatures())\n" +
+            "    options.Features.Add(feature);\n" +
+            "\n" +
+            "await Navigation.PushAsync(new ChatPage(options));";
+        var view = new VerticalStackLayout
+        {
+            Spacing = 12,
+            Children =
+            {
+                new Label { Text = "The chat is Emgu.LiteRT.LM.Maui's ChatPage: the model runs with LiteRT-LM, and the page streams its reply, keeps the chats and adds the features' tools.", FontFamily = Theme.BodyFont, FontSize = 14, TextColor = Theme.SecondaryText },
+                new Border
+                {
+                    BackgroundColor = Color.FromArgb("#141414"),
+                    Stroke = Colors.Transparent,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+                    Padding = new Thickness(16, 14),
+                    Content = new Label { Text = code, FontFamily = DeviceInfo.Platform == DevicePlatform.Android ? "monospace" : "Menlo", FontSize = 12, TextColor = Color.FromArgb("#F4F4F2"), LineBreakMode = LineBreakMode.WordWrap }
+                }
+            }
+        };
+        await sheet.ShowAsync("The C# behind this", view, "Close");
+    }
+
+    // A narrow window (a phone): a smaller title, no breadcrumb or subtitle, and the conversation without its card, so the
+    // messages keep the room; wide, Emgu CV's giant title and outlined card.
+    private bool? _narrowHeader;
+
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (width <= 0)
+            return;
+        // The library's page hides its title below its wide layout's width (a header bar too small for it); here the
+        // title has a row of its own, shown at every width.
+        if (GetTemplateChild("PART_Title") is Label shownTitle)
+            shownTitle.IsVisible = true;
+        // The library's side panel shows from 820 wide; the header and card switch with it.
+        bool narrow = width < 820;
+        if (_narrowHeader == narrow)
+            return;
+        // The header's pills: narrower on a phone, so the back button and all three fit.
+        foreach (string name in new[] { "PART_Chats", "PART_NewChat", "PART_Settings" })
+            if (GetTemplateChild(name) is Button pill)
+            {
+                pill.Padding = new Thickness(narrow ? 12 : 16, 0);
+                pill.CharacterSpacing = narrow ? 0.6 : 1.2;
+                // Wide, New chat is the side panel's pill (as Emgu CV's); narrow, the header's "New".
+                // "Chat settings" says they are the chat's (thinking, voice, memories...), not the app's (the home page's
+                // gear); a phone has no room for it beside Chats and New.
+                if (name == "PART_Settings")
+                    pill.Text = narrow ? "Settings" : "Chat settings";
+                if (name == "PART_NewChat")
+                {
+                    pill.Text = "New";
+                    pill.IsVisible = narrow;
+                }
+            }
+        _narrowHeader = narrow;
+        if (GetTemplateChild("PART_Title") is Label title)
+        {
+            title.FontSize = narrow ? 36 : 64;
+            title.CharacterSpacing = -title.FontSize * 0.05;
+        }
+        // Wide, the tag, the model and the subtitle sit beside the title (as Emgu CV's); narrow, under it.
+        if (GetTemplateChild("DEMO_Meta") is View meta)
+        {
+            Grid.SetRow(meta, narrow ? 1 : 0);
+            Grid.SetColumn(meta, narrow ? 0 : 1);
+        }
+        if (GetTemplateChild("DEMO_HeaderRow") is Grid headerRow)
+            headerRow.Padding = narrow ? new Thickness(16, 10, 16, 0) : new Thickness(24, 16, 24, 0);
+        if (GetTemplateChild("DEMO_TitleRow") is Grid titleRow)
+            titleRow.Padding = narrow ? new Thickness(16, 16, 16, 12) : new Thickness(24, 14, 24, 22);
+        if (GetTemplateChild("DEMO_Crumbs") is View crumbs)
+            crumbs.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_Subtitle") is View subtitle)
+            subtitle.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_Category") is View category)
+            category.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_Body") is Grid body)
+        {
+            body.Padding = narrow ? new Thickness(0) : new Thickness(24, 0, 24, 24);
+            // No gap for the side panel's column while it is hidden.
+            body.ColumnSpacing = narrow ? 0 : 24;
+        }
+        if (GetTemplateChild("DEMO_SidePanel") is View sidePanel)
+            sidePanel.IsVisible = !narrow;
+        if (GetTemplateChild("DEMO_ChatCard") is Border card)
+        {
+            card.StrokeThickness = narrow ? 0 : 1;
+            card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = narrow ? 0 : 28 };
+        }
     }
 
     // The "+" menu (the demo's MenuSheet): a layer over the page while it is open.
@@ -775,6 +916,7 @@ public sealed class LiteRtLmChatPage : ChatPage
     {
         _sendingUserItem = message;
         await base.OnBeforeStreamingAsync(message, cancellationToken);
+        _sidePanel?.ReplyStarted();
     }
 
     // Under a finished reply: the memories it drew on (AgentTools.MemoriesUsed: by their words - the model doesn't say), as a line
