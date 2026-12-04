@@ -66,4 +66,19 @@ public class UnitTestWebAddressGuard
     {
         Assert.That(WebAddressGuard.IsPublic(null), Is.False);
     }
+
+    [TestCase("http://192.168.1.20:8080/v1", true)]
+    [TestCase("http://myserver.local:1234/v1", true)]
+    [TestCase("http://example.com/v1", true)]
+    [TestCase("https://example.com/v1", false)]
+    [TestCase("http://localhost:1234/v1", false)]
+    [TestCase("http://LOCALHOST/v1", false)]
+    [TestCase("http://127.0.0.1:1234/v1", false)]
+    [TestCase("http://[::1]:1234/v1", false)]
+    [TestCase("not a url", false)]
+    [TestCase("", false)]
+    public void CleartextToAnotherDevice(string url, bool expected)
+    {
+        Assert.That(WebAddressGuard.IsCleartextToAnotherDevice(url), Is.EqualTo(expected));
+    }
 }

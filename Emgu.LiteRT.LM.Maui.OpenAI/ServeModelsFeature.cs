@@ -363,7 +363,8 @@ public sealed class ServeModelsFeature : ChatFeature
         string model = page?.SelectedModel == null ? "no model" : page.SelectedModel.DisplayName + (page.SelectedModel.IsRemote ? " (a remote model can't be served)" : "");
         IList<string> addresses = ChatServer.LocalAddresses();
         _status.Text = "Serving " + model + " as \"" + ServerName + "\" on port " + _server.Port +
-            (addresses.Count > 0 ? " - " + string.Join(", ", addresses.Select(a => "http://" + a + ":" + _server.Port + "/v1")) : "") + ".";
+            (addresses.Count > 0 ? " - " + string.Join(", ", addresses.Select(a => "http://" + a + ":" + _server.Port + "/v1")) : "") +
+            ". The connection isn't encrypted: serve only on a network you trust.";
     }
 
     private void RefreshDevices()

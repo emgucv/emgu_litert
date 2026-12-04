@@ -372,6 +372,9 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
             List<ServerModelInfo> models = await FetchServerModelsAsync(url, key, CancellationToken.None);
             ChooseServerModel(models);
             _serverStatus.Text = string.Format("Connected: {0} model{1}.", models.Count, models.Count == 1 ? "" : "s");
+            // The key and the chat go out as typed: say so when anyone on the network could read them.
+            if (key.Length > 0 && Emgu.LiteRT.LM.Agents.WebAddressGuard.IsCleartextToAnotherDevice(url))
+                _serverStatus.Text += " Warning: this address doesn't use https, so your key and chat can be read on the network. Use it only on a network you trust.";
         }
         catch (Exception ex)
         {

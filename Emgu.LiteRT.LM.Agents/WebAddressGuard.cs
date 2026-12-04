@@ -55,6 +55,22 @@ public static class WebAddressGuard
     }
 
     /// <summary>
+    /// Whether what is sent to this address can be read on the way: it starts with http:// and the host is not this device
+    /// (localhost or a loopback address). A home server's address (192.168...) counts: the network is shared. Anything that
+    /// isn't an http:// address is not cleartext.
+    /// </summary>
+    /// <param name="url">The address, as a full URL</param>
+    public static bool IsCleartextToAnotherDevice(string url)
+    {
+        if (!Uri.TryCreate((url ?? string.Empty).Trim(), UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttp)
+            return false;
+        if (uri.IsLoopback)
+            return false;
+        return !string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase)
+            && !uri.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Whether every address the host name resolves to is public (an address given as digits is checked as it is). A name that
     /// doesn't resolve is not public. A name can resolve differently when the connection is made; this is a check before the
     /// request, not a replacement for a firewall.

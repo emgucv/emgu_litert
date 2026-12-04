@@ -38,6 +38,7 @@
     <Compile Include="..\UnitTestHomeworkLayout.cs" Link="UnitTestHomeworkLayout.cs" />
     <Compile Include="..\UnitTestHomeworkPageCheck.cs" Link="UnitTestHomeworkPageCheck.cs" />
     <Compile Include="..\UnitTestWebAddressGuard.cs" Link="UnitTestWebAddressGuard.cs" />
+    <Compile Include="..\UnitTestMemoryChanges.cs" Link="UnitTestMemoryChanges.cs" />
     <Compile Include="..\UnitTestMeetingNotes.cs" Link="UnitTestMeetingNotes.cs" />
     <Compile Include="..\UnitTestChatModelCatalog.cs" Link="UnitTestChatModelCatalog.cs" />
     <Compile Include="..\UnitTestMathText.cs" Link="UnitTestMathText.cs" />
