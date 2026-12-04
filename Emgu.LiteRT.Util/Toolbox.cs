@@ -150,9 +150,10 @@ namespace Emgu.LiteRT.Util
         /// </returns>
         public static String GetDllDirectory()
         {
+            // GetDllDirectory counts characters (it is the Unicode one): the buffer holds that many two-byte characters.
             int maxSize = 2048;
 
-            IntPtr buffer = Marshal.AllocHGlobal(maxSize);
+            IntPtr buffer = Marshal.AllocHGlobal(maxSize * sizeof(char));
             try
             {
                 bool success = GetDllDirectory((uint)maxSize, buffer);

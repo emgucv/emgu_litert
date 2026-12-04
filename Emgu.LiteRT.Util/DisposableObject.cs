@@ -12,7 +12,8 @@ namespace Emgu.LiteRT.Util
     public abstract class DisposableObject : IDisposable
     {
         ///<summary> Track whether Dispose has been called. </summary>
-        private bool _disposed;
+        // 0 until disposed; set with Interlocked so two threads can't both release the native object.
+        private int _disposed;
 
         /// <summary>
         /// The dispose function that implements IDisposable interface
@@ -28,7 +29,7 @@ namespace Emgu.LiteRT.Util
         /// </summary>
         public bool Disposed
         {
-            get { return _disposed; }
+            get { return System.Threading.Volatile.Read(ref _disposed) != 0; }
         }
 
         ///<summary> 
@@ -48,9 +49,8 @@ namespace Emgu.LiteRT.Util
         private void Dispose(bool disposing)
         {
             // Check to see if Dispose has already been called.
-            if (!_disposed)
+            if (System.Threading.Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                _disposed = true;
 
                 // If disposing equals true, release all managed resources as well
                 if (disposing)

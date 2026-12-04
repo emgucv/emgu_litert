@@ -29,10 +29,20 @@ namespace Emgu.TF.Lite
         /// <param name="str">The string to add to the dynamic buffer</param>
         public void AddString(String str)
         {
-            byte[] rawString = Encoding.ASCII.GetBytes(str);
+            if (str == null)
+                throw new ArgumentNullException(nameof(str));
+            // UTF-8: the same bytes as ASCII for ASCII text, and other text isn't turned into question marks.
+            byte[] rawString = Encoding.UTF8.GetBytes(str);
             GCHandle handle = GCHandle.Alloc(rawString, GCHandleType.Pinned);
-            TfLiteInvoke.tfeDynamicBufferAddString(_ptr, handle.AddrOfPinnedObject(), rawString.Length);
-            handle.Free();
+            try
+            {
+                TfLiteInvoke.tfeDynamicBufferAddString(_ptr, handle.AddrOfPinnedObject(), rawString.Length);
+                TfLiteInvoke.CheckError();
+            }
+            finally
+            {
+                handle.Free();
+            }
         }
 
         /// <summary>

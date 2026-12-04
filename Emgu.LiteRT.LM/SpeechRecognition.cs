@@ -258,7 +258,7 @@ namespace Emgu.LiteRT.LM
                 throw new ArgumentNullException("samples");
             if (count < 0)
                 count = samples.Length - offset;
-            if (offset < 0 || count < 0 || offset + count > samples.Length)
+            if (offset < 0 || count < 0 || (long)offset + count > samples.Length)
                 throw new ArgumentOutOfRangeException("count");
             if (count == 0)
                 return;
@@ -266,7 +266,7 @@ namespace Emgu.LiteRT.LM
             try
             {
                 OmniInvoke.CheckError(
-                    OmniInvoke.omniextern_session_push_audio(_ptr, handle.AddrOfPinnedObject() + offset * sizeof(float), count),
+                    OmniInvoke.omniextern_session_push_audio(_ptr, new IntPtr(handle.AddrOfPinnedObject().ToInt64() + (long)offset * sizeof(float)), count),
                     "omniextern_session_push_audio");
             }
             finally

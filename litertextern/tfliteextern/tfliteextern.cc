@@ -1,6 +1,7 @@
 #include "tfliteextern.h"
 
 #include <cstdarg>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -24,7 +25,15 @@ static thread_local bool hasPendingError = false;
 
 static void tfeReportError(void* /*userData*/, const char* format, va_list args) {
   char errBuffer[2048];
-  const int result = vsnprintf(errBuffer, sizeof(errBuffer), format, args);
+  errBuffer[0] = 0;
+  int result = vsnprintf(errBuffer, sizeof(errBuffer), format, args);
+  // vsnprintf returns the length the message would have had: a long message is cut to the buffer, an encoding error is -1.
+  if (result < 0) {
+    errBuffer[0] = 0;
+    result = 0;
+  } else if (result >= static_cast<int>(sizeof(errBuffer))) {
+    result = static_cast<int>(sizeof(errBuffer)) - 1;
+  }
   // TFLite often reports one failure as several messages (the node, then the call): keep them all, within reason.
   if (pendingError.size() < 16384) {
     if (hasPendingError) pendingError += '\n';
@@ -74,16 +83,33 @@ static TfeModel* tfeModelCreate(TfeModel* model) {
 }
 
 TfeModel* tfeFlatBufferModelBuildFromFile(char* filename) {
+  if (filename == nullptr) {
+    tfeReportErrorf("No model file name was given.");
+    return nullptr;
+  }
   std::ifstream file(filename, std::ios::binary | std::ios::ate);
   if (!file) {
     tfeReportErrorf("Could not open '%s'.", filename);
     return nullptr;
   }
+  // tellg() is -1 for something that isn't a file (a directory) or that can't be read: not a size to allocate.
   std::streamsize size = file.tellg();
+  const std::streamsize maxModelSize = static_cast<std::streamsize>(4) * 1024 * 1024 * 1024;
+  if (size < 0 || size > maxModelSize) {
+    tfeReportErrorf("'%s' is not a model file of a size that can be loaded.", filename);
+    return nullptr;
+  }
   file.seekg(0, std::ios::beg);
 
+  // Nothing may be thrown from here: a managed caller can't unwind a C++ exception (it ends the process).
   TfeModel* model = new TfeModel();
-  model->ownedBuffer.resize(static_cast<size_t>(size));
+  try {
+    model->ownedBuffer.resize(static_cast<size_t>(size));
+  } catch (...) {
+    tfeReportErrorf("Not enough memory to load '%s'.", filename);
+    delete model;
+    return nullptr;
+  }
   if (size > 0 && !file.read(model->ownedBuffer.data(), size)) {
     tfeReportErrorf("Could not read '%s'.", filename);
     delete model;
@@ -339,7 +365,10 @@ const char* tfeTensorGetName(TfLiteTensor* tensor) { return tensor->name; }
 TfLiteIntArray* tfeTensorGetDims(TfLiteTensor* tensor) { return tensor->dims; }
 bool tfeTensorIsVariable(TfLiteTensor* tensor) { return tensor->is_variable; }
 
-void tfeMemcpy(void* dst, void* src, int length) { memcpy(dst, src, length); }
+void tfeMemcpy(void* dst, void* src, int length) {
+  // A negative length would become a huge size_t.
+  if (length > 0 && dst != nullptr && src != nullptr) memcpy(dst, src, static_cast<size_t>(length));
+}
 
 // ---------------------------------------------------------------------------
 // String tensor buffer
@@ -357,6 +386,12 @@ void tfeDynamicBufferRelease(TfeDynamicBuffer** buffer) {
 }
 
 void tfeDynamicBufferAddString(TfeDynamicBuffer* buffer, char* str, int len) {
+  // The string tensor format stores int32 offsets: the strings and the table must stay under 2 GiB.
+  if (len < 0 || (len > 0 && str == nullptr) ||
+      static_cast<int64_t>(buffer->data.size()) + len > INT32_MAX - 64 * 1024 * 1024) {
+    tfeReportErrorf("A string of %d bytes can't be added to the string tensor.", len);
+    return;
+  }
   if (len > 0) buffer->data.insert(buffer->data.end(), str, str + len);
   buffer->offset.push_back(buffer->offset.back() + len);
 }
@@ -365,6 +400,12 @@ void tfeDynamicBufferWriteToTensor(
     TfeDynamicBuffer* buffer,
     TfLiteTensor* tensor,
     TfLiteIntArray* newShape) {
+  const int64_t total = static_cast<int64_t>(sizeof(int32_t)) * (static_cast<int64_t>(buffer->offset.size()) + 1) +
+                        static_cast<int64_t>(buffer->data.size());
+  if (total > INT32_MAX) {
+    tfeReportErrorf("The strings are too long for a string tensor.");
+    return;
+  }
   int32_t numStrings = static_cast<int32_t>(buffer->offset.size()) - 1;
   int32_t start = sizeof(int32_t) * (numStrings + 2);
   int32_t bytes = start + static_cast<int32_t>(buffer->data.size());

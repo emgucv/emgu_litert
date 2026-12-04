@@ -196,9 +196,18 @@ namespace Emgu.TF.Lite
                 array = Array.CreateInstance(t, len);
             }
 
+            // The array is sized from the dimensions, the tensor holds ByteSize bytes: copy no more than either has
+            // (they differ for a dynamic tensor that isn't resized yet).
+            int copyBytes = Math.Min(byteSize, Buffer.ByteLength(array));
             GCHandle handle = GCHandle.Alloc(array, GCHandleType.Pinned);
-            TfLiteInvoke.tfeMemcpy(handle.AddrOfPinnedObject(), DataPointer, byteSize);
-            handle.Free();
+            try
+            {
+                TfLiteInvoke.tfeMemcpy(handle.AddrOfPinnedObject(), DataPointer, copyBytes);
+            }
+            finally
+            {
+                handle.Free();
+            }
             return array;
         }
 
