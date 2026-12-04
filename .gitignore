@@ -93,3 +93,12 @@ Directory.Build.props
 # macOS Finder metadata and Visual Studio per-user project settings
 .DS_Store
 *.csproj.user
+
+# Models and signing material never belong in the repository (the apps download models; signing props are local)
+*.tflite
+*.litertlm
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.mobileprovision

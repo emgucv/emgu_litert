@@ -13,6 +13,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# The jobs only read the repository (checkout); nothing here writes to it or to pull requests.
+permissions:
+  contents: read
+
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: true
