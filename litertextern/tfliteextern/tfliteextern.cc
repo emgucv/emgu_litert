@@ -101,15 +101,10 @@ TfeModel* tfeFlatBufferModelBuildFromFile(char* filename) {
   }
   file.seekg(0, std::ios::beg);
 
-  // Nothing may be thrown from here: a managed caller can't unwind a C++ exception (it ends the process).
+  // The Bazel builds have exceptions off (-fno-exceptions: no try/catch here), so the size above is the guard: a size that
+  // can't be allocated would otherwise end the process, and a managed caller can't unwind a C++ exception either way.
   TfeModel* model = new TfeModel();
-  try {
-    model->ownedBuffer.resize(static_cast<size_t>(size));
-  } catch (...) {
-    tfeReportErrorf("Not enough memory to load '%s'.", filename);
-    delete model;
-    return nullptr;
-  }
+  model->ownedBuffer.resize(static_cast<size_t>(size));
   if (size > 0 && !file.read(model->ownedBuffer.data(), size)) {
     tfeReportErrorf("Could not read '%s'.", filename);
     delete model;
