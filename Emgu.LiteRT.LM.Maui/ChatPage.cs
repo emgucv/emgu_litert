@@ -203,7 +203,7 @@ namespace Emgu.LiteRT.LM.Maui
             SemanticProperties.SetDescription(_modelButton, "Choose the model");
             SemanticProperties.SetDescription(_chatsButton, "Saved chats");
             SemanticProperties.SetDescription(_newChatButton, "New chat");
-            SemanticProperties.SetDescription(_settingsButton, "Settings");
+            SemanticProperties.SetDescription(_settingsButton, "Chat settings");
 
             _chatView.ChatClient = _client;
             _chatView.LoadStateCreated = ConfigureLoadState;
@@ -373,7 +373,7 @@ namespace Emgu.LiteRT.LM.Maui
             if (_sidePanel != null)
                 _sidePanel.IsVisible = wide;
             if (_titleLabel != null)
-                _titleLabel.IsVisible = wide && !string.IsNullOrEmpty(_options.Title);
+                _titleLabel.IsVisible = (wide || _options.ShowTitleWhenNarrow) && !string.IsNullOrEmpty(_options.Title);
             if (_sideContent == null)
                 return;
             _sideContent.Children.Clear();
@@ -393,7 +393,7 @@ namespace Emgu.LiteRT.LM.Maui
                 RefreshModelList();
                 _sideContent.Children.Add(Divider());
             }
-            _sideContent.Children.Add(SectionTitle("Settings"));
+            _sideContent.Children.Add(SectionTitle("Chat settings"));
             if (_settingsView.Parent is Layout parent)
                 parent.Children.Remove(_settingsView);
             _sideContent.Children.Add(_settingsView);

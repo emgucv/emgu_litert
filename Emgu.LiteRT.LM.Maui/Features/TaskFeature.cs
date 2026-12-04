@@ -570,7 +570,7 @@ public sealed class TaskFeature : ChatFeature
             FontFamily = titleFont,
             FontSize = 13,
             BackgroundColor = primary ? accent : Colors.Transparent,
-            TextColor = primary ? Colors.White : accentText,
+            TextColor = primary ? ChatResources.FindColor("ChatOnAccent") : accentText,
             BorderColor = accent,
             BorderWidth = primary ? 0 : 1,
             CornerRadius = 12,
@@ -704,9 +704,7 @@ public sealed class TaskFeature : ChatFeature
         content.Children.Add(buttons);
         card.View = new Border
         {
-            Stroke = ChatResources.ThemeColor("ChatRowBorder"),
             StrokeThickness = 1,
-            BackgroundColor = ChatResources.ThemeColor("ChatSurface"),
             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
             Padding = new Thickness(12, 10),
             Margin = new Thickness(6, 0),
@@ -714,6 +712,9 @@ public sealed class TaskFeature : ChatFeature
             MaximumWidthRequest = 420,
             Content = content
         };
+        // Following a light / dark switch while the card is on screen (not the colour of when it was built).
+        ChatResources.SetThemeBrush(card.View, Border.StrokeProperty, "ChatRowBorder");
+        ChatResources.SetThemeColor(card.View, VisualElement.BackgroundColorProperty, "ChatSurface");
         card.Refresh = Refresh;
         card.Begin = () =>
         {

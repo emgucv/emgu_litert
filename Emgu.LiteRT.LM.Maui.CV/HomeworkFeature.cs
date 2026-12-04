@@ -76,18 +76,23 @@ public sealed class HomeworkFeature : ChatFeature
     private static string TitleFont => ChatResources.Find<string>("ChatTitleFont");
     private static string BodyFont => ChatResources.Find<string>("ChatBodyFont");
 
-    private static Border Frame(View content) => new Border
+    private static Border Frame(View content)
     {
-        Stroke = ChatResources.ThemeColor("ChatRowBorder"),
-        StrokeThickness = 1,
-        BackgroundColor = ChatResources.ThemeColor("ChatSurface"),
-        StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
-        Padding = new Thickness(12, 10),
-        Margin = new Thickness(6, 0),
-        HorizontalOptions = LayoutOptions.Start,
-        MaximumWidthRequest = 440,
-        Content = content
-    };
+        var frame = new Border
+        {
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
+            Padding = new Thickness(12, 10),
+            Margin = new Thickness(6, 0),
+            HorizontalOptions = LayoutOptions.Start,
+            MaximumWidthRequest = 440,
+            Content = content
+        };
+        // Following a light / dark switch while the card is on screen (not the colour of when it was built).
+        ChatResources.SetThemeBrush(frame, Border.StrokeProperty, "ChatRowBorder");
+        ChatResources.SetThemeColor(frame, VisualElement.BackgroundColorProperty, "ChatSurface");
+        return frame;
+    }
 
     private static string Icon(HomeworkVerdict verdict, bool skipped) =>
         skipped ? "⤷" : verdict switch

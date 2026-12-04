@@ -84,6 +84,10 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>True to show the model button and list (when there is more than one model); true by default.</summary>
         public bool ShowModelPicker { get; set; } = true;
 
+        /// <summary>Keep the title ("PART_Title") on narrow screens too. The default template hides it below the side panel's
+        /// width, where its header has no room; a template with a row of its own for the title can keep it.</summary>
+        public bool ShowTitleWhenNarrow { get; set; }
+
         /// <summary>True to show the Think chip for models that can think; true by default.</summary>
         public bool ShowThinkToggle { get; set; } = true;
 

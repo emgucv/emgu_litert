@@ -60,7 +60,8 @@ namespace Emgu.LiteRT.LM.Maui
 
         private async void OnSettingsTapped()
         {
-            await _sheet.ShowAsync("Settings", _settingsView, "Done");
+            // "Chat settings", not "Settings": an app's own settings page is a different thing.
+            await _sheet.ShowAsync("Chat settings", _settingsView, "Done");
             // Back into the side panel, if it was there.
             if (_wide == true && _sideContent != null && _settingsView.Parent == null)
                 _sideContent.Children.Add(_settingsView);

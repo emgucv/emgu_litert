@@ -60,7 +60,7 @@
         <Setter Property="Text" Value="Send" />
         <Setter Property="FontFamily" Value="{StaticResource ChatTitleFont}" />
         <Setter Property="BackgroundColor" Value="{DynamicResource ChatAccent}" />
-        <Setter Property="TextColor" Value="White" />
+        <Setter Property="TextColor" Value="{DynamicResource ChatOnAccent}" />
         <Setter Property="FontAttributes" Value="Bold" />
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="18,0" />
@@ -177,7 +177,7 @@
         <Setter Property="FontFamily" Value="{StaticResource ChatTitleFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="BackgroundColor" Value="{DynamicResource ChatAccent}" />
-        <Setter Property="TextColor" Value="White" />
+        <Setter Property="TextColor" Value="{DynamicResource ChatOnAccent}" />
         <Setter Property="BorderColor" Value="{DynamicResource ChatAccent}" />
         <Setter Property="BorderWidth" Value="1" />
         <Setter Property="CornerRadius" Value="15" />
@@ -228,7 +228,7 @@
     <Style x:Key="ChatSectionNoteStyle" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource ChatBodyFont}" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ChatSecondaryTextLight}, Dark={StaticResource ChatSecondaryTextDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ChatFaintTextLight}, Dark={StaticResource ChatFaintTextDark}}" />
     </Style>
 
     <Style x:Key="ChatLinkStyle" TargetType="Label">
@@ -261,7 +261,7 @@
     <Style x:Key="ChatDividerStyle" TargetType="BoxView">
         <Setter Property="HeightRequest" Value="1" />
         <Setter Property="Margin" Value="0,10" />
-        <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource ChatRowBorderLight}, Dark={StaticResource ChatRowBorderDark}}" />
+        <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource ChatDividerLight}, Dark={StaticResource ChatDividerDark}}" />
     </Style>
 
     <!-- An image as a thumbnail, audio as a chip; the remove button for attachments not sent yet. -->
@@ -415,7 +415,7 @@
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="18" />
                 </Border.StrokeShape>
-                <chat:SelectableLabel Text="{Binding Text}" TextColor="White" FontSize="15" FontFamily="{StaticResource ChatBodyFont}" />
+                <chat:SelectableLabel Text="{Binding Text}" TextColor="{DynamicResource ChatOnAccent}" FontSize="15" FontFamily="{StaticResource ChatBodyFont}" />
             </Border>
             <!-- Copies the whole message (ChatView.CopyMessageCommand): a small icon; the text itself can be selected on Windows. -->
             <Path Data="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
