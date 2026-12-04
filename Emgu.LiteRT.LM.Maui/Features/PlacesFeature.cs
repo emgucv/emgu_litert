@@ -74,6 +74,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
             "it knows where the user is, so put a town or landmark in near only when the message names one (\"in Rome\", \"near the Pantheon\" - in task mode a step names it), never a guessed one. Give the closest few with their addresses and distances, each name as a Markdown link to the place's map link.");
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             _provider = ChatPage.Note(string.Empty);

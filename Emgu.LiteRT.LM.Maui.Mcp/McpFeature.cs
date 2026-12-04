@@ -255,6 +255,9 @@ public sealed class McpFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         _mcpList = new VerticalStackLayout { Spacing = 8 };

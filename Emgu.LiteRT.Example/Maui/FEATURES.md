@@ -111,7 +111,9 @@ is in [TODO.md](TODO.md); the GPU and add-on packages themselves are in [docs/pa
   [ARCHITECTURE.md](ARCHITECTURE.md)): a one-line header - back, a model button that opens the model list, new chat,
   settings - then the conversation, then the message box with per-message chips: "Think" and "Web search" (the library's),
   "Plan" (`TaskFeature`) and "Voice chat" (`VoiceModeFeature`). Each feature's settings section comes from its
-  `BuildSettingsSection`, in the order the page lists the features.
+  `BuildSettingsSection`, folded into collapsible groups (General, Voice, About you, Search and tools, Models and servers,
+  Camera and meetings, Data and advanced; only General starts open, and the groups the user opens stay open),
+  in the order the page lists the features inside a group.
 - Read-aloud and the Tavily key are in the settings sheet.
 - Windows at least 820 points wide - desktops, a foldable's inner screen - show the model list and the settings in a side
   panel instead (the library's layout). Verified on Mac Catalyst (wide) and a Pixel Fold's cover screen (narrow).

@@ -122,6 +122,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             bool on = On;

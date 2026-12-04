@@ -139,6 +139,9 @@ public sealed class ServeModelsFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         if (!IsSupported)

@@ -205,6 +205,12 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>The feature's section of the settings (a switch, a list...), or null for none.</summary>
         public virtual View BuildSettingsSection() => null;
 
+        /// <summary>
+        /// The group the feature's settings section is folded into (one of the <see cref="Emgu.LiteRT.LM.Chat.SettingsGroups"/>
+        /// names). Null, or a name that is not one of them, shows the section last, under "Other".
+        /// </summary>
+        public virtual string SettingsGroup => null;
+
         /// <summary>The feature's chip above the message box, or null for none.</summary>
         public virtual ChatChip BuildComposerChip() => null;
 

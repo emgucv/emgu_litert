@@ -241,6 +241,9 @@ public sealed class SearchModelFeature : ChatFeature, ISearchModelChoice
     // ---------- The settings section ----------
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         var title = new Label { Text = Title };

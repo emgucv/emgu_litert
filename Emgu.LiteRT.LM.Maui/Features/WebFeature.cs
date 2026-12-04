@@ -118,6 +118,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
         { IsVisible = () => Host?.Model?.CanUseTools == true };
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             return new VerticalStackLayout

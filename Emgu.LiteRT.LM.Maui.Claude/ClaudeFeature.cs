@@ -103,6 +103,9 @@ public sealed class ClaudeFeature : ChatFeature, IRemoteChatModel
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         _keyEntry = new Entry { Text = _apiKey, Placeholder = "API key (from the Claude Console)", IsPassword = true, FontSize = 14 };

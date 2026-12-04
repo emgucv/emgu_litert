@@ -35,6 +35,9 @@ public sealed class VoiceLanguageFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.Voice;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         string voiceLanguage = Host.Settings.Get(SettingKey, string.Empty) ?? string.Empty;

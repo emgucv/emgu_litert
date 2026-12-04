@@ -2,6 +2,8 @@
 //  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
 //----------------------------------------------------------------------------
 
+using Emgu.LiteRT.LM.Chat;
+
 namespace Emgu.LiteRT.LM.Maui
 {
     // The settings (a sheet, or the side panel on wide screens) and the chips above the message box.
@@ -15,40 +17,48 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Settings > Developer mode: a notice after each reply with the tools and instructions the model was given.</summary>
         public bool DeveloperMode => _options.Settings.Get("developer_mode", false);
 
-        // The settings, built once: the page's own, then each feature's section.
+        // The settings, built once: the page's own and each feature's section, folded into groups (SettingsGroups) that open
+        // and shut; which are open is kept in the settings ("settings_group_<name>"), so building the view again keeps it.
         private void BuildSettingsView()
         {
-            var view = new VerticalStackLayout { Spacing = 6 };
+            var view = new VerticalStackLayout { Spacing = 0 };
+            var sections = new List<(View Section, string Group)>();
             if (_options.ShowCpuThreads)
-            {
-                view.Children.Add(CpuThreadsView.Create(() => ReloadModelAsync()));
-                view.Children.Add(Divider());
-            }
-            view.Children.Add(SwitchRow("Read replies aloud", null, _chatView.ReadAloud, on =>
+                sections.Add((CpuThreadsView.Create(() => ReloadModelAsync()), SettingsGroups.General));
+            sections.Add((SwitchRow("Read replies aloud", null, _chatView.ReadAloud, on =>
             {
                 _chatView.ReadAloud = on;
                 _options.Settings.Set("read_aloud", on);
-            }));
+            }), SettingsGroups.General));
             if (_options.History != null && _options.ShowPrivateChat)
-            {
-                view.Children.Add(Divider());
-                view.Children.Add(BuildPrivateChatSection());
-            }
+                sections.Add((BuildPrivateChatSection(), SettingsGroups.General));
             foreach (ChatFeature feature in _features)
             {
                 View section;
                 try { section = feature.BuildSettingsSection(); }
                 catch (Exception ex) { section = Note(feature.Title + ": " + ex.Message); }
-                if (section == null)
-                    continue;
-                view.Children.Add(Divider());
-                view.Children.Add(section);
+                if (section != null)
+                    sections.Add((section, feature.SettingsGroup));
             }
-            view.Children.Add(Divider());
-            view.Children.Add(BuildConversationMemorySection());
-            view.Children.Add(Divider());
-            view.Children.Add(SwitchRow("Developer mode", "Shows, after each reply, the tools and instructions the model was given.",
-                DeveloperMode, on => _options.Settings.Set("developer_mode", on)));
+            sections.Add((BuildConversationMemorySection(), SettingsGroups.General));
+            sections.Add((SwitchRow("Developer mode", "Shows, after each reply, the tools and instructions the model was given.",
+                DeveloperMode, on => _options.Settings.Set("developer_mode", on)), SettingsGroups.DataAndAdvanced));
+            foreach (SettingsLayout.Group<(View Section, string Group)> group in SettingsLayout.Sort(sections, s => s.Group))
+            {
+                var views = new List<View>();
+                foreach ((View section, string _) in group.Items)
+                {
+                    if (views.Count > 0)
+                        views.Add(Divider());
+                    views.Add(section);
+                }
+                string key = "settings_group_" + group.Name.ToLowerInvariant().Replace(' ', '_');
+                var groupView = new SettingsGroupView(group.Name, views, _options.Settings.Get(key, SettingsGroups.OpenAtFirst(group.Name)));
+                groupView.Toggled += (s, open) => _options.Settings.Set(key, open);
+                if (view.Children.Count > 0)
+                    view.Children.Add(Divider());
+                view.Children.Add(groupView);
+            }
             if (_settingsView?.Parent is Layout parent)
             {
                 int index = parent.Children.IndexOf(_settingsView);

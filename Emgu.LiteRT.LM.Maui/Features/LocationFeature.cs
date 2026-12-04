@@ -49,6 +49,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
             + (Host?.SettingsLocation ?? "the chat's settings") + " (the device asks for permission the first time), or ask which town they mean.";
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection() =>
             ChatPage.SwitchRow("Share my location",
                 "Lets the assistant look up your town and approximate position, for questions such as \"what's the weather here?\". Your device asks for permission the first time. The place name comes from Apple's or Google's map service, and web searches that use it leave the device.",

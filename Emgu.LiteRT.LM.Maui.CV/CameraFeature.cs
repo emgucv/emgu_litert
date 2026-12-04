@@ -160,6 +160,9 @@ public sealed partial class CameraFeature : CvFeature
     public override string ToolSummary => "the live camera, camera monitors, sound monitors";
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.CameraAndMeetings;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         var sections = new VerticalStackLayout { Spacing = 6 };

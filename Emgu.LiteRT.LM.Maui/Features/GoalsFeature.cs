@@ -135,6 +135,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override void RegisterServices(ChatFeatureServices services) => services.Add(this);
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             _countLabel = ChatPage.Link("", () => _ = ShowGoalsAsync());

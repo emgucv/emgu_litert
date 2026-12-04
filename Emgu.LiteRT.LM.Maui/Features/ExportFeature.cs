@@ -58,6 +58,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.DataAndAdvanced;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             var export = new Button { Text = "Export this chat...", HorizontalOptions = LayoutOptions.Fill };

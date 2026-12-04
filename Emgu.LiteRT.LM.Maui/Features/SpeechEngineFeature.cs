@@ -67,6 +67,9 @@ public sealed class SpeechEngineFeature : ChatFeature, IStorageParticipant
     private static OmniSpeech ChosenModel => OmniSpeech.For(SpeechRecognizer.Engine);
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.Voice;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         if (!OmniSpeech.IsAvailable)

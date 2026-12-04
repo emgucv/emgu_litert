@@ -124,6 +124,9 @@ public sealed class TaskFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.General;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection() => ChatPage.SwitchRow("Offer a plan for long tasks",
         "A message that lists several steps (\"find ..., then compare ..., and after that write ...\") first gets a plan you can " +
         "run, edit, or skip with \"Just answer\". The \U0001F4CB Plan chip plans any message.", OfferPlans, on => OfferPlans = on);

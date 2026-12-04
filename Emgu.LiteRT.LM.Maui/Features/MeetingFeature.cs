@@ -169,6 +169,9 @@ public sealed class MeetingFeature : ChatFeature
     private Label _transcriberNote;
     private bool _updatingChips;
 
+    /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.CameraAndMeetings;
+
     /// <summary>Settings > "Meeting transcripts": automatic, the speech recognizer, the chat's model, or both (where meetings can be recorded).</summary>
     public override View BuildSettingsSection()
     {

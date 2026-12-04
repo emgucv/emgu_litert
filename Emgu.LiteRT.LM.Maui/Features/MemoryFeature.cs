@@ -58,6 +58,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override bool PersistEnabled => false;
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             _switchRow = ChatPage.SwitchRow("Remember things about me", null, Host.Settings.Get("memory", true), on => Host.Settings.Set("memory", on));

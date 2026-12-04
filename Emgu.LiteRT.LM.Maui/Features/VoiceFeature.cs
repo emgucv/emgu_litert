@@ -66,6 +66,9 @@ public sealed class VoiceFeature : ChatFeature, IStorageParticipant
     private void OnKokoroChanged() => MainThread.BeginInvokeOnMainThread(UpdateState);
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.Voice;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         if (!KokoroSpeech.IsAvailable)

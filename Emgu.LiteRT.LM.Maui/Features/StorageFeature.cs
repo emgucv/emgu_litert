@@ -114,6 +114,9 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.DataAndAdvanced;
+
+        /// <inheritdoc/>
         public override View BuildSettingsSection()
         {
             var open = new Button { Text = "Storage...", HorizontalOptions = LayoutOptions.Fill };

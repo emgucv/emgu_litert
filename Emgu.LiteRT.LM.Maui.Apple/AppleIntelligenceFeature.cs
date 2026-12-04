@@ -108,6 +108,9 @@ public sealed class AppleIntelligenceFeature : ChatFeature, IRemoteChatModel
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         _status = new Label { Text = _availability };

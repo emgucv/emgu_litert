@@ -279,6 +279,9 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
     }
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         _serverUrlEntry = new Entry

@@ -222,6 +222,9 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     private static Color Accent => ChatResources.FindColor("ChatAccent");
 
     /// <inheritdoc/>
+    public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
+
+    /// <inheritdoc/>
     public override View BuildSettingsSection()
     {
         bool on = Host.Settings.Get(SettingKey, false);
