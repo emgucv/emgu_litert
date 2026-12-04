@@ -61,6 +61,41 @@ namespace Emgu.LiteRT.LM.Agents
         Task DeleteMemoryAsync(String id);
     }
 
+    /// <summary>What the remember and forget tools did.</summary>
+    public enum AgentMemoryChangeKind
+    {
+        /// <summary>A fact was saved.</summary>
+        Saved,
+        /// <summary>A saved fact was deleted.</summary>
+        Forgotten
+    }
+
+    /// <summary>A fact the agent saved or deleted, with a way to take it back, for an app to show the user.</summary>
+    public sealed class AgentMemoryChange
+    {
+        private readonly Func<Task> _undo;
+
+        /// <summary>A change.</summary>
+        /// <param name="kind">What was done</param>
+        /// <param name="text">The fact</param>
+        /// <param name="undo">Takes it back: deletes the saved fact, or saves the deleted one again</param>
+        public AgentMemoryChange(AgentMemoryChangeKind kind, string text, Func<Task> undo)
+        {
+            Kind = kind;
+            Text = text;
+            _undo = undo;
+        }
+
+        /// <summary>What was done.</summary>
+        public AgentMemoryChangeKind Kind { get; }
+
+        /// <summary>The fact.</summary>
+        public string Text { get; }
+
+        /// <summary>Take the change back.</summary>
+        public Task UndoAsync() => _undo == null ? Task.CompletedTask : _undo();
+    }
+
     /// <summary>
     /// Memories kept in memory, e.g. for a console app or a test. Thread-safe.
     /// </summary>

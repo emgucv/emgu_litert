@@ -277,18 +277,20 @@ namespace Emgu.LiteRT.LM.Agents
         /// message too (MemoryInstructionsAsync), so it uses them without being asked.
         /// </summary>
         /// <param name="store">Where the facts are kept</param>
-        public static IList<AIFunction> Memory(IAgentMemoryStore store)
+        /// <param name="onChange">Called after a fact is saved or deleted, with a way to undo it (an app shows it to the user: what the model
+        /// saves can come from a page or a document it read, not from the user). Null for no notice. It may be called on any thread.</param>
+        public static IList<AIFunction> Memory(IAgentMemoryStore store, Action<AgentMemoryChange> onChange = null)
         {
             if (store == null)
                 throw new ArgumentNullException("store");
             return new List<AIFunction>
             {
                 AIFunctionFactory.Create(
-                    ([Description("The fact, as a short sentence about the user, e.g. \"The user is vegetarian.\"")] string fact) => RememberAsync(store, fact),
+                    ([Description("The fact, as a short sentence about the user, e.g. \"The user is vegetarian.\"")] string fact) => RememberAsync(store, fact, onChange),
                     "remember",
                     "Saves a new lasting fact about the user - their name, preferences, family, work, plans - so you know it in later chats. Use it only when the user tells you something about themselves you don't already know, or asks you to remember something."),
                 AIFunctionFactory.Create(
-                    ([Description("Words from the fact to delete, e.g. \"hiking\"")] string text) => ForgetAsync(store, text),
+                    ([Description("Words from the fact to delete, e.g. \"hiking\"")] string text) => ForgetAsync(store, text, onChange),
                     "forget",
                     "Deletes saved facts about the user that contain the given words, when the user asks you to forget something or it is no longer true.")
             };
@@ -380,7 +382,7 @@ namespace Emgu.LiteRT.LM.Agents
             "currently", "now", "lot", "much", "some", "would", "should", "can", "could", "get", "got", "going", "plan", "planning"
         };
 
-        private static async Task<string> RememberAsync(IAgentMemoryStore store, string fact)
+        private static async Task<string> RememberAsync(IAgentMemoryStore store, string fact, Action<AgentMemoryChange> onChange = null)
         {
             if (string.IsNullOrWhiteSpace(fact))
                 return "Nothing to remember.";
@@ -390,8 +392,16 @@ namespace Emgu.LiteRT.LM.Agents
             foreach (AgentMemory existing in await store.GetMemoriesAsync().ConfigureAwait(false))
                 if (words.Count > 0 && words.IsSubsetOf(ContentWords(existing.Text)))
                     return "Already remembered: " + existing.Text + MemoryReplyInstruction;
-            return (await store.AddMemoryAsync(fact.Trim()).ConfigureAwait(false) ? "Saved: " : "Already remembered: ")
-                + fact.Trim() + MemoryReplyInstruction;
+            string saved = fact.Trim();
+            bool added = await store.AddMemoryAsync(saved).ConfigureAwait(false);
+            if (added)
+                Notify(onChange, new AgentMemoryChange(AgentMemoryChangeKind.Saved, saved, async () =>
+                {
+                    foreach (AgentMemory memory in await store.GetMemoriesAsync().ConfigureAwait(false))
+                        if (memory.Text == saved)
+                            await store.DeleteMemoryAsync(memory.Id).ConfigureAwait(false);
+                }));
+            return (added ? "Saved: " : "Already remembered: ") + saved + MemoryReplyInstruction;
         }
 
         // Without an explicit acknowledgement instruction, Gemma 4 E2B can end the turn after saving with no text.
@@ -422,7 +432,7 @@ namespace Emgu.LiteRT.LM.Agents
             return words;
         }
 
-        private static async Task<string> ForgetAsync(IAgentMemoryStore store, string text)
+        private static async Task<string> ForgetAsync(IAgentMemoryStore store, string text, Action<AgentMemoryChange> onChange = null)
         {
             List<string> removed = new List<string>();
             if (!string.IsNullOrWhiteSpace(text))
@@ -440,7 +450,19 @@ namespace Emgu.LiteRT.LM.Agents
                     }
                 }
             }
+            foreach (string gone in removed)
+            {
+                string fact = gone;
+                Notify(onChange, new AgentMemoryChange(AgentMemoryChangeKind.Forgotten, fact, async () => await store.AddMemoryAsync(fact).ConfigureAwait(false)));
+            }
             return removed.Count == 0 ? "No saved fact contains \"" + text + "\"." : "Deleted: " + string.Join("; ", removed);
+        }
+
+        // A notice must never break the tool: whatever the app's handler does, the model gets its answer.
+        private static void Notify(Action<AgentMemoryChange> onChange, AgentMemoryChange change)
+        {
+            try { onChange?.Invoke(change); }
+            catch (Exception) { }
         }
 
         /// <summary>

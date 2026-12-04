@@ -45,7 +45,10 @@ namespace Emgu.LiteRT.LM.Agents.Skills
 
         /// <inheritdoc/>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) =>
-            On(context) ? (IEnumerable<AITool>)AgentTools.Memory(Store) : Array.Empty<AITool>();
+            On(context) ? (IEnumerable<AITool>)AgentTools.Memory(Store, change => Changed?.Invoke(this, change)) : Array.Empty<AITool>();
+
+        /// <summary>Raised, on the thread the tool runs on, when the agent saves or deletes a memory; the change can be undone.</summary>
+        public event EventHandler<AgentMemoryChange> Changed;
 
         /// <inheritdoc/>
         public override async Task<string> InstructionsAsync(ChatMessageContext context)
