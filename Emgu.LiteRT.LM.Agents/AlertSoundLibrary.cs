@@ -23,7 +23,7 @@ public sealed class AlertSound
 /// The sounds that the <c>play_file</c> alert action (and a sound monitor's play-file option) can play (TODO item 53): two the app ships - soft
 /// white noise and a music-box lullaby, both synthesized for it by <c>tools/make_alert_sounds.py</c> - and any the user adds from a file or by recording.
 /// They live in one folder: the built-in ones copied from the app package the first time, the user's in a subfolder. Names are what people say
-/// ("play the lullaby", "my rain sound"); <see cref="Find"/> matches loosely and says when it can't choose.
+/// ("play the lullaby", "my rain sound"); <see cref="Find(string)"/> matches loosely and says when it can't choose.
 /// </summary>
 public sealed class AlertSoundLibrary
 {

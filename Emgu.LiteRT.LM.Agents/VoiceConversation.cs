@@ -12,6 +12,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
     /// </summary>
     public enum VoiceActivity
     {
+        /// <summary>Nothing worth reporting.</summary>
         None,
         /// <summary>Speech began (it has lasted <see cref="VoiceActivityDetector.MinSpeech"/>).</summary>
         SpeechStarted,
@@ -56,6 +57,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// <summary>The background level (dBFS); NaN until the first level.</summary>
         public double NoiseFloorDb { get; private set; } = double.NaN;
 
+        /// <summary>Whether speech has begun and not yet ended.</summary>
         public bool InSpeech { get; private set; }
 
         /// <summary>Speech, or loud input that may become speech.</summary>
@@ -169,11 +171,12 @@ namespace Emgu.LiteRT.LM.Agents.Audio
     }
 
     /// <summary>
-    /// The microphone, as a voice conversation uses it: <see cref="VoiceRecorder"/>, or a recording played in its place
+    /// The microphone, as a voice conversation uses it: <c>VoiceRecorder</c>, or a recording played in its place
     /// (the demo's self-tests).
     /// </summary>
     public interface IVoiceInput
     {
+        /// <summary>Whether the microphone is recording.</summary>
         bool IsRecording { get; }
 
         /// <summary>Start recording; false if microphone access was denied.</summary>
@@ -199,8 +202,12 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         private int _spoken;      // how much of that line has been returned
         private bool _inCode;     // inside a ``` block
 
+        /// <summary>The pieces completed since the last call, given the reply's text so far.</summary>
+        /// <param name="text">The reply's text so far</param>
         public List<string> Add(string text) => Read(text ?? string.Empty, false);
 
+        /// <summary>The pieces still left, given the whole reply.</summary>
+        /// <param name="text">The whole reply</param>
         public List<string> Finish(string text) => Read(text ?? string.Empty, true);
 
         private List<string> Read(string text, bool final)

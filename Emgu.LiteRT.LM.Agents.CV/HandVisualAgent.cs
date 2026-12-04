@@ -8,7 +8,7 @@ namespace Emgu.LiteRT.LM.Agents.Vision;
 /// MediaPipe's hand gestures (<see cref="HandGestureDetector"/>) as a visual agent: each analysed frame goes through the palm detector, the landmark model
 /// and the gesture classifier, and every hand with a recognised gesture is an observation of that gesture's class (<see cref="VisualClasses.Gestures"/>:
 /// "thumb up", "victory"...), so a monitor for "thumb up" is an ordinary object monitor. On the CPU by default, which was as fast as the GPU for these
-/// small models on phones. <see cref="VisualMonitorRuntime"/> serializes the calls off the UI thread. The agent owns the detector and disposes it.
+/// small models on phones. <see cref="Emgu.LiteRT.LM.Agents.Events.VisualMonitorRuntime"/> serializes the calls off the UI thread. The agent owns the detector and disposes it.
 /// </summary>
 public sealed class HandVisualAgent : IVisualAgent
 {

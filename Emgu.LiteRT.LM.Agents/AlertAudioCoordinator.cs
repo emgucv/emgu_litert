@@ -6,8 +6,10 @@ using Emgu.LiteRT.LM.Agents.Events;
 
 namespace Emgu.LiteRT.LM.Agents.Audio;
 
-// No MAUI dependency: the host supplies speech playback, including its UI-thread dispatch.
-// Visual groups reserve audio first; chime and one speech action can then run concurrently.
+/// <summary>
+/// Orders the audio of visual alerts and of spoken chat replies. No MAUI dependency: the host supplies speech playback,
+/// including its UI-thread dispatch. Visual groups reserve audio first; chime and one speech action can then run concurrently.
+/// </summary>
 public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
 {
     private readonly Func<string, CancellationToken, Task> _speak;
@@ -19,6 +21,9 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
     private CancellationTokenSource _replyStop, _pendingStop;
     private bool _reserved;
 
+    /// <summary>A coordinator that speaks through the host.</summary>
+    /// <param name="speak">Speaks a text; the host's playback</param>
+    /// <param name="requiresAudio">Whether an event's action group needs the audio reserved; null means every one does</param>
     public AlertAudioCoordinator(Func<string, CancellationToken, Task> speak, Func<VisualEvent, bool> requiresAudio = null)
     { _speak = speak; _requiresAudio = requiresAudio; }
     private static TaskCompletionSource<bool> Signal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -26,6 +31,9 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
     {
         var previous = _changed; _changed = Signal(); previous.TrySetResult(true);
     }
+    /// <summary>Speaks a chat reply once no alert holds the audio; a newer pending reply replaces this one, and an alert stops it.</summary>
+    /// <param name="text">The reply's text</param>
+    /// <param name="token">Cancels the wait and the speech</param>
     public async Task SpeakReplyAsync(string text, CancellationToken token)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -87,6 +95,9 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
     }
 #endif
 
+    /// <summary>Reserves the audio for an action group, stopping a reply being spoken; dispose the result to release it.</summary>
+    /// <param name="occurrence">The event the group acts on</param>
+    /// <param name="token">Cancels the wait</param>
     public async Task<IDisposable> EnterAsync(VisualEvent occurrence, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -105,6 +116,9 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
         }
         catch { Release(); throw; }
     }
+    /// <summary>Speaks an alert's text; only while the action group holds the reservation.</summary>
+    /// <param name="text">The alert's text</param>
+    /// <param name="token">Cancels the speech</param>
     public async Task SpeakAlertAsync(string text, CancellationToken token)
     {
         lock (_gate)

@@ -13,43 +13,69 @@ namespace Emgu.LiteRT.LM.Agents;
 // filled. Research mode is the same with research prompts: the question becomes sub-questions, each one is searched and a
 // page read, its notes kept with the pages' addresses (numbered sources), and the answer is written from the notes, citing
 // them, with the sources listed after it. No MAUI types: linked into the tests.
+/// <summary>A request broken into a short numbered plan (task mode) or into research sub-questions (research mode), with each step's state and result.</summary>
 public sealed class TaskPlan
 {
+    /// <summary>At most this many steps in a plan.</summary>
     public const int MaxSteps = 8;
     // Research: at most this many sub-questions, and at most this many tool calls (searches and page reads) in one.
+    /// <summary>Research: at most this many sub-questions.</summary>
     public const int MaxResearchSteps = 6;
+    /// <summary>Research: at most this many tool calls (searches and page reads) in one.</summary>
     public const int MaxResearchToolCalls = 6;
     // A Tavily search at "advanced" depth costs 2 credits, a page read about 0.4: two of each per sub-question, at most.
+    /// <summary>The search credits one sub-question may spend: two searches and two page reads at most.</summary>
     public const int ResearchCreditsPerStep = 5;
     // What of a step's reply is kept for the later steps and the final answer (research notes keep more).
+    /// <summary>How many characters of a step's reply are kept for the later steps and the final answer.</summary>
     public const int ResultLength = 700;
+    /// <summary>How many characters of a research step's notes are kept.</summary>
     public const int ResearchNotesLength = 1200;
 
-    public enum State { Pending, Running, Done, Skipped, Failed }
+    /// <summary>Where a step is.</summary>
+    public enum State
+    {
+        /// <summary>Not started.</summary>
+        Pending,
+        /// <summary>Running now.</summary>
+        Running,
+        /// <summary>Finished.</summary>
+        Done,
+        /// <summary>Skipped by the user.</summary>
+        Skipped,
+        /// <summary>Ended with an error.</summary>
+        Failed
+    }
 
+    /// <summary>One step of the plan.</summary>
     public sealed class Step
     {
+        /// <summary>What the step does.</summary>
         public string Text;
+        /// <summary>Where the step is.</summary>
         public State State;
+        /// <summary>The step's reply, cut to <see cref="ResultLength"/>; null before it ran.</summary>
         public string Result;
     }
 
+    /// <summary>The steps, in order.</summary>
     public List<Step> Steps { get; } = new List<Step>();
 
-    // Research mode (the prompts, the notes' length, the sources).
+    /// <summary>Research mode (the prompts, the notes' length, the sources).</summary>
     public bool Research { get; }
 
-    // The request came with attachments (pictures, a page...), given again with every step and the final answer.
+    /// <summary>The request came with attachments (pictures, a page...), given again with every step and the final answer.</summary>
     public bool WithAttachments { get; set; }
 
-    // Offered by the app for a request that looks like a task (LooksLikeATask), not asked for with the Plan chip: the card
-    // says so, and "Just answer" answers it as usual.
+    /// <summary>Offered by the app for a request that looks like a task (<see cref="LooksLikeATask"/>), not asked for with the Plan chip: the card says so, and "Just answer" answers it as usual.</summary>
     public bool Proposed { get; set; }
 
     // A request that looks like a task with steps, to offer a plan for without the Plan chip: at least ProposeMinWords
     // words (at most ProposeMaxWords: longer is pasted text) and a list of two or more items, or two sequencing words
     // ("first find ..., then compare ..., and after that write ..."). Not "next" or "first" alone: "next week", "the first time".
+    /// <summary>A request needs at least this many words to be offered a plan.</summary>
     public const int ProposeMinWords = 20;
+    /// <summary>A request of more words than this is pasted text, not offered a plan.</summary>
     public const int ProposeMaxWords = 300;
     private static readonly Regex SequenceWord = new Regex(@"\b(then|after that|afterwards|finally|lastly|and also|once that'?s done)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -67,15 +93,17 @@ public sealed class TaskPlan
         return items >= 2 || SequenceWord.Matches(request).Count >= 2;
     }
 
-    // The chat before the request (EarlierChatText), or null: given to every step and the final answer, since a request
-    // can refer to it ("plan the same trip but cheaper").
+    /// <summary>The chat before the request (<see cref="EarlierChatText"/>), or null: given to every step and the final answer, since a request can refer to it ("plan the same trip but cheaper").</summary>
     public string EarlierChat { get; set; }
 
     // How much of the chat before a request the plan and its steps are given: the latest messages, each cut to
     // EarlierMessageLength characters, at most EarlierChatLength in all (about 400 tokens: a phone's 8k window holds the
     // step prompts, 1-1.5k tokens with the tool definitions, and this).
+    /// <summary>How many of the latest messages the earlier chat holds.</summary>
     public const int EarlierMessages = 6;
+    /// <summary>Each earlier message is cut to this many characters.</summary>
     public const int EarlierMessageLength = 400;
+    /// <summary>The earlier chat is at most this many characters in all.</summary>
     public const int EarlierChatLength = 1600;
 
     /// <summary>
@@ -117,16 +145,22 @@ public sealed class TaskPlan
         string.IsNullOrEmpty(earlierChat) ? string.Empty
             : "The chat before the " + what + " (the " + what + " may refer to it - \"the same trip\", \"that list\"):\n" + earlierChat + "\n\n";
 
+    /// <summary>A page the research drew on.</summary>
     public sealed class Source
     {
+        /// <summary>The page's title.</summary>
         public string Title;
+        /// <summary>The page's address.</summary>
         public string Url;
     }
 
-    // The pages the research drew on, numbered from 1 in the order first used; each step's are SourcesOf(step).
+    /// <summary>The pages the research drew on, numbered from 1 in the order first used.</summary>
     public List<Source> Sources { get; } = new List<Source>();
     private readonly Dictionary<Step, List<int>> _stepSources = new Dictionary<Step, List<int>>();
 
+    /// <summary>A plan of the given steps, all pending.</summary>
+    /// <param name="steps">The steps' text</param>
+    /// <param name="research">Whether this is research mode</param>
     public TaskPlan(IEnumerable<string> steps, bool research = false)
     {
         Research = research;

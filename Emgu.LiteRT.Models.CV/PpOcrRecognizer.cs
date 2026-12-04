@@ -14,7 +14,7 @@ namespace Emgu.LiteRT.Models;
 
 /// <summary>
 /// Reads text with PaddleOCR's PP-OCRv6 Small recognizer (<see cref="PpOcrRecModel"/>, the 320-wide graph: about 6.7 times
-/// as wide as high). A line of a page is longer than that, so <see cref="RecognizeStart"/> reads the first few characters
+/// as wide as high). A line of a page is longer than that, so <see cref="RecognizeStart(Mat, TextQuad, double, out float)"/> reads the first few characters
 /// of one (enough for a question's number or a part's letter, "1.", "12)", "a)"). Callers serialize <c>PrepareAsync</c>,
 /// <c>Recognize*</c> and <c>Dispose</c> off the UI thread.
 /// </summary>

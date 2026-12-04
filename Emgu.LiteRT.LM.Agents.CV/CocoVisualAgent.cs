@@ -7,7 +7,7 @@ namespace Emgu.LiteRT.LM.Agents.Vision;
 /// <summary>
 /// A COCO object detector of Emgu.LiteRT.Models.CV (<see cref="CocoDetector"/>, the COCO SSD MobileNet V3, or <see cref="YoloXDetector"/>) as a visual
 /// agent: each analysed frame's objects of the 80 <see cref="VisualClasses.ObjectClasses"/> are its observations, so "tell me when the cat is on the
-/// sofa" is an object monitor. <see cref="VisualMonitorRuntime"/> serializes the calls off the UI thread. The agent owns the detector and disposes it.
+/// sofa" is an object monitor. <see cref="Emgu.LiteRT.LM.Agents.Events.VisualMonitorRuntime"/> serializes the calls off the UI thread. The agent owns the detector and disposes it.
 /// </summary>
 public sealed class CocoVisualAgent : IVisualAgent
 {

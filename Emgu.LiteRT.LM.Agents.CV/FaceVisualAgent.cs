@@ -8,7 +8,7 @@ namespace Emgu.LiteRT.LM.Agents.Vision;
 /// MediaPipe's face landmarker (<see cref="FaceDetector"/>) as a visual agent: each analysed frame goes through the face detector, landmark and blendshape
 /// models, and the expressions of the largest face (<see cref="FaceExpressions"/>: smiling, eyes closed, winking, mouth open, eyebrows raised) are
 /// observations of those classes, so "take a photo when I smile" is an ordinary object monitor. Per the model cards it reads expressions for fun
-/// triggers: it doesn't identify anyone and isn't a drowsiness or attention monitor. <see cref="VisualMonitorRuntime"/> serializes the calls off the UI
+/// triggers: it doesn't identify anyone and isn't a drowsiness or attention monitor. <see cref="Emgu.LiteRT.LM.Agents.Events.VisualMonitorRuntime"/> serializes the calls off the UI
 /// thread. The agent owns the detector and disposes it.
 /// </summary>
 public sealed class FaceVisualAgent : IVisualAgent

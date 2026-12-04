@@ -112,7 +112,7 @@ namespace Emgu.LiteRT.LM.Chat
     }
 
     /// <summary>
-    /// The past-chat search's index over an <see cref="IChatSearchStore"/>: <see cref="IndexAsync"/> embeds the saved
+    /// The past-chat search's index over an <see cref="IChatSearchStore"/>: <see cref="IndexAsync(string, Func{string, CancellationToken, Task{float[]}}, Action{int, int}, CancellationToken)"/> embeds the saved
     /// messages not yet indexed with the model (in overlapping passages, <see cref="Chunk"/>), and
     /// <see cref="SearchAsync"/> finds the passages nearest a request, within its dates, outside the current chat. The
     /// store owns the index; nothing stale survives deletions or a change of model.

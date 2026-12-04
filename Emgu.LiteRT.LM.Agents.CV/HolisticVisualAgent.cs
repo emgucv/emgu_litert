@@ -9,7 +9,7 @@ namespace Emgu.LiteRT.LM.Agents.Vision;
 /// one pass, and what they show together (<see cref="HolisticGestures"/>: a posture combined with an expression, "hand raised and smiling", covering the
 /// eyes, a hand over the mouth or on the face) are observations of those classes, so "take a photo when I wave and smile" is an ordinary object monitor.
 /// Frames go through the video mode (tracked and smoothed from one to the next, by their timestamps). Register it after the body-pose and
-/// face-expression agents, which keep the plain postures and expressions. It doesn't identify anyone. <see cref="VisualMonitorRuntime"/> serializes the
+/// face-expression agents, which keep the plain postures and expressions. It doesn't identify anyone. <see cref="Emgu.LiteRT.LM.Agents.Events.VisualMonitorRuntime"/> serializes the
 /// calls off the UI thread. The agent owns the detector and disposes it.
 /// </summary>
 public sealed class HolisticVisualAgent : IVisualAgent

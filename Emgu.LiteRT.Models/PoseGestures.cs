@@ -129,6 +129,9 @@ namespace Emgu.LiteRT.Models
             /// <summary>The wave reading for this frame, or null.</summary>
             /// <param name="time">A monotonic time</param>
             /// <param name="landmarks">The 33 landmarks, or null when nobody is in view</param>
+            /// <param name="imageWidth">The frame's width in pixels (the landmarks are fractions of it)</param>
+            /// <param name="imageHeight">The frame's height in pixels</param>
+            /// <param name="minVisibility">A landmark below this visibility is not used</param>
             public PoseReading Update(TimeSpan time, float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f)
             {
                 if (landmarks == null) { Reset(); return null; }

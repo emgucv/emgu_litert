@@ -156,7 +156,7 @@ namespace Emgu.LiteRT.LM.Agents.Documents
                     {
                         if (image.IsImageMask || image.WidthInSamples < MinPictureSize || image.HeightInSamples < MinPictureSize)
                             continue;
-                        double area = Math.Abs(image.Bounds.Width * image.Bounds.Height) / pageArea;
+                        double area = Math.Abs(image.BoundingBox.Width * image.BoundingBox.Height) / pageArea;
                         if (area < MinPictureArea)
                             continue;
                         byte[] jpeg = ToJpeg(PictureBytes(image), options);

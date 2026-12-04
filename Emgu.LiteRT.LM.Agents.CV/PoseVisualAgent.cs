@@ -7,7 +7,7 @@ namespace Emgu.LiteRT.LM.Agents.Vision;
 /// <summary>
 /// MediaPipe's pose landmarks (<see cref="PoseDetector"/>) as a visual agent: each analysed frame goes through the pose detector and landmark model, and the
 /// person's postures (<see cref="PoseGestures"/>: arms raised, hand raised, standing, sitting, lying down, and waving from the last two seconds) are
-/// observations of those classes, so a monitor for "waving" is an ordinary object monitor. <see cref="VisualMonitorRuntime"/> serializes the calls off
+/// observations of those classes, so a monitor for "waving" is an ordinary object monitor. <see cref="Emgu.LiteRT.LM.Agents.Events.VisualMonitorRuntime"/> serializes the calls off
 /// the UI thread, which is also what makes one wave detector per agent enough. The agent owns the detector and disposes it.
 /// </summary>
 public sealed class PoseVisualAgent : IVisualAgent
