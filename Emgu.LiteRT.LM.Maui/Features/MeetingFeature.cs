@@ -1019,7 +1019,7 @@ public sealed class MeetingFeature : ChatFeature
             SemanticProperties.SetDescription(session.Pause, session.Paused ? "Resume recording" : "Pause recording");
         };
         SemanticProperties.SetDescription(session.Pause, "Pause recording");
-        session.Stop = new Button { Text = "Stop and write notes", FontSize = 14, BackgroundColor = accent, TextColor = Colors.White,
+        session.Stop = new Button { Text = "Stop and write notes", FontSize = 14, BackgroundColor = accent, TextColor = ChatResources.FindColor("ChatOnAccent"),
             CornerRadius = 12, Padding = new Thickness(16, 6), MinimumHeightRequest = 40 };
         session.Stop.Clicked += (_, _) => session.Ended.TrySetResult("the user pressed Stop");
         var heading = new Label { Text = "\U0001F399  " + (string.IsNullOrWhiteSpace(session.Title) ? "Meeting notes" : session.Title) };

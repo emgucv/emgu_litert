@@ -76,7 +76,7 @@ namespace Emgu.LiteRT.LM.Maui
                 Text = request.ConfirmText,
                 FontSize = 14,
                 BackgroundColor = accent,
-                TextColor = Colors.White,
+                TextColor = ChatResources.FindColor("ChatOnAccent"),
                 CornerRadius = 12,
                 Padding = new Thickness(16, 6),
                 MinimumHeightRequest = 40

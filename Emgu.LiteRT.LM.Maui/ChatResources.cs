@@ -132,6 +132,18 @@ namespace Emgu.LiteRT.LM.Maui
             view.SetAppThemeColor(property, FindColor(name + "Light"), FindColor(name + "Dark"));
         }
 
+        /// <summary>
+        /// Give a view's brush property (e.g. a Border's Stroke) the theme's light and dark colours of a name, as
+        /// <see cref="SetThemeColor"/> does for a colour property.
+        /// </summary>
+        /// <param name="view">The view</param>
+        /// <param name="property">The brush property, e.g. Border.StrokeProperty</param>
+        /// <param name="name">The colour's name</param>
+        public static void SetThemeBrush(BindableObject view, BindableProperty property, string name)
+        {
+            view.SetAppTheme<Brush>(property, new SolidColorBrush(FindColor(name + "Light")), new SolidColorBrush(FindColor(name + "Dark")));
+        }
+
         /// <summary>Give a view the style of a key, unless it has one.</summary>
         /// <param name="view">The view</param>
         /// <param name="key">The style's key</param>

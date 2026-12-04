@@ -136,7 +136,7 @@ public sealed class ExerciseFeature : CvFeature, IDisposable
         {
             session.Count = new Label { Text = "0", FontSize = 44, TextColor = CvViews.Color("ChatPrimaryText"), HorizontalOptions = LayoutOptions.Start };
             session.Status = new Label { Text = "Getting the body pose model ready…", FontSize = 13, TextColor = CvViews.Color("ChatSecondaryText") };
-            done = new Button { Text = "Done", FontSize = 14, BackgroundColor = ChatResources.FindColor("ChatAccent"), TextColor = Colors.White,
+            done = new Button { Text = "Done", FontSize = 14, BackgroundColor = ChatResources.FindColor("ChatAccent"), TextColor = ChatResources.FindColor("ChatOnAccent"),
                 CornerRadius = 12, Padding = new Thickness(16, 6), MinimumHeightRequest = 40, HorizontalOptions = LayoutOptions.Start };
             done.Clicked += (_, _) => session.Ended.TrySetResult("the user pressed Done");
             SemanticProperties.SetDescription(done, "Stop counting " + name);

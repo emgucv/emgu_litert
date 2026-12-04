@@ -62,7 +62,9 @@ public sealed partial class LiveCamera
 
     /// <summary>
     /// How far to turn the camera's frames so they are upright on the display as it is now (for
-    /// <see cref="RotationDegrees"/>); null where the frames need no turning (only Android's cameras do).
+    /// <see cref="RotationDegrees"/>); null where the frames need no turning. Android's cameras need it, and so do Mac
+    /// Catalyst's: OpenCV's camera code there is iOS's (cap_avfoundation.mm), which turns every frame a quarter turn
+    /// clockwise for a phone held upright, so a Mac's webcam came out on its side; 270 turns it back.
     /// </summary>
     public static int? FrameRotation(bool front)
     {
@@ -81,6 +83,8 @@ public sealed partial class LiveCamera
         };
         // Android's rotation compensation: a front camera turns the other way.
         return front ? (sensor + display) % 360 : (sensor - display + 360) % 360;
+#elif MACCATALYST
+        return 270;
 #else
         return null;
 #endif

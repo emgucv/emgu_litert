@@ -23,6 +23,9 @@
     <Color x:Key="ChatAccentTextDark">#5A8FF8</Color>
     <!-- The status colours follow the theme too, at least 4.5:1 as text on its surfaces: in light mode a darker green
          (#2BA84A was 2.7-3.1) and red (#D93B3B 3.9-4.5), in dark mode a lighter red (#D93B3B was 3.2-4.1). -->
+    <!-- Text and icons on ChatAccent (the Send button, a chip that is on, the user's bubble, a confirm button): an app
+         with a light or dark accent sets the colour that reads on it. -->
+    <Color x:Key="ChatOnAccent">#FFFFFF</Color>
     <Color x:Key="ChatDanger">#D02828</Color>
     <Color x:Key="ChatDangerLight">#D02828</Color>
     <Color x:Key="ChatDangerDark">#E36C6C</Color>
@@ -34,6 +37,12 @@
     <!-- At least 4.5:1 (WCAG AA) on the light surfaces: 5.3 on white, 4.6 on the page and the reply bubble (#8A8FA3 was 2.8-3.2). -->
     <Color x:Key="ChatSecondaryTextLight">#656B81</Color>
     <Color x:Key="ChatSecondaryTextDark">#9AA0B4</Color>
+    <!-- Notes under settings (ChatSectionNoteStyle) and the lines between sections (ChatDividerStyle): by default the
+         secondary text and the row border; an app can make them fainter or bolder on their own. -->
+    <Color x:Key="ChatFaintTextLight">#656B81</Color>
+    <Color x:Key="ChatFaintTextDark">#9AA0B4</Color>
+    <Color x:Key="ChatDividerLight">#E1E5EF</Color>
+    <Color x:Key="ChatDividerDark">#353A4A</Color>
     <Color x:Key="ChatReplyBubbleLight">#E8EFFE</Color>
     <Color x:Key="ChatReplyBubbleDark">#262A38</Color>
     <Color x:Key="ChatSurfaceLight">#FFFFFF</Color>

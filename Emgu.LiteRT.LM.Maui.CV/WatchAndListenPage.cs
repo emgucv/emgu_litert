@@ -111,7 +111,7 @@ public sealed class WatchAndListenPage : ContentPage
 
         _startStop = new Button { Text = "Start", FontAttributes = FontAttributes.Bold, MinimumWidthRequest = 110 };
         ChatResources.SetThemeColor(_startStop, Button.BackgroundColorProperty, "ChatAccent");
-        _startStop.TextColor = Colors.White;
+        _startStop.TextColor = ChatResources.FindColor("ChatOnAccent");
         _startStop.Clicked += async (s, e) => await StartOrStopAsync();
         _copy = new Button { Text = "Copy", IsVisible = false, BackgroundColor = Colors.Transparent };
         ChatResources.SetThemeColor(_copy, Button.TextColorProperty, "ChatAccentText");

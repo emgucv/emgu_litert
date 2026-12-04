@@ -282,8 +282,7 @@ namespace Emgu.LiteRT.Models
         /// DefaultLocalSubfolder under the local application data folder</param>
         public ZImageTurbo(String folder = null)
         {
-            _folder = folder ?? Path.Combine(
-                System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), DefaultLocalSubfolder);
+            _folder = folder ?? Path.Combine(Emgu.LiteRT.Util.DownloadableFile.DataFolder, DefaultLocalSubfolder);
             NumThreads = Math.Max(1, Math.Min(6, System.Environment.ProcessorCount - 2));
         }
 

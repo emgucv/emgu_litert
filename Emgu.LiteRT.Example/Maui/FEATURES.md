@@ -362,7 +362,7 @@ is in [TODO.md](TODO.md); the GPU and add-on packages themselves are in [docs/pa
 - `Gemma4_12B` (`litert-community/gemma-4-12B-it-litert-lm`'s `gemma-4-12B-it.litertlm`, 6.9 GB, with the vision and audio
   encoders - the repo's 6.0 GB `-gpu`/`-web` files lack them) is offered on Mac Catalyst and Windows (`ChatModelCatalog`;
   ~8 GB of memory). On an M1 with 16 GB: ~8.6 tokens/s, a full 4k chat re-read in 38 s, warm load 3.3 s, GPU cache 6.0 GB.
-- The Catalyst demo keeps its models in `~/Documents/LiteRT-LM` (the test runner in `~/Library/Application Support/LiteRT-LM`).
+- The Catalyst demo keeps its models in `~/Library/Application Support/LiteRT-LM`, the same folder as the test runner (until 2026-12 it used `~/Documents/LiteRT-LM`, `LocalApplicationData` on Mac Catalyst, and macOS asked the user to let the app read their Documents folder; `DownloadableFile.DataFolder`).
 - `UnitTest1.TestLiteRtMobilenetGpu` (skipped without the Metal plugin) runs MobileNet through `CompiledModel` with
   `HwAccelerators.Gpu`: the same top class as the Interpreter, max abs diff 0.0015 on an M1.
 
