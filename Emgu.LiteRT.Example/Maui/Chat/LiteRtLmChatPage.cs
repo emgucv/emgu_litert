@@ -25,9 +25,9 @@ namespace Maui.Demo.Lite;
 
 /// <summary>
 /// The chat demo: Emgu.LiteRT.LM.Maui's ChatPage with the library's models (Emgu.LiteRT.LM.Chat's ChatModelCatalog, and the
-/// user's own server), its saved chats, memories and goals (ChatHistoryStore and the agent stores, SQLite), the library's built-in features and the
-/// demo's own (Chat/Features: the camera and sound monitors, documents, tool servers, the voice chat, the server, storage,
-/// export, photo and past-chat search, image generation, goals, device actions, meeting notes, exercise counting...).
+/// user's own server), its saved chats, memories and goals (ChatHistoryStore and the agent stores, SQLite), and the libraries'
+/// features the demo chooses and wires up (the camera and sound monitors, documents, tool servers, the voice chat, the server,
+/// storage, export, photo and past-chat search, image generation, goals, device actions, meeting notes, exercise counting...).
 /// The page itself adds what the demo does around a message: the document's excerpts, the task planner, the memories a
 /// reply drew on, and saving each exchange with the pictures and documents it made.
 /// </summary>
@@ -118,8 +118,6 @@ public sealed class LiteRtLmChatPage : ChatPage
     private IDisposable _privateDiagnostics;
     private ChatConversation _hooked;
 
-    // The reply being written, so cards features add (found photos, documents, step lines...) are shown above it.
-    private StreamingBubble _agentBubble;
     // The reply's bubble gets the user message's data and the document step of the send being made.
     private UserMessageInfo _pendingUserInfo;
     private string _pendingDocumentStep;
@@ -131,7 +129,6 @@ public sealed class LiteRtLmChatPage : ChatPage
     private LiteRtLmChatPage(Parts parts) : base(parts.Options)
     {
         _parts = parts;
-        _building = null;
         Chat.AttachmentSource = new DemoAttachmentSource(ShowMenuAsync, () => IsPrivate, () => _sessionVersion,
             (bytes, name) => { if (!_parts.SearchModel.DownloadRequired) _parts.Documents.AttachDocument(bytes, name); },
             (path, name) => _parts.Videos.AttachVideoAsync(path, name), SetStatus);
@@ -142,11 +139,6 @@ public sealed class LiteRtLmChatPage : ChatPage
         };
         HookConversation();
     }
-
-    // The parts being built, for the base constructor: it applies the template, which builds the features' settings
-    // sections before _parts is set (see Workload).
-    [ThreadStatic]
-    private static Parts _building;
 
     private static Parts Build()
     {
@@ -190,16 +182,7 @@ public sealed class LiteRtLmChatPage : ChatPage
         parts.Images = new ImageFeature(parts.Workload)
         {
             ModelOptions = ImageModelOptions(),
-            PictureSaver = async (png, fileName) =>
-            {
-                using var stream = new System.IO.MemoryStream(png, writable: false);
-                var result = await CommunityToolkit.Maui.Storage.FileSaver.Default.SaveAsync(fileName, stream);
-                if (result.IsSuccessful)
-                    return "Saved to " + result.FilePath;
-                if (!PictureGallery.SaveWasCancelled(result.Exception))
-                    throw result.Exception ?? new System.IO.IOException("The image could not be saved.");
-                return null;
-            }
+            PictureSaver = SaveAs("image")
         };
         // Item 29: a phone draws with the paired Mac's image model (offered after the demo's own), and a Mac draws for its
         // phones with the image model chosen here.
@@ -215,29 +198,11 @@ public sealed class LiteRtLmChatPage : ChatPage
         parts.Videos = new VideoMomentsFeature(parts.Search);
         parts.VideoSearch = new VideoSearchFeature(SharedStore, parts.Search);
         // Snapshots the user keeps go through a Save As dialog, as the generated pictures do.
-        parts.Camera.SnapshotSaver = async (jpeg, fileName) =>
-        {
-            using var stream = new System.IO.MemoryStream(jpeg, writable: false);
-            var result = await CommunityToolkit.Maui.Storage.FileSaver.Default.SaveAsync(fileName, stream);
-            if (result.IsSuccessful)
-                return "Saved to " + result.FilePath;
-            if (!PictureGallery.SaveWasCancelled(result.Exception))
-                throw result.Exception ?? new System.IO.IOException("The snapshot could not be saved.");
-            return null;
-        };
+        parts.Camera.SnapshotSaver = SaveAs("snapshot");
         // Blurred photos too.
-        parts.PhotoEffects.PhotoSaver = parts.Camera.SnapshotSaver;
+        parts.PhotoEffects.PhotoSaver = SaveAs("photo");
         // And meeting recordings.
-        parts.Meetings.RecordingSaver = async (bytes, fileName) =>
-        {
-            using var stream = new System.IO.MemoryStream(bytes, writable: false);
-            var result = await CommunityToolkit.Maui.Storage.FileSaver.Default.SaveAsync(fileName, stream);
-            if (result.IsSuccessful)
-                return "Saved to " + result.FilePath;
-            if (!PictureGallery.SaveWasCancelled(result.Exception))
-                throw result.Exception ?? new System.IO.IOException("The recording could not be saved.");
-            return null;
-        };
+        parts.Meetings.RecordingSaver = SaveAs("recording");
         // Meetings keep the camera feature's foreground service running (Android) and attach the transcript to the chat.
         parts.Meetings.SyncBackgroundService = () => parts.Camera.SyncBackgroundServiceAsync();
         parts.Meetings.TranscriptAttacher = (bytes, name) =>
@@ -289,13 +254,23 @@ public sealed class LiteRtLmChatPage : ChatPage
             if (feature != null)
                 options.Features.Add(feature);
         parts.Options = options;
-        _building = parts;
         return parts;
     }
 
-    // ---------- Services ----------
+    // A Save As dialog (CommunityToolkit.Maui's FileSaver) for the features' savers: "Saved to <path>", null when the user
+    // cancelled, else the error.
+    private static Func<byte[], string, Task<string>> SaveAs(string what) => async (bytes, fileName) =>
+    {
+        using var stream = new System.IO.MemoryStream(bytes, writable: false);
+        var result = await CommunityToolkit.Maui.Storage.FileSaver.Default.SaveAsync(fileName, stream);
+        if (result.IsSuccessful)
+            return "Saved to " + result.FilePath;
+        if (!PictureGallery.SaveWasCancelled(result.Exception))
+            throw result.Exception ?? new System.IO.IOException("The " + what + " could not be saved.");
+        return null;
+    };
 
-    private IIndexingWorkload Workload => (_parts ?? _building).Workload;
+    // ---------- Services ----------
 
     private SearchEmbedder Embedder => _parts.SearchModel.Embedder;
 
@@ -385,9 +360,11 @@ public sealed class LiteRtLmChatPage : ChatPage
                 () => new OmniImageModel(new BonsaiImage4B(), "cpu", caches)));
 #if MACCATALYST || ANDROID || IOS || WINDOWS_WEBGPU
             if (!ChatDevicePlatform.LowMemory)
-            options.Add(new ImageModelOption("bonsai_gpu", "Bonsai Image 4B · GPU",
-                "The same model on the GPU: about 11 s a picture on a Mac, 8-9 s on an iPad Air (21 s on its CPU), 4 s on a Windows PC with an RTX 3070 (20-40 s while the chat model is on the same 8 GB GPU). " + GpuFirstLoad + " A GPU without enough memory (an 8 GB phone's) falls back to the CPU.", bonsai,
-                () => new OmniImageModel(new BonsaiImage4B(), "gpu", caches)));
+            {
+                options.Add(new ImageModelOption("bonsai_gpu", "Bonsai Image 4B · GPU",
+                    "The same model on the GPU: about 11 s a picture on a Mac, 8-9 s on an iPad Air (21 s on its CPU), 4 s on a Windows PC with an RTX 3070 (20-40 s while the chat model is on the same 8 GB GPU). " + GpuFirstLoad + " A GPU without enough memory (an 8 GB phone's) falls back to the CPU.", bonsai,
+                    () => new OmniImageModel(new BonsaiImage4B(), "gpu", caches)));
+            }
 #endif
 #if MACCATALYST || WINDOWS_WEBGPU || IOS
             // 512 x 512 on computers, and on iOS devices with 12 GB of memory on the GPU: on a phone's CPU a picture would take
@@ -410,9 +387,11 @@ public sealed class LiteRtLmChatPage : ChatPage
                 () => new OmniImageModel(new Flux2Klein4B(), "cpu", caches)));
 #if MACCATALYST || ANDROID || IOS || WINDOWS_WEBGPU
             if (!ChatDevicePlatform.LowMemory)
-            options.Add(new ImageModelOption("flux2_klein_gpu", "FLUX.2-klein 4B · GPU",
-                "The same model on the GPU: about 17 s a picture on a Mac, 10 s on an iPad Air (22 s on its CPU), 10-20 s on a Windows PC with an RTX 3070 (more while the chat model is on the same GPU). " + GpuFirstLoad + " A GPU without enough memory (an 8 GB phone's) falls back to the CPU.", klein,
-                () => new OmniImageModel(new Flux2Klein4B(), "gpu", caches)));
+            {
+                options.Add(new ImageModelOption("flux2_klein_gpu", "FLUX.2-klein 4B · GPU",
+                    "The same model on the GPU: about 17 s a picture on a Mac, 10 s on an iPad Air (22 s on its CPU), 10-20 s on a Windows PC with an RTX 3070 (more while the chat model is on the same GPU). " + GpuFirstLoad + " A GPU without enough memory (an 8 GB phone's) falls back to the CPU.", klein,
+                    () => new OmniImageModel(new Flux2Klein4B(), "gpu", caches)));
+            }
 #endif
         }
         options.Add(ImageFeature.ZImageTurboOption);
@@ -640,10 +619,10 @@ public sealed class LiteRtLmChatPage : ChatPage
         _parts.VoiceMode.EndVoiceMode();
         Chat.ReplySpeaker?.Stop();
         _parts.Meetings.Stop("the chat was closed");
-        _ = _parts.Camera.ShutdownAsync();
-        _ = _parts.Mcp.ShutdownAsync();
+        LogFailure(_parts.Camera.ShutdownAsync(), "Closing the camera");
+        LogFailure(_parts.Mcp.ShutdownAsync(), "Closing the tool servers");
         if (!IsPrivate)
-            _ = Chat.CancelRecordingAsync();
+            LogFailure(Chat.CancelRecordingAsync(), "Cancelling the recording");
         _parts.Documents.RemoveDocument();
         _parts.Videos.RemoveVideo();
         _parts.PhotoSearch.CancelIndexing();
@@ -652,6 +631,11 @@ public sealed class LiteRtLmChatPage : ChatPage
         _parts.Storage.CancelRestore();
         _ = CloseAsync();
     }
+
+    // A shutdown that runs on its own (not awaited, so the others don't wait for it): its failure is logged, not lost.
+    private static void LogFailure(Task task, string what) =>
+        task.ContinueWith(t => UiStallWatchdog.Mark(what + " failed: " + t.Exception?.GetBaseException().Message),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
     private async Task CloseAsync()
     {
@@ -687,41 +671,46 @@ public sealed class LiteRtLmChatPage : ChatPage
 
     // ---------- The conversation ----------
 
-    // A message the conversation adds: the user's gets the page's data for it (UserMessageInfo), a reply its bubble data -
-    // which tools that show cards use (_agentBubble) - with the send's document step, and the status follows it.
+    // A message the conversation adds: the user's gets the page's data for it (UserMessageInfo), a reply its bubble data
+    // with the send's document step, and the status follows it. Only the conversation shown is watched.
     private void HookConversation()
     {
         ChatConversation conversation = Conversation;
         if (conversation == null || conversation == _hooked)
             return;
-        _hooked = conversation;
-        _agentBubble = null;
-        conversation.Messages.CollectionChanged += (s, e) =>
+        if (_hooked != null)
         {
-            if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Add || e.NewItems == null)
-                return;
-            foreach (ChatMessageItem item in e.NewItems)
-            {
-                if (item.Tag != null)
-                    continue; // restored, or the page's own
-                if (item.Role == ChatMessageRole.User && _pendingUserInfo != null)
-                {
-                    item.Tag = _pendingUserInfo;
-                }
-                else if (item.Role == ChatMessageRole.Assistant)
-                {
-                    StreamingBubble bubble = BubbleFor(item);
-                    _agentBubble = bubble;
-                    if (_pendingDocumentStep != null)
-                    {
-                        bubble.DocumentStep = _pendingDocumentStep;
-                        AddCard(bubble, StepLine(_pendingDocumentStep));
-                    }
-                    WatchReply(item);
-                }
-            }
-        };
+            _hooked.Messages.CollectionChanged -= OnMessagesChanged;
+            _hooked.Compacted -= OnConversationCompacted;
+        }
+        _hooked = conversation;
+        conversation.Messages.CollectionChanged += OnMessagesChanged;
         conversation.Compacted += OnConversationCompacted;
+    }
+
+    private void OnMessagesChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Add || e.NewItems == null)
+            return;
+        foreach (ChatMessageItem item in e.NewItems)
+        {
+            if (item.Tag != null)
+                continue; // restored, or the page's own
+            if (item.Role == ChatMessageRole.User && _pendingUserInfo != null)
+            {
+                item.Tag = _pendingUserInfo;
+            }
+            else if (item.Role == ChatMessageRole.Assistant)
+            {
+                StreamingBubble bubble = BubbleFor(item);
+                if (_pendingDocumentStep != null)
+                {
+                    bubble.DocumentStep = _pendingDocumentStep;
+                    AddCard(bubble, StepLine(_pendingDocumentStep));
+                }
+                WatchReply(item);
+            }
+        }
     }
 
     // A reply's bubble data (its translate row is the library's TranslationFeature's, the reply's ThinkingAccessory).
@@ -778,24 +767,24 @@ public sealed class LiteRtLmChatPage : ChatPage
     // is saved with the chat. (The library resets the tool groups and has the model re-read the conversation.)
     private async void OnConversationCompacted(object sender, ChatCompactedEventArgs e)
     {
+        // Only the conversation shown (a late event of one replaced would save into the current chat).
         ChatConversation conversation = Conversation;
-        if (conversation == null)
+        if (conversation == null || sender != conversation)
             return;
-        UiStallWatchdog.Mark(string.Format("Compacted at message {0}, summarized {1}", e.ContextStart, e.Summarized));
-        _parts.Documents.ResetDocumentContext();
-        if (e.ContextStart < conversation.Messages.Count && conversation.Messages[e.ContextStart].Tag is UserMessageInfo info)
-            info.DividerText = e.Summary != null ? "Earlier messages summarized · tap to read" : "Earlier messages dropped from the model's memory";
-        // The store knows each message it saved or loaded, so it finds the last one the model no longer sees.
-        if (CurrentChatId != null && !IsPrivate)
+        // An async void handler: nothing may be thrown out of it.
+        try
         {
-            try
-            {
+            UiStallWatchdog.Mark(string.Format("Compacted at message {0}, summarized {1}", e.ContextStart, e.Summarized));
+            _parts.Documents.ResetDocumentContext();
+            if (e.ContextStart < conversation.Messages.Count && conversation.Messages[e.ContextStart].Tag is UserMessageInfo info)
+                info.DividerText = e.Summary != null ? "Earlier messages summarized · tap to read" : "Earlier messages dropped from the model's memory";
+            // The store knows each message it saved or loaded, so it finds the last one the model no longer sees.
+            if (CurrentChatId != null && !IsPrivate)
                 await SharedStore.SaveCompactionAsync(CurrentChatId.Value, conversation);
-            }
-            catch (Exception ex)
-            {
-                SetStatus("Could not save the chat: " + ex.Message);
-            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Could not save the chat: " + ex.Message);
         }
     }
 
@@ -947,16 +936,18 @@ public sealed class LiteRtLmChatPage : ChatPage
             var line = StepLine(bubble.MemoryStep);
             line.Text = "\U0001F9E0 " + bubble.MemoryStep;
             SemanticProperties.SetHint(line, "Shows these memories, to delete one");
-            line.OnTap(() => _ = ShowMemoriesAsync(used.Select(m => m.Id).ToHashSet()));
+            line.OnTap(() => ShowMemoriesAsync(used.Select(m => m.Id).ToHashSet()));
             AddCard(bubble, line);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // Only a decoration: the reply stands without it.
+            UiStallWatchdog.Mark("Memories used: " + ex.Message);
         }
     }
 
     // "Used a memory: The user is vegetarian." / "Used 2 memories: ... · ..."
-    internal static string MemoryStepText(IList<AgentMemory> used) =>
+    private static string MemoryStepText(IList<AgentMemory> used) =>
         (used.Count == 1 ? "Used a memory: " : "Used " + used.Count + " memories: ") + string.Join(" · ", used.Select(m => m.Text));
 
     // The memories a reply used, in a sheet, each with a button to delete it.
@@ -1077,7 +1068,6 @@ public sealed class LiteRtLmChatPage : ChatPage
             SetStatus($"Opening conversation: {history.Messages.Count} messages...");
             await Task.Yield();
             history.Load(conversation);
-            _agentBubble = conversation.Messages.LastOrDefault(m => m.Role == ChatMessageRole.Assistant)?.Tag as StreamingBubble;
             SetCurrentChat(chatId);
             UiStallWatchdog.Mark($"Opened saved chat: {history.Messages.Count} messages");
         }
@@ -1099,7 +1089,6 @@ public sealed class LiteRtLmChatPage : ChatPage
             return;
         }
         _sessionVersion++;
-        _agentBubble = null;
         base.StartNewChat();
     }
 
@@ -1140,7 +1129,6 @@ public sealed class LiteRtLmChatPage : ChatPage
     {
         _parts.Documents.RemoveDocument();
         Chat.PendingAttachments.Clear();
-        _agentBubble = null;
         _parts.Images.ClearPromptCache();
         _parts.Documents.ForgetFinishedPrivateDocuments();
     }

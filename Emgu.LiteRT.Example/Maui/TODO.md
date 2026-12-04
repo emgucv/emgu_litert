@@ -621,7 +621,10 @@ Still open:
   (an answer given to the wrong question that is not blank above), and a re-read can misread a digit as the page read can.
 - [ ] Boxed handwritten digits (1e: 4.64 read as 4.69 in one run) and answers that refer to a table (4a-4c): a second look at
   an `[unsure]` read, or a bigger recognizer width, if a parent needs them right.
-- [ ] Pages with two columns of questions (the layout assumes one column, or parts side by side on one row).
+- [x] Pages with two columns of questions: done 2026-11-30 in `HomeworkLayout.Segment`: question numbers at a second margin in the
+  middle of the page (two or more, one margin, nothing but a title crossing the gutter) split the page there, each column is segmented
+  as a page of its own and the left column comes first. Unit-tested on made-up lines only; not tried on a real two-column photo, and a
+  column the detector reads across the gutter (one long line) turns the split off.
 - [x] The quick check with the E4B (2026-11-16, Mac GPU): 4 minutes, 1 of 10 correct: not usable on this page (misread handwriting,
   part letters lost on page two's 1 and 2, a ❌ on 6 where the student is right). See FEATURES.md. Left: the iPad Air with the 12B
   (time, memory with the two PP-OCR graphs, the cards on a touch screen); the E4B only if a small model is needed (a second read of
@@ -642,3 +645,16 @@ Still open:
   "can't tell" with both answers (FEATURES.md, "A second look at the questions marked right"); 24.49 is caught (✅ became ❓), the
   two photos take about 4 minutes longer. Left: page two's 3 was ❌ already in that run, so it isn't shown to be caught by it; a wrong
   answer the second look repeats (the same small model) still passes.
+
+## 63. Clean-up waiting on dependencies, and review leftovers (2026-12-03 review)
+
+- [ ] Drop the `System.Drawing.Common` `ExcludeAssets="all"` reference from `Maui.Demo.Lite.csproj` on iOS too: Emgu CV
+  5.1.0.6721 (the demo's since 2026-12) no longer depends on it (neither `Emgu.CV` nor `Emgu.CV.Models`). Android done
+  2026-12-03: the Release build (android-arm64, .NET 11) without it has no System.Drawing.Common in its graph and
+  builds. Left: an iOS AOT build (Release, or Debug without the interpreter) on a Mac without it, then remove the
+  reference.
+- [ ] Larger refactors the review suggested but didn't do: the image, search-model and storage lists of
+  `LiteRtLmChatPage` (`ImageModelOptions`, `SearchModelOptions`, `CreateStorageCatalog`) into the libraries with tests;
+  a common base for the five detector pages and a shared skeleton drawing for `HandGesturePage`/`HolisticPage`; an
+  async `CreateSkills` for the scheduled tasks (no `SecureStorage...GetAwaiter().GetResult()`); cancelling model
+  downloads when a demo page is closed.

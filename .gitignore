@@ -90,3 +90,6 @@ Directory.Build.props
 /package/
 # Where the Windows .msix is packaged (Emgu.LiteRT.Example/Maui/WindowsMsix.targets)
 /Emgu.LiteRT.Example/Maui/AppPackages/
+# macOS Finder metadata and Visual Studio per-user project settings
+.DS_Store
+*.csproj.user

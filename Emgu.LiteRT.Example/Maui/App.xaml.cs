@@ -29,7 +29,6 @@ public partial class App : Application
         UiStallWatchdog.Start();
         // A scheduled task's answer tapped: the chat page shows (it opens the run's chat when it appears).
         Emgu.LiteRT.LM.Maui.ChatLaunch.OpenChatRequested += chatId => _ = ShowChatPageAsync();
-
 	}
 
     /// <summary>The light / dark setting changed while a page above the home page was open (MainPage rebuilds on return).</summary>
@@ -63,17 +62,25 @@ public partial class App : Application
 
     private static async Task ShowChatPageAsync()
     {
-        INavigation? navigation = Shell.Current?.Navigation;
-        if (navigation == null)
-            return;
-        // The chat page already open, under another page (Storage...): back to it; else a new one.
-        if (navigation.NavigationStack.Any(p => p is LiteRtLmChatPage))
+        try
         {
-            while (navigation.NavigationStack.LastOrDefault() is not LiteRtLmChatPage)
-                await navigation.PopAsync(false);
+            INavigation? navigation = Shell.Current?.Navigation;
+            if (navigation == null)
+                return;
+            // The chat page already open, under another page (Storage...): back to it; else a new one.
+            if (navigation.NavigationStack.Any(p => p is LiteRtLmChatPage))
+            {
+                while (navigation.NavigationStack.LastOrDefault() is not LiteRtLmChatPage)
+                    await navigation.PopAsync(false);
+            }
+            else
+                await navigation.PushAsync(new LiteRtLmChatPage());
         }
-        else
-            await navigation.PushAsync(new LiteRtLmChatPage());
+        catch (Exception ex)
+        {
+            // Not awaited by anyone: its failure would go unseen.
+            UiStallWatchdog.Mark("Opening the chat for a scheduled task failed: " + ex.Message);
+        }
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

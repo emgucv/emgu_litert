@@ -206,12 +206,19 @@ jobs:
     # checks that the app bundle embeds all four. A simulator build needs no signing; the device slices are built and
     # uploaded but not linked into an app here.
     name: iOS frameworks and MAUI demo
-    runs-on: macos-latest
+    # The `xcode-27` image (macOS 27, Xcode 27.2): .NET 11's iOS bindings need Xcode 27.2, and Emgu CV 5.1's MAUI packages need
+    # Microsoft.Maui.Controls 11.0.10, so the demo builds with .NET 11. macos-latest (macOS 26) has Xcode 26.6 at most.
+    runs-on: xcode-27
     timeout-minutes: 360
     steps:
     - uses: actions/checkout@v7
       with:
         submodules: true
+    - name: Select Xcode 27.2
+      # The image's default is 27.1.
+      run: |
+        sudo xcode-select -s /Applications/Xcode_27.2.app
+        xcodebuild -version
     - name: Fetch LiteRT-LM's prebuilt libraries
       # LiteRtLm.framework links prebuilt/ios_{arm64,sim_arm64}/libGemmaModelConstraintProvider.dylib, and the build also
       # wraps LiteRT's GPU (Metal) accelerator, libLiteRtMetalAccelerator.dylib; LiteRT-LM stores them with Git LFS, and
@@ -231,15 +238,6 @@ jobs:
           lib/ios/GemmaModelConstraintProvider.xcframework
           lib/ios/tflite_version.txt
         if-no-files-found: error
-    - uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 10.0.x
-    - name: Use the .NET 10 SDK
-      # The runner's default `dotnet` is 11, whose iOS bindings need Xcode 27.2 (MT180) while the runner has 26.x, and
-      # whose workload accepts only platform version 27.2 (NETSDK1140 for the Xcode-derived 26.0). .NET 10's iOS SDK
-      # takes net10.0-ios26.0. This file exists only in the job's checkout (not committed); it makes `dotnet` here,
-      # and so CMake's generated props and the TFM below, use the SDK setup-dotnet installed.
-      run: echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
     - name: Install the .NET MAUI workloads
       # All of them, not just maui-ios: restoring the demo restores every target framework it has on macOS (Android,
       # iOS, Mac Catalyst), even when building one.
@@ -248,7 +246,7 @@ jobs:
       # The projects take their target framework and package settings from files CMake generates.
       run: cmake -S . -B build
     - name: Select the iOS TFM for the runner's Xcode
-      # The bare net10.0-ios binds to the workload's newest bindings, which need the matching Xcode; CMake puts the
+      # The bare net11.0-ios binds to the workload's newest bindings, which need the matching Xcode; CMake puts the
       # same version in the generated props (platforms/macos/apple_tfm_version.sh); the .NET version is the runner's newest `dotnet`'s, as CMake took it.
       run: |
         V="$(./platforms/macos/apple_tfm_version.sh)"

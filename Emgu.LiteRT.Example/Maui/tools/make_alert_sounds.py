@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
-"""Synthesize the two alert sounds the demo ships (Resources/Raw/alert_white_noise.wav and alert_lullaby.wav).
+"""Synthesize the two alert sounds the camera monitors play (Emgu.LiteRT.LM.Maui.CV/Resources/alert_white_noise.wav and alert_lullaby.wav).
 
 Both are made from scratch here, so they have no licence beyond the repository's: a soft, seamlessly looping noise, and a short music-box tune
 of our own (three-note falling phrases on a pentatonic scale, in 3/4 at 60 bpm). 22.05 kHz, mono, 16 bit."""
@@ -8,7 +8,7 @@ import math, random, struct, wave
 from pathlib import Path
 
 RATE = 22050
-OUT = Path(__file__).resolve().parent.parent / "Resources" / "Raw"
+OUT = Path(__file__).resolve().parents[3] / "Emgu.LiteRT.LM.Maui.CV" / "Resources"
 
 
 def write(name, samples):

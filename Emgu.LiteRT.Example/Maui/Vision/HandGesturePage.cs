@@ -11,7 +11,7 @@ using Emgu.LiteRT.LM.Maui;
 
 namespace Maui.Demo.Lite;
 
-// Hands in a photo: 21 landmarks each, drawn as a skeleton, and MediaPipe's gesture (closed fist, open palm, pointing up, thumb
+// Hands in a photo or the live camera: 21 landmarks each, drawn as a skeleton, and MediaPipe's gesture (closed fist, open palm, pointing up, thumb
 // up or down, victory, "I love you"). The first step towards a hand-gesture visual agent (Emgu.LiteRT.Models/HAND_GESTURES.md).
 public class HandGesturePage : DemoPage
 {
@@ -46,13 +46,9 @@ public class HandGesturePage : DemoPage
             "Find Hands",
             "Hands")
     {
-        _backend = new Picker { Title = "Backend", FontFamily = Theme.BodyFont, FontSize = 16, TextColor = Theme.PrimaryText, TitleColor = Theme.SecondaryText };
         // The CPU by default: for two models this small it was as fast or faster than the GPU in a whole frame on the
         // Galaxy S10 and the Pixel Fold (Emgu.LiteRT.Models/HAND_GESTURES.md); the GPU is a choice.
-        _backend.Items.Add("CPU");
-        if (CocoDetector.CanTryGpu) _backend.Items.Add("GPU (CPU fallback)");
-        _backend.SelectedIndex = 0;
-        _backend.SelectedIndexChanged += (_, _) => ReleaseModel();
+        _backend = BackendPicker();
         AddOptionsCard(Theme.Card(_backend, 14));
     }
 
@@ -71,7 +67,7 @@ public class HandGesturePage : DemoPage
     protected override async Task PrepareAsync()
     {
         _detector ??= DetectorFactory.Hand();
-        await _detector.PrepareAsync(_backend.SelectedIndex == 1, CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
+        await _detector.PrepareAsync(UsesGpu(_backend), CpuThreadSettings.Count, ShowProgress, CancellationToken.None);
     }
 
     protected override DemoResult Analyze(Mat input, Mat render)

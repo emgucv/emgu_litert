@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
@@ -6,6 +6,8 @@
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
+		<!-- windows, ios, android or maccatalyst: what the per-platform conditions below test. -->
+		<EmguTargetPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</EmguTargetPlatform>
 
 		<!-- Display name -->
 		<ApplicationTitle>Emgu LiteRT</ApplicationTitle>
@@ -18,17 +20,17 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">29.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
-		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+		<SupportedOSPlatformVersion Condition="'$(EmguTargetPlatform)' == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="'$(EmguTargetPlatform)' == 'android'">29.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="'$(EmguTargetPlatform)' == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion Condition="'$(EmguTargetPlatform)' == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
 
-	<Import Project="MacCatalyst.Signing.props" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' and Exists('MacCatalyst.Signing.props')" />
+	<Import Project="MacCatalyst.Signing.props" Condition="'$(EmguTargetPlatform)' == 'maccatalyst' and Exists('MacCatalyst.Signing.props')" />
 
 	<!-- Keychain entitlements require a matching Mac Catalyst provisioning profile. Keep ordinary ad-hoc builds
 	     runnable; they report session-only API keys. Pass CodesignKey and CodesignProvision for persistence. -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' and '$(CodesignProvision)' != ''">
+	<PropertyGroup Condition="'$(EmguTargetPlatform)' == 'maccatalyst' and '$(CodesignProvision)' != ''">
 		<EnableCodeSigning>true</EnableCodeSigning>
 		<CodesignEntitlements Condition="'$(CodesignEntitlements)' == ''">Platforms/MacCatalyst/Keychain.entitlements.plist</CodesignEntitlements>
 	</PropertyGroup>
@@ -37,15 +39,15 @@
 	     (Platforms/iOS/Memory.entitlements.plist). The entitlements need an explicit App ID with the Extended Virtual
 	     Addressing and Increased Memory Limit capabilities: sign with its profile, e.g.
 	     -p:CodesignProvision="iOS Team Provisioning Profile: com.emgu.litert" (the wildcard com.emgu.* profile can't). -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(CodesignProvision)' != ''">
+	<PropertyGroup Condition="'$(EmguTargetPlatform)' == 'ios' and '$(CodesignProvision)' != ''">
 		<CodesignEntitlements Condition="'$(CodesignEntitlements)' == ''">Platforms/iOS/Memory.entitlements.plist</CodesignEntitlements>
 	</PropertyGroup>
 
 	<!-- The privacy manifests an App Store build needs (TODO item 35), at the bundle's root. -->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+	<ItemGroup Condition="'$(EmguTargetPlatform)' == 'ios'">
 		<BundleResource Include="Platforms\iOS\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
 	</ItemGroup>
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+	<ItemGroup Condition="'$(EmguTargetPlatform)' == 'maccatalyst'">
 		<BundleResource Include="Platforms\MacCatalyst\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
 	</ItemGroup>
 
@@ -53,7 +55,7 @@
 	     reload). In the interpreter, image generation (Z-Image-Turbo through Emgu.LiteRT) crashed at the start of a
 	     second picture - an ArrayTypeMismatchException, and once that was worked around a SIGSEGV in
 	     mono_interp_exec_method - while the same code compiled ahead of time draws picture after picture. -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+	<PropertyGroup Condition="'$(EmguTargetPlatform)' == 'ios'">
 		<UseInterpreter>false</UseInterpreter>
 	</PropertyGroup>
 
@@ -62,10 +64,10 @@
 	     signed file's name from it, so its names are left alone (install and run keep using them) and the signed package is
 	     copied once it is made: by _Sign for an .apk build, or by _CreateUniversalApkFromBundle for an .aab build (a target
 	     runs once per build, hence one for each). cmake/CopyMauiApk.cmake copies the "-Signed.apk" to {root}/package. -->
-	<Target Name="EmguCopyVersionedApk" AfterTargets="_Sign" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(EmguLiteRTPackageVersion)' != '' And '$(AndroidPackageFormat)' != 'aab'">
+	<Target Name="EmguCopyVersionedApk" AfterTargets="_Sign" Condition="'$(EmguTargetPlatform)' == 'android' And '$(EmguLiteRTPackageVersion)' != '' And '$(AndroidPackageFormat)' != 'aab'">
 		<Copy SourceFiles="$(ApkFileSigned)" DestinationFiles="$(OutDir)Emgu.LiteRT.Maui.Demo.android.$(EmguLiteRTPackageVersion).apk" SkipUnchangedFiles="true" Condition="Exists('$(ApkFileSigned)')" />
 	</Target>
-	<Target Name="EmguCopyVersionedUniversalApk" AfterTargets="_CreateUniversalApkFromBundle" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(EmguLiteRTPackageVersion)' != '' And '$(AndroidPackageFormat)' == 'aab'">
+	<Target Name="EmguCopyVersionedUniversalApk" AfterTargets="_CreateUniversalApkFromBundle" Condition="'$(EmguTargetPlatform)' == 'android' And '$(EmguLiteRTPackageVersion)' != '' And '$(AndroidPackageFormat)' == 'aab'">
 		<Copy SourceFiles="$(ApkFileSigned)" DestinationFiles="$(OutDir)Emgu.LiteRT.Maui.Demo.android.$(EmguLiteRTPackageVersion).apk" SkipUnchangedFiles="true" Condition="Exists('$(ApkFileSigned)')" />
 	</Target>
 
@@ -74,7 +76,7 @@
 	     native link, which then fails ("framework 'LiteRtLm' not found"). Leave them out of the link and look
 	     Emgu.LiteRT.LM's functions up at run time, where LiteRtLmInvoke.IsAvailable is false and the chat offers only
 	     Claude and the user's server (ChatDevicePlatform.AvailableModels). -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and !Exists('$(MSBuildThisFileDirectory)..\..\lib\ios\LiteRtLm.xcframework')">
+	<PropertyGroup Condition="'$(EmguTargetPlatform)' == 'ios' and !Exists('$(MSBuildThisFileDirectory)..\..\lib\ios\LiteRtLm.xcframework')">
 		<EmguWithoutLiteRtLm>true</EmguWithoutLiteRtLm>
 		<MtouchExtraArgs>$(MtouchExtraArgs) --dlsym:+Emgu.LiteRT.LM.dll</MtouchExtraArgs>
 	</PropertyGroup>
@@ -85,24 +87,14 @@
 		<Message Text="Building without LiteRT-LM: only remote chat models (Claude, the user's server) are offered." Importance="high" />
 	</Target>
 
-	<!--
-	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net8.0-ios|AnyCPU'">
-	  <CreatePackage>false</CreatePackage>
-	</PropertyGroup>
-	-->
-	
 	<ItemGroup>
 		<!-- App Icon -->
 		<!-- Windows shows the icon as it is, so its background has rounded corners; the other platforms round it themselves and need a full square. -->
-		<MauiIcon Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'" Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#3D7BF7" />
-		<MauiIcon Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" Include="Resources\AppIcon\Windows\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" />
+		<MauiIcon Condition="'$(EmguTargetPlatform)' != 'windows'" Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#3D7BF7" />
+		<MauiIcon Condition="'$(EmguTargetPlatform)' == 'windows'" Include="Resources\AppIcon\Windows\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" />
 
 		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#3D7BF7" BaseSize="128,128" />
-
-		<!-- Images -->
-		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\dotnet_bot.svg" BaseSize="168,208" />
 
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />
@@ -115,113 +107,92 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="Resources\Raw\dog416.png" />
-	  <None Remove="Resources\Raw\space_shuttle.jpg" />
-	  <None Remove="Resources\Raw\surfers.jpg" />
-	  <None Remove="Resources\Raw\tulips.jpg" />
-	</ItemGroup>
-
-
-	<ItemGroup>
 		<ProjectReference Include="..\..\Emgu.LiteRT.Runtime\Maui\UI\Emgu.LiteRT.runtime.maui.csproj" />
-	    <ProjectReference Include="..\..\Emgu.TF.Lite\NetStandard\Emgu.TF.Lite.csproj" />
-	  
-	    <!-- <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'" Include="..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.IOS\Emgu.TF.Lite.Models.IOS.csproj" /> -->
-	    <!-- <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" Include="..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.Android\Emgu.TF.Lite.Models.Android.csproj" /> -->
-	    <!-- <ProjectReference Condition="!($([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android')" Include="..\..\Emgu.TF.Lite.Models\Emgu.TF.Lite.Models.Netstandard\Emgu.TF.Lite.Models.Netstandard.csproj" /> -->
-		
+		<ProjectReference Include="..\..\Emgu.TF.Lite\NetStandard\Emgu.TF.Lite.csproj" />
 		<ProjectReference Include="..\..\Emgu.TF.Lite.Models\NetStandard\Emgu.TF.Lite.Models.csproj" />
 
-		<!-- LiteRT-LM chat demo (LiteRtLmChatPage.cs), on Windows, iOS and Android: LiteRT-LM's native library isn't
-		     bundled with this app on Mac Catalyst yet (on iOS it comes from the LiteRtLm.xcframework the iOS LiteRT-LM
-		     add-on embeds, built by platforms/ios/bazel_build_xcframework; on Android from liblitert-lm.so, arm64-v8a
-		     and x86_64 only, which the Android MAUI runtime packages). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM\NetStandard\Emgu.LiteRT.LM.csproj" />
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Models\NetStandard\Emgu.LiteRT.LM.Models.csproj" />
+		<!-- LiteRT-LM chat demo (LiteRtLmChatPage.cs). LiteRT-LM's native library comes with the Windows runtime, and on the
+		     other platforms from the LiteRT-LM add-on runtimes referenced below. -->
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM\NetStandard\Emgu.LiteRT.LM.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Models\NetStandard\Emgu.LiteRT.LM.Models.csproj" />
 		<!-- The chat page's web search: a Microsoft Agent Framework agent over the model's IChatClient. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Extensions.AI\NetStandard\Emgu.LiteRT.LM.Extensions.AI.csproj" />
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Agents\NetStandard\Emgu.LiteRT.LM.Agents.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Extensions.AI\NetStandard\Emgu.LiteRT.LM.Extensions.AI.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Agents\NetStandard\Emgu.LiteRT.LM.Agents.csproj" />
 		<!-- The chat page's reply and thinking views (ReplyView, ThinkingView), with the demo's own templates (ChatTemplates.xaml). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui\Maui\Emgu.LiteRT.LM.Maui.csproj" />
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Chat.Sqlite\NetStandard\Emgu.LiteRT.LM.Chat.Sqlite.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui\Maui\Emgu.LiteRT.LM.Maui.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Chat.Sqlite\NetStandard\Emgu.LiteRT.LM.Chat.Sqlite.csproj" />
 		<!-- The chat page's image generation (LiteRtLmChatPage.Images.cs): Z-Image-Turbo on LiteRT's CompiledModel API. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Models\NetStandard\Emgu.LiteRT.Models.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.Models\NetStandard\Emgu.LiteRT.Models.csproj" />
 		<!-- Detectors and image input that take Emgu CV images (YOLOX, PicoDet, D-FINE, COCO SSD, hands, pose; Mat input for the Interpreter MobileNet/Inception). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Models.CV\NetStandard\Emgu.LiteRT.Models.CV.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.Models.CV\NetStandard\Emgu.LiteRT.Models.CV.csproj" />
 		<!-- The camera monitors' visual agents on those detectors (COCO objects, hand gestures, postures, expressions, holistic). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Agents.CV\NetStandard\Emgu.LiteRT.LM.Agents.CV.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Agents.CV\NetStandard\Emgu.LiteRT.LM.Agents.CV.csproj" />
 		<!-- The live camera (LiveCamera: Camera2 on Android, with photos and clips; LiveCameraPreview) for the camera monitors and the live demo pages. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Models.CV.Maui\Maui\Emgu.LiteRT.Models.CV.Maui.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.Models.CV.Maui\Maui\Emgu.LiteRT.Models.CV.Maui.csproj" />
 		<!-- The chat page's tool servers (LiteRtLmChatPage.Mcp.cs): Emgu.LiteRT.LM.Agents.Mcp, on the Model Context Protocol SDK. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Agents.Mcp\NetStandard\Emgu.LiteRT.LM.Agents.Mcp.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Agents.Mcp\NetStandard\Emgu.LiteRT.LM.Agents.Mcp.csproj" />
 		<!-- Android: ML Kit language identification (Services/MlKitLanguage.cs), the Latin-script languages the script check can't tell apart. -->
-		<PackageReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" Include="Xamarin.Google.MLKit.Language.Id" Version="117.0.6.9" />
+		<PackageReference Condition="'$(EmguTargetPlatform)' == 'android'" Include="Xamarin.Google.MLKit.Language.Id" Version="117.0.6.9" />
 		<!-- ML Kit's Common library brings AndroidX Fragment 1.9.0, which contains FragmentKt itself, while Fragment.Ktx 1.8.8.1
 		     (a dependency of the MAUI packages) still defines it: D8 failed with "Type androidx.fragment.app.FragmentKt is defined multiple times". -->
-		<PackageReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.0" />
+		<PackageReference Condition="'$(EmguTargetPlatform)' == 'android'" Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.0" />
 		<!-- Native Save As dialogs for generated pictures; 13.0.0 supports the existing MAUI 10.0.11 version. -->
-		<PackageReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="CommunityToolkit.Maui.Core" Version="13.0.0" />
+		<PackageReference Include="CommunityToolkit.Maui.Core" Version="13.0.0" />
 		<!-- The chat page's saved chats (Emgu.LiteRT.LM.Chat.Sqlite's ChatHistoryStore): SQLite. -->
-		<PackageReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="sqlite-net-pcl" Version="1.11.285" />
+		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
 		<!-- The chat page's documents (LiteRtLmChatPage.Documents.cs): Emgu.LiteRT.LM.Agents.Documents reads them, with PdfPig. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Agents.Documents\NetStandard\Emgu.LiteRT.LM.Agents.Documents.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Agents.Documents\NetStandard\Emgu.LiteRT.LM.Agents.Documents.csproj" />
 		<!-- The chat page's DocumentsFeature (the library's, over Emgu.LiteRT.LM.Agents.Documents). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.Documents\Maui\Emgu.LiteRT.LM.Maui.Documents.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.Documents\Maui\Emgu.LiteRT.LM.Maui.Documents.csproj" />
 		<!-- The chat page's McpFeature (the library's, over Emgu.LiteRT.LM.Agents.Mcp). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.Mcp\Maui\Emgu.LiteRT.LM.Maui.Mcp.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.Mcp\Maui\Emgu.LiteRT.LM.Maui.Mcp.csproj" />
 		<!-- The chat page's ServerFeature (the library's, over Microsoft.Extensions.AI.OpenAI): a model on the user's own server. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.OpenAI\Maui\Emgu.LiteRT.LM.Maui.OpenAI.csproj" />
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.Claude\Maui\Emgu.LiteRT.LM.Maui.Claude.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.OpenAI\Maui\Emgu.LiteRT.LM.Maui.OpenAI.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.Claude\Maui\Emgu.LiteRT.LM.Maui.Claude.csproj" />
 		<!-- The chat page's AppleIntelligenceFeature (the library's, over Microsoft.Maui.Essentials.AI): Apple's on-device model on iOS 26 / macOS 26. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.Apple\Maui\Emgu.LiteRT.LM.Maui.Apple.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.Apple\Maui\Emgu.LiteRT.LM.Maui.Apple.csproj" />
 		<!-- The chat page's ImageFeature (the library's, over Emgu.LiteRT.Models' Z-Image-Turbo). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.Images\Maui\Emgu.LiteRT.LM.Maui.Images.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.Images\Maui\Emgu.LiteRT.LM.Maui.Images.csproj" />
 		<!-- The chat page's camera and sound monitors and exercise counter (the library's, with Emgu CV). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.LM.Maui.CV\Maui\Emgu.LiteRT.LM.Maui.CV.csproj" />
+		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.CV\Maui\Emgu.LiteRT.LM.Maui.CV.csproj" />
 		<!-- On Android, iOS and Mac Catalyst, LiteRT-LM's native library comes from the separate LiteRT-LM add-on
 		     runtimes (the base Emgu.LiteRT.runtime.maui.android/.ios/.macos only carry tfliteextern/libLiteRt):
 		     liblitert-lm.so and libGemmaModelConstraintProvider.so on Android, LiteRtLm.xcframework and
 		     GemmaModelConstraintProvider.xcframework on iOS, and on Mac Catalyst the macOS liblitert-lm.dylib (with
 		     libGemmaModelConstraintProvider.dylib and libLiteRt.dylib), loaded from the app bundle. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\Android\Emgu.LiteRT.LM.runtime.maui.android.csproj" />
+		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'android'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\Android\Emgu.LiteRT.LM.runtime.maui.android.csproj" />
 		<!-- Optional: LiteRT's GPU (OpenCL) accelerator, so the chat can run Gemma 4 on the GPU (Settings, "Use the GPU");
 		     needs the libOpenCL.so <uses-native-library> in Platforms/Android/AndroidManifest.xml. -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" Include="..\..\Emgu.LiteRT.Runtime\Maui\OpenCL\Android\Emgu.LiteRT.OpenCL.runtime.maui.android.csproj" />
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\iOS\Emgu.LiteRT.LM.runtime.maui.ios.csproj" />
+		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'android'" Include="..\..\Emgu.LiteRT.Runtime\Maui\OpenCL\Android\Emgu.LiteRT.OpenCL.runtime.maui.android.csproj" />
+		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'ios'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\iOS\Emgu.LiteRT.LM.runtime.maui.ios.csproj" />
 		<!-- Optional: LiteRT's GPU (Metal) accelerator framework, so the chat, the image models and speech recognition can
 		     run on the GPU ("· GPU" in the model lists). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'" Include="..\..\Emgu.LiteRT.Runtime\Maui\Metal\iOS\Emgu.LiteRT.Metal.runtime.maui.ios.csproj" />
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\Mac\Emgu.LiteRT.LM.runtime.maui.macos.csproj" />
+		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'ios'" Include="..\..\Emgu.LiteRT.Runtime\Maui\Metal\iOS\Emgu.LiteRT.Metal.runtime.maui.ios.csproj" />
+		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\Mac\Emgu.LiteRT.LM.runtime.maui.macos.csproj" />
 		<!-- Optional: LiteRT's GPU (Metal) accelerator, so the chat can run Gemma 4 on the Mac's GPU (Settings, "Use the GPU"). -->
-		<ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Runtime\Maui\Metal\Mac\Emgu.LiteRT.Metal.runtime.maui.macos.csproj" />
+		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'maccatalyst'" Include="..\..\Emgu.LiteRT.Runtime\Maui\Metal\Mac\Emgu.LiteRT.Metal.runtime.maui.macos.csproj" />
 
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Emgu.CV.runtime.maui.mini" Version="5.1.0.6721" />
 		<!--
-		Emgu.CV.Models (pulled in by Emgu.CV.runtime.maui.mini) has no Android target, so Android resolves its
-		netstandard2.0 dependency on System.Drawing.Common. That package's Windows-only System.Private.Windows.Core.dll
-		crashes Mono's AOT compiler (it references System.Formats.Nrbf, absent on Android), failing the Android Release
-		build - and on iOS every AOT build (Release, or Debug without the interpreter): "Failed to AOT compile
-		System.Private.Windows.Core.dll ... exited with code 139". Exclude the package's assets on Android and iOS;
-		nothing here uses it there. The version is Emgu.TF.Lite.ImageIO's (a lower one is a package downgrade, NU1605, an
-		error on the CI runner). Emgu.CV.Models dropped the dependency
-		upstream (emgucv EMGUCV_5_0, commit a2309f10c), so this can go once the demo uses an Emgu CV release with that fix.
+		Emgu CV up to 4.x brought System.Drawing.Common to Android and iOS (Emgu.CV.Models' netstandard2.0 dependency), and
+		its Windows-only System.Private.Windows.Core.dll crashed Mono's AOT compiler ("Failed to AOT compile
+		System.Private.Windows.Core.dll ... exited with code 139"), so its assets were excluded there. Emgu CV 5.1 has no
+		such dependency: on Android nothing brings the package any more (the Release build, checked 2026-12-03 without this
+		reference, has none), so it is gone there. Kept for iOS until an iOS AOT build without it is checked on a Mac
+		(TODO item 63).
 		-->
-		<PackageReference Include="System.Drawing.Common" Version="9.0.2" ExcludeAssets="all" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
+		<PackageReference Include="System.Drawing.Common" Version="9.0.2" ExcludeAssets="all" Condition="'$(EmguTargetPlatform)' == 'ios'" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 	</ItemGroup>
-	
-	<Import Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" Project="..\..\Emgu.LiteRT.Runtime\Windows\Emgu.TF.Lite.Runtime.Windows.projitems" Label="Shared" />
-	
-	<ItemGroup>
-	  <PackageReference Update="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
-	</ItemGroup>
+
+	<Import Condition="'$(EmguTargetPlatform)' == 'windows'" Project="..\..\Emgu.LiteRT.Runtime\Windows\Emgu.TF.Lite.Runtime.Windows.projitems" Label="Shared" />
 
 	<!-- Mac Catalyst: the Metal add-on (Emgu.LiteRT.Metal.runtime.maui.macos) references the LiteRT-LM add-on, which
 	     this project references too, so liblitert-lm.dylib, libLiteRt.dylib and libGemmaModelConstraintProvider.dylib
 	     reach the app twice, and the SDK's install_name_tool runs on each copy at once - a clean build failed with
 	     "cannot rename ... .tmp" (incremental builds skip that step). Keep one of each. -->
-	<Target Name="EmguRemoveDuplicateNativeReferences" BeforeTargets="_ComputeDynamicLibrariesToReidentify" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+	<Target Name="EmguRemoveDuplicateNativeReferences" BeforeTargets="_ComputeDynamicLibrariesToReidentify" Condition="'$(EmguTargetPlatform)' == 'maccatalyst'">
 		<RemoveDuplicates Inputs="@(_FileNativeReference)">
 			<Output TaskParameter="Filtered" ItemName="_EmguUniqueFileNativeReference" />
 		</RemoveDuplicates>
@@ -231,6 +202,6 @@
 		</ItemGroup>
 	</Target>
     <!-- Before WindowsGpu.targets: the release .msix sets WindowsPackageType, which the GPU build otherwise sets to None. -->
-    <Import Project="WindowsMsix.targets" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" />
-    <Import Project="WindowsGpu.targets" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" />
+    <Import Project="WindowsMsix.targets" Condition="'$(EmguTargetPlatform)' == 'windows'" />
+    <Import Project="WindowsGpu.targets" Condition="'$(EmguTargetPlatform)' == 'windows'" />
 </Project>

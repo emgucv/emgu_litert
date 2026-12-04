@@ -76,6 +76,20 @@ internal static class ImageUtil
     }
 
     public static ImageSource ToImageSource(byte[] png) => ImageSource.FromStream(() => new MemoryStream(png));
+
+    // A classifier's top labels at the top of a live frame, outlined so they can be read over any picture.
+    public static void DrawLabels(Mat render, IEnumerable<(string Label, double Probability)> top)
+    {
+        int y = 28;
+        foreach (var (label, probability) in top)
+        {
+            string text = $"{label} {probability * 100:0}%";
+            var at = new System.Drawing.Point(10, y);
+            CvInvoke.PutText(render, text, at, HersheyFonts.Duplex, 0.7, new Emgu.CV.Structure.MCvScalar(0, 0, 0), 4);
+            CvInvoke.PutText(render, text, at, HersheyFonts.Duplex, 0.7, new Emgu.CV.Structure.MCvScalar(255, 255, 255), 1);
+            y += 28;
+        }
+    }
 }
 
 /// <summary>
@@ -122,8 +136,9 @@ public abstract class DemoPage : ContentPage
     private readonly Border _photoBadge;
     private readonly Label _photoBadgeLabel;
     private Mat _currentImage;
-    private byte[] _lastResultPng;
     private bool _running;
+    // The page was popped while a run was using the image and the model: they are let go of when it ends.
+    private bool _releaseAfterRun;
     private bool _defaultLoaded;
 
     protected DemoPage(
@@ -283,6 +298,26 @@ public abstract class DemoPage : ContentPage
         _content.Children.Insert(_content.Children.IndexOf(_runButton), card);
     }
 
+    /// <summary>
+    /// A picker of the model's backend: the CPU, and <paramref name="gpuText"/> where LiteRT's GPU can be tried
+    /// (<see cref="Emgu.LiteRT.Models.CocoDetector.CanTryGpu"/> and <paramref name="gpu"/>). Choosing another releases the
+    /// model. Add it with <see cref="AddOptionsCard"/>; <see cref="UsesGpu"/> reads it.
+    /// </summary>
+    protected Picker BackendPicker(string title = "Backend", string gpuText = "GPU (CPU fallback)", bool gpu = true, bool gpuByDefault = false)
+    {
+        var picker = new Picker { Title = title, FontFamily = Theme.BodyFont, FontSize = 16, TextColor = Theme.PrimaryText, TitleColor = Theme.SecondaryText };
+        picker.Items.Add("CPU");
+        bool canTryGpu = gpu && Emgu.LiteRT.Models.CocoDetector.CanTryGpu;
+        if (canTryGpu)
+            picker.Items.Add(gpuText);
+        picker.SelectedIndex = canTryGpu && gpuByDefault ? 1 : 0;
+        picker.SelectedIndexChanged += (_, _) => ReleaseModel();
+        return picker;
+    }
+
+    /// <summary>True when a <see cref="BackendPicker"/> has the GPU chosen.</summary>
+    protected static bool UsesGpu(Picker backend) => backend.SelectedIndex == 1;
+
     private int _cpuReloadVersion = CpuThreadSettings.ReloadVersion;
 
     /// <summary>
@@ -352,7 +387,7 @@ public abstract class DemoPage : ContentPage
 
     internal void SetOptionsEnabledForLive(bool enabled) => SetOptionsEnabled(enabled);
 
-    /// <summary>Free native model objects when the page is popped.</summary>
+    /// <summary>Free native model objects: when the page is popped, and when an option (e.g. the backend) changes.</summary>
     protected virtual void ReleaseModel()
     {
     }
@@ -403,10 +438,19 @@ public abstract class DemoPage : ContentPage
         base.OnNavigatedFrom(args);
         if (!Navigation.NavigationStack.Contains(this) && !Navigation.ModalStack.Contains(this))
         {
-            _currentImage?.Dispose();
-            _currentImage = null;
-            ReleaseModel();
+            // A run still reads the image and the model on a background thread: OnRunClicked lets go of them when it ends.
+            if (_running)
+                _releaseAfterRun = true;
+            else
+                ReleaseImageAndModel();
         }
+    }
+
+    private void ReleaseImageAndModel()
+    {
+        _currentImage?.Dispose();
+        _currentImage = null;
+        ReleaseModel();
     }
 
     // ---------- Image sources ----------
@@ -414,6 +458,9 @@ public abstract class DemoPage : ContentPage
     private async void OnChangePhoto()
     {
         UiStallWatchdog.Mark("Change photo: " + Title);
+        // Not while a run analyzes the current photo: replacing it disposes the image the background thread reads.
+        if (_running)
+            return;
         var rows = new List<(string Section, string Glyph, string Text, string Value)>();
         for (int i = 0; i < _samples.Length; i++)
             rows.Add((i == 0 ? "SAMPLE IMAGES" : null, _samples[i].Glyph, _samples[i].Name, "sample:" + i));
@@ -421,20 +468,20 @@ public abstract class DemoPage : ContentPage
         if (MediaPicker.Default.IsCaptureSupported)
             rows.Add((null, Theme.GlyphCamera, "Take Photo", "camera"));
 
-        string action = await _sheet.ShowAsync("Change Photo", rows);
-        if (string.IsNullOrEmpty(action))
-            return;
-
-        if (action.StartsWith("sample:"))
-        {
-            Mat sm = await LoadSampleAsync(int.Parse(action.Substring("sample:".Length)));
-            if (sm != null)
-                SetCurrentImage(sm);
-            return;
-        }
-
         try
         {
+            string action = await _sheet.ShowAsync("Change Photo", rows);
+            if (string.IsNullOrEmpty(action) || _running)
+                return;
+
+            if (action.StartsWith("sample:", StringComparison.Ordinal))
+            {
+                Mat sm = await LoadSampleAsync(int.Parse(action.Substring("sample:".Length)));
+                if (sm != null)
+                    SetCurrentImage(sm);
+                return;
+            }
+
             FileResult file = action == "camera"
                 ? await MediaPicker.Default.CapturePhotoAsync()
                 : (await MediaPicker.Default.PickPhotosAsync())?.FirstOrDefault();
@@ -465,10 +512,14 @@ public abstract class DemoPage : ContentPage
     {
         try
         {
-            return ImageUtil.Decode(await ImageUtil.ReadAppFileAsync(_samples[idx].File));
+            Mat m = ImageUtil.Decode(await ImageUtil.ReadAppFileAsync(_samples[idx].File));
+            if (m == null)
+                await DisplayAlertAsync("Photo", _samples[idx].Name + " could not be read as an image.", "OK");
+            return m;
         }
-        catch
+        catch (Exception ex)
         {
+            await DisplayAlertAsync("Could not load " + _samples[idx].Name, ex.Message, "OK");
             return null;
         }
     }
@@ -492,7 +543,6 @@ public abstract class DemoPage : ContentPage
         _resultsCheck.IsVisible = false;
         _resultsTimeLabel.IsVisible = false;
         _photoBadge.IsVisible = false;
-        _lastResultPng = null;
     }
 
     // ---------- Running ----------
@@ -523,20 +573,22 @@ public abstract class DemoPage : ContentPage
                 _cpuReloadVersion = CpuThreadSettings.ReloadVersion;
             }
             DemoResult result = await RunAsync(_currentImage);
+            if (_releaseAfterRun)
+            {
+                result.Annotated?.Dispose();
+                return;
+            }
+
+            if (result.Annotated != null)
+            {
+                using (result.Annotated)
+                    _previewImage.Source = ImageUtil.ToImageSource(ImageUtil.Encode(result.Annotated));
+            }
 
             _resultsRows.Children.Clear();
             _emptyState.IsVisible = false;
             for (int i = 0; i < result.Rows.Count; i++)
                 _resultsRows.Children.Add(BuildRow(result.Rows[i], i == result.Rows.Count - 1));
-
-            if (result.Annotated != null)
-            {
-                using (result.Annotated)
-                {
-                    _lastResultPng = ImageUtil.Encode(result.Annotated);
-                }
-                _previewImage.Source = ImageUtil.ToImageSource(_lastResultPng);
-            }
 
             _resultsCountLabel.Text = result.Rows.Count == 1 ? "1 result" : $"{result.Rows.Count} results";
             _resultsCountLabel.TextColor = Theme.PrimaryText;
@@ -567,6 +619,11 @@ public abstract class DemoPage : ContentPage
             _runButton.IsEnabled = true;
             SetOptionsEnabled(true);
             _loading.Hide();
+            if (_releaseAfterRun)
+            {
+                _releaseAfterRun = false;
+                ReleaseImageAndModel();
+            }
         }
     }
 

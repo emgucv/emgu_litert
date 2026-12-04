@@ -34,6 +34,8 @@ internal sealed class LiveDemoPage : ContentPage
     private bool _visible;
     private int _rotation;
     private int _busy;
+    // Set when the frame being analyzed ends, for StopCameraAsync.
+    private TaskCompletionSource _idle;
     // The newest drawn frame waiting for the UI thread, and the one shown (kept until the next is shown).
     private Mat _pending, _shown, _work;
     private bool _presentQueued;
@@ -265,7 +267,19 @@ internal sealed class LiveDemoPage : ContentPage
     {
         if (_camera != null)
             return;
-        if (await Permissions.RequestAsync<Permissions.Camera>() != PermissionStatus.Granted)
+        PermissionStatus permission;
+        try
+        {
+            permission = await Permissions.RequestAsync<Permissions.Camera>();
+        }
+        catch (Exception ex)
+        {
+            // Called from async void handlers: nothing may be thrown from here.
+            _resultLabel.Text = "Camera access couldn't be checked";
+            _statusLabel.Text = ex.Message;
+            return;
+        }
+        if (permission != PermissionStatus.Granted)
         {
             _resultLabel.Text = "Camera access is needed";
             _statusLabel.Text = "Allow the camera for this app in the system settings.";
@@ -309,11 +323,27 @@ internal sealed class LiveDemoPage : ContentPage
         {
             camera.FrameReady = null;
             camera.Failed = null;
-            await camera.StopAsync();
+            try
+            {
+                await camera.StopAsync();
+            }
+            catch (Exception ex)
+            {
+                // Called from async void handlers: nothing may be thrown from here.
+                UiStallWatchdog.Mark("Live camera: stop failed: " + ex.Message);
+            }
         }
-        // Wait for a frame being analyzed, then let go of the frames.
-        for (int i = 0; i < 100 && Volatile.Read(ref _busy) != 0; i++)
-            await Task.Delay(20);
+        // Wait for a frame being analyzed (however long it takes: the model and the frames are let go of next), then let
+        // go of the frames. No new frame starts: the camera is stopped and no longer _camera.
+        // Two stops at once (the window stopped as the page left) wait for the same signal.
+        var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        idle = Interlocked.CompareExchange(ref _idle, idle, null) ?? idle;
+        if (Volatile.Read(ref _busy) == 0)
+        {
+            Interlocked.CompareExchange(ref _idle, null, idle);
+            idle.TrySetResult();
+        }
+        await idle.Task;
         _preview.ClearFrame();
         lock (_gate)
         {
@@ -340,7 +370,15 @@ internal sealed class LiveDemoPage : ContentPage
                 render = _work ?? new Mat();
                 _work = null;
             }
-            frame.CopyTo(render);
+            try
+            {
+                frame.CopyTo(render);
+            }
+            catch
+            {
+                render.Dispose();
+                throw;
+            }
             Stopwatch watch = Stopwatch.StartNew();
             DemoResult result;
             try
@@ -386,6 +424,7 @@ internal sealed class LiveDemoPage : ContentPage
         finally
         {
             Volatile.Write(ref _busy, 0);
+            Interlocked.Exchange(ref _idle, null)?.TrySetResult();
         }
     }
 

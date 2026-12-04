@@ -1,0 +1,24 @@
+# Shell scripts keep LF line endings in every checkout, Windows too (core.autocrlf would give them CRLF there), so
+# they also run from a Windows checkout in WSL or Docker (platforms/ubuntu/docker mounts it), where a CR breaks them
+# ("$'\r': command not found"). Most have no extension: they are named here.
+*.sh                    text eol=lf
+bazel_build_*           text eol=lf
+build_emgu_litert       text eol=lf
+cmake_build_tflite      text eol=lf
+build_tflite_ios        text eol=lf
+makeBundleLite          text eol=lf
+docker_build_*          text eol=lf
+dotnet_run_debian_arm   text eol=lf
+deploy_android          text eol=lf
+run_catalyst            text eol=lf
+build-unity-doc         text eol=lf
+copy_demo_assets        text eol=lf
+copy_unity_assets       text eol=lf
+sync_unity_assets       text eol=lf
+git-clean               text eol=lf
+cmake/debian/postrm     text eol=lf
+
+# Windows scripts that match the names above (bazel_build_litert.ps1...) keep the usual handling.
+*.ps1                   !eol
+*.bat                   !eol
+*.cmd                   !eol

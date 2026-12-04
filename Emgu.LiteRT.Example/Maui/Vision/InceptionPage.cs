@@ -3,9 +3,7 @@
 //----------------------------------------------------------------------------
 
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Emgu.CV;
-using Emgu.CV.CvEnum;
 using Emgu.TF.Lite;
 using Emgu.TF.Lite.Models;
 using Emgu.LiteRT.LM.Maui;
@@ -71,7 +69,7 @@ public class InceptionPage : DemoPage
         DemoResult demo = new DemoResult { Summary = $"Recognized in {watch.ElapsedMilliseconds} ms" };
         foreach (var r in result.Take(5))
             demo.Rows.Add(new ResultRow(r.Label, $"{r.Probability * 100:0.#}%", r.Probability));
-        MobilenetPage.DrawLabels(render, result.Take(3).Select(r => (r.Label, r.Probability)));
+        ImageUtil.DrawLabels(render, result.Take(3).Select(r => (r.Label, (double)r.Probability)));
         return demo;
     }
 }

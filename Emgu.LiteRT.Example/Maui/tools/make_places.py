@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Builds Resources/Raw/places.tsv.gz, the offline place list photo search uses to name where a photo was taken
+# Builds Emgu.LiteRT.LM.Maui/Resources/places.tsv.gz, the offline place list photo search uses to name where a photo was taken
 # (Emgu.LiteRT.LM.Agents' PlaceLookup): GeoNames' towns of 5,000+ people with their region and country names.
 #
 # Data: GeoNames (https://www.geonames.org), licensed under Creative Commons Attribution 4.0
@@ -50,7 +50,7 @@ with zipfile.ZipFile(fetch('cities5000.zip')) as z:
         towns.append((f[1], round(float(f[4]), 4), round(float(f[5]), 4), f[8], f[10], int(f[14] or 0)))
 
 used_regions = {t[3] + '.' + t[4] for t in towns}
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Resources', 'Raw', 'places.tsv.gz')
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'Emgu.LiteRT.LM.Maui', 'Resources', 'places.tsv.gz')
 with gzip.open(out, 'wt', encoding='utf-8', compresslevel=9) as g:
     for code, name in sorted(countries.items()):
         g.write('C\t%s\t%s\n' % (code, name))

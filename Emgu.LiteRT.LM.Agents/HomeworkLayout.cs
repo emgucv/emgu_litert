@@ -136,6 +136,40 @@ public static class HomeworkLayout
     {
         if (lines == null || lines.Count == 0)
             return new List<HomeworkUnit>();
+        double? gutter = FindGutter(lines, pageWidth);
+        if (gutter == null)
+            return SegmentColumn(lines, pageWidth, pageHeight);
+        // Two columns of questions: each is segmented as a page of its own (the right one moved to the left edge), left column first.
+        double split = gutter.Value;
+        var left = lines.Where(l => l.X + l.Width / 2 < split).ToList();
+        var right = lines.Where(l => l.X + l.Width / 2 >= split)
+            .Select(l => new LayoutLine(l.Index, l.X - split, l.Y, l.Width, l.Height, l.Start, l.LeftStart)).ToList();
+        var units = new List<HomeworkUnit>(SegmentColumn(left, split, pageHeight));
+        units.AddRange(SegmentColumn(right, pageWidth - split, pageHeight));
+        return units;
+    }
+
+    // The x where a page of two columns of questions divides: question numbers ("7.") stand at a second margin in the middle of
+    // the page, and no line crosses the gutter just before it (a title across the top may). Null for a page of one column.
+    private static double? FindGutter(IReadOnlyList<LayoutLine> lines, double pageWidth)
+    {
+        var numbers = lines.Where(l => TryParseNumber(l.Start, out _) || TryParseNumber(l.LeftStart, out _)).ToList();
+        var second = numbers.Where(l => l.X > 0.35 * pageWidth && l.X < 0.65 * pageWidth).ToList();
+        var first = numbers.Where(l => l.X <= 0.2 * pageWidth).ToList();
+        if (second.Count < 2 || first.Count < 2)
+            return null;
+        double margin = second.Min(l => l.X);
+        if (second.Max(l => l.X) - margin > 0.06 * pageWidth)
+            return null;   // not one margin: numbers in the middle of running text
+        double split = margin - 0.02 * pageWidth;
+        int crossing = lines.Count(l => l.Y > second.Min(n => n.Y) - l.Height && l.X < split && l.X + l.Width > split);
+        return crossing <= 1 ? split : (double?)null;
+    }
+
+    private static IReadOnlyList<HomeworkUnit> SegmentColumn(IReadOnlyList<LayoutLine> lines, double pageWidth, double pageHeight)
+    {
+        if (lines.Count == 0)
+            return new List<HomeworkUnit>();
         double lineHeight = Median(lines.Select(l => l.Height).ToList());
         double band = LeftMargin(lines, pageWidth) + 0.06 * pageWidth;
         // 1. The starts: question numbers at the margin, then part letters at the margin or on a row of an earlier start.
