@@ -249,6 +249,8 @@ namespace Emgu.LiteRT.LM.Extensions.AI
                 StringBuilder replyText = new StringBuilder();
                 List<FunctionCallContent> calls = new List<FunctionCallContent>();
                 bool succeeded = false;
+                // The reply was complete but LiteRT-LM failed afterwards (IsReplyRewindMismatch): the reply is returned, the conversation is not kept.
+                bool discardAfterReply = false;
                 try
                 {
                     while (true)
@@ -265,10 +267,33 @@ namespace Emgu.LiteRT.LM.Extensions.AI
                             break;
                     }
                     // Throws if the generation failed or was cancelled.
-                    await CompleteSendAsync(send).ConfigureAwait(false);
+                    try
+                    {
+                        await CompleteSendAsync(send).ConfigureAwait(false);
+                    }
+                    catch (LiteRtLmException ex) when (IsReplyRewindMismatch(ex) && (calls.Count > 0 || replyText.Length > 0))
+                    {
+                        // LiteRT-LM keeps a checkpoint after each reply so it can strip the thought-channel text from its cache,
+                        // and when the reply is finished it renders the history again and checks that the earlier rendering is
+                        // a prefix of the new one (conversation.cc, Conversation::GetInputDataVectorForMessages). A tool call
+                        // reply, rendered by the model's template without the empty thought channel its generation prompt had,
+                        // can fail that check - seen when a conversation is rebuilt from a longer history (Microsoft Agent
+                        // Framework's harness, which adds a todo-list message after each tool result, hits it every few rounds).
+                        // The error is raised after the reply was generated and streamed, so the reply is good; only the native
+                        // conversation is left in an unusable state. Return the reply and let the next request build a new
+                        // conversation from the history it sends, rather than failing a request that has an answer.
+                        discardAfterReply = true;
+                        System.Diagnostics.Trace.WriteLine("LiteRT-LM reply rewind mismatch after a complete reply; the conversation is discarded: " + FirstLine(ex.Message));
+                    }
 
                     List<AIContent> rest = splitter.Flush(replyText);
                     ChatResponseUpdate last = CreateUpdate(rest, responseId, messageId, createdAt);
+                    if (discardAfterReply)
+                    {
+                        last.FinishReason = calls.Count > 0 ? ChatFinishReason.ToolCalls : ChatFinishReason.Stop;
+                        yield return last;
+                        yield break;
+                    }
                     int cachedAfter = CachedTokens(conversation);
                     int decoded = -1;
                     try { var benchmark = conversation.Conversation.GetBenchmarkInfo();
@@ -301,7 +326,8 @@ namespace Emgu.LiteRT.LM.Extensions.AI
                 {
                     if (!succeeded)
                     {
-                        ReportContext("failed", conversation, inputEstimate, outputBudget, thinkingBudget, calls.Count, "error_or_cancelled");
+                        if (!discardAfterReply)
+                            ReportContext("failed", conversation, inputEstimate, outputBudget, thinkingBudget, calls.Count, "error_or_cancelled");
                         // LiteRT-LM doesn't support reusing a conversation after a failed or cancelled send. Stop the
                         // generation and wait for the native call to finish before releasing it.
                         generation.Cancel();
@@ -321,6 +347,24 @@ namespace Emgu.LiteRT.LM.Extensions.AI
                 }
                 _requestLock.Release();
             }
+        }
+
+        /// <summary>
+        /// Whether LiteRT-LM failed the bookkeeping it does after a reply - the rendered history no longer starts with the
+        /// previous rendering - not the reply itself (see the catch in <c>GetStreamingResponseAsync</c>).
+        /// </summary>
+        /// <param name="ex">The exception from the native send</param>
+        internal static bool IsReplyRewindMismatch(Exception ex) =>
+            ex != null && ex.Message != null
+            && ex.Message.IndexOf("rendered", StringComparison.OrdinalIgnoreCase) >= 0
+            && ex.Message.IndexOf("does not start with the previous", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private static string FirstLine(string text)
+        {
+            if (text == null)
+                return String.Empty;
+            int end = text.IndexOf('\n');
+            return end < 0 ? text : text.Substring(0, end);
         }
 
         // Context maintenance happens only before a native send. Calls/results already executed by the

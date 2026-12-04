@@ -27,4 +27,9 @@
     <ProjectReference Include="..\..\Emgu.LiteRT.LM\NetStandard\Emgu.LiteRT.LM.csproj" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="10.10.1" />
   </ItemGroup>
+
+  <!-- The tests check the chat client's internal decisions (e.g. which LiteRT-LM errors are a failed reply and which a failed bookkeeping step). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Emgu.TF.Lite.Test.Net" />
+  </ItemGroup>
 </Project>
