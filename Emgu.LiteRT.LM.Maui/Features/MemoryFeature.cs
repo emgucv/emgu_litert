@@ -46,69 +46,12 @@ namespace Emgu.LiteRT.LM.Maui.Features
             {
                 try
                 {
-                    Host?.AddCardToReply(BuildChangeCard(change));
+                    Host?.AddCardToReply(AgentChangeCard.Create(change, RefreshCountAsync));
                 }
                 catch (Exception)
                 {
                 }
             });
-        }
-
-        private View BuildChangeCard(AgentMemoryChange change)
-        {
-            bool saved = change.Kind == AgentMemoryChangeKind.Saved;
-            var text = new Label { Text = (saved ? "🧠  Saved to memory: " : "🧠  Removed from memory: ") + change.Text };
-            ChatResources.ApplyStyle(text, "ChatSectionTextStyle");
-            var undo = new Button
-            {
-                Text = "Undo",
-                FontSize = 14,
-                BackgroundColor = Colors.Transparent,
-                TextColor = ChatResources.FindColor("ChatAccentText"),
-                BorderColor = ChatResources.FindColor("ChatAccent"),
-                BorderWidth = 1,
-                CornerRadius = 12,
-                Padding = new Thickness(16, 6),
-                MinimumHeightRequest = 40,
-                VerticalOptions = LayoutOptions.Center
-            };
-            SemanticProperties.SetDescription(undo, (saved ? "Undo: don't remember " : "Undo: remember again ") + change.Text);
-            var row = new Grid
-            {
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-                ColumnSpacing = 10
-            };
-            row.Add(text, 0, 0);
-            row.Add(undo, 1, 0);
-            undo.Clicked += async (s, e) =>
-            {
-                undo.IsEnabled = false;
-                try
-                {
-                    await change.UndoAsync();
-                    text.Text = saved ? "↩  Not remembered: " + change.Text : "↩  Remembered again: " + change.Text;
-                    undo.IsVisible = false;
-                    await RefreshCountAsync();
-                }
-                catch (Exception ex)
-                {
-                    text.Text = "Couldn't undo: " + ex.Message;
-                    undo.IsEnabled = true;
-                }
-            };
-            var card = new Border
-            {
-                StrokeThickness = 1,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(16) },
-                Padding = new Thickness(14, 10),
-                Margin = new Thickness(6, 2),
-                MaximumWidthRequest = 420,
-                HorizontalOptions = LayoutOptions.Start,
-                Content = row
-            };
-            ChatResources.SetThemeColor(card, VisualElement.BackgroundColorProperty, "ChatSurface");
-            ChatResources.SetThemeColor(card, Border.StrokeProperty, "ChatRowBorder");
-            return card;
         }
 
         /// <summary>The switch's state is the page's "memory" setting, not this.</summary>

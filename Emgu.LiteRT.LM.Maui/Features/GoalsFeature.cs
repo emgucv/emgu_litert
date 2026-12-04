@@ -99,7 +99,25 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override void OnAttached(IChatPageHost host)
         {
             base.OnAttached(host);
+            Skill.Added += OnGoalAdded;
             _ = RescheduleAllAsync();
+        }
+
+        /// <inheritdoc/>
+        public override void OnDetached()
+        {
+            Skill.Added -= OnGoalAdded;
+            base.OnDetached();
+        }
+
+        // The agent saved a goal: say so above its reply, with an Undo (what it saves can come from a page or document it read).
+        private void OnGoalAdded(object sender, AgentMemoryChange change)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                try { Host?.AddCardToReply(AgentChangeCard.Create(change, RefreshCountAsync)); }
+                catch (Exception) { }
+            });
         }
 
         /// <inheritdoc/>

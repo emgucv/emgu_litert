@@ -277,8 +277,10 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="changed">Called after a task is added (with it) or removed (with it, and the store no longer has it):
         /// the app schedules or cancels its run; or null</param>
         /// <param name="now">The current local time; DateTime.Now if null (for tests)</param>
+        /// <param name="onChange">Called after a task is scheduled, with a way to undo it (an app shows it to the user: a scheduled task runs
+        /// on its own, and what the model schedules can come from a page or a document it read). Null for no notice. It may be called on any thread.</param>
         /// <returns>The tools</returns>
-        public static IList<AIFunction> ScheduledTasks(IAgentTaskStore store, Func<ScheduledTask, Task> changed = null, Func<DateTime> now = null)
+        public static IList<AIFunction> ScheduledTasks(IAgentTaskStore store, Func<ScheduledTask, Task> changed = null, Func<DateTime> now = null, Action<AgentMemoryChange> onChange = null)
         {
             if (store == null)
                 throw new ArgumentNullException(nameof(store));
@@ -290,7 +292,7 @@ namespace Emgu.LiteRT.LM.Agents
                         [Description("For a daily task, the time of day, e.g. \"7 am\", \"19:30\"; empty if every_hours is given")] string time = "",
                         [Description("For a task every few hours, the hours between runs (3 or more); 0 for a daily task")] int every_hours = 0,
                         [Description("Only tell the user when this holds, e.g. \"it will snow\", \"there is a new release\"; empty to tell them every time")] string notify_when = "",
-                        CancellationToken cancellationToken = default) => ScheduleTaskAsync(store, changed, task, time, every_hours, notify_when, clock()),
+                        CancellationToken cancellationToken = default) => ScheduleTaskAsync(store, changed, task, time, every_hours, notify_when, clock(), onChange),
                     "schedule_task",
                     "Schedules a task to run on its own every day at a time, or every few hours, even when the app is closed; the answer " +
                     "comes as a notification. Use it when the user asks for something regularly (\"every morning tell me...\", \"check every " +
@@ -310,7 +312,7 @@ namespace Emgu.LiteRT.LM.Agents
         private const string TaskReplyInstruction = "\nTell the user in one short sentence.";
 
         private static async Task<string> ScheduleTaskAsync(IAgentTaskStore store, Func<ScheduledTask, Task> changed, string description,
-            string time, int everyHours, string notifyWhen, DateTime now)
+            string time, int everyHours, string notifyWhen, DateTime now, Action<AgentMemoryChange> onChange = null)
         {
             description = (description ?? string.Empty).Trim();
             if (description.Length == 0)
@@ -352,6 +354,20 @@ namespace Emgu.LiteRT.LM.Agents
                     await store.DeleteTaskAsync(task.Id).ConfigureAwait(false);
                     return "The task couldn't be scheduled: " + ex.Message + ". Tell the user.";
                 }
+            }
+            if (onChange != null)
+            {
+                // Undo takes the task away again and tells the app to cancel its run, as removing it does.
+                try
+                {
+                    onChange(new AgentMemoryChange(AgentMemoryChangeKind.Saved, description + " (" + schedule.Describe() + ")", async () =>
+                    {
+                        await store.DeleteTaskAsync(task.Id).ConfigureAwait(false);
+                        if (changed != null)
+                            await changed(task).ConfigureAwait(false);
+                    }, "scheduled task"));
+                }
+                catch (Exception) { }
             }
             DateTime next = schedule.Next(now);
             return "Scheduled \"" + description + "\" " + schedule.Describe() + (task.NotifyWhen != null ? ", telling the user only when " + task.NotifyWhen : "") +

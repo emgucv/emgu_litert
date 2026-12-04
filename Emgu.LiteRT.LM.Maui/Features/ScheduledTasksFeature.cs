@@ -51,12 +51,32 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override void OnAttached(IChatPageHost host)
         {
             base.OnAttached(host);
+            Skill.Added -= OnTaskAdded;
+            Skill.Added += OnTaskAdded;
             if (!ScheduledTaskAlarms.IsSupported)
                 return;
             ScheduledTaskRunner.Completed -= OnRunCompleted;
             ScheduledTaskRunner.Completed += OnRunCompleted;
             // The alarms again (an app updated by hand, "Alarms & reminders" allowed meanwhile).
             _ = RearmAsync();
+        }
+
+        /// <inheritdoc/>
+        public override void OnDetached()
+        {
+            Skill.Added -= OnTaskAdded;
+            base.OnDetached();
+        }
+
+        // The agent scheduled a task, which runs on its own: say so above its reply, with an Undo (what it schedules can come
+        // from a page or document it read).
+        private void OnTaskAdded(object sender, AgentMemoryChange change)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                try { Host?.AddCardToReply(AgentChangeCard.Create(change, RefreshListAsync)); }
+                catch (Exception) { }
+            });
         }
 
         /// <inheritdoc/>

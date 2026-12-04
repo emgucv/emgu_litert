@@ -70,7 +70,7 @@ namespace Emgu.LiteRT.LM.Agents
         Forgotten
     }
 
-    /// <summary>A fact the agent saved or deleted, with a way to take it back, for an app to show the user.</summary>
+    /// <summary>Something the agent saved or deleted for the user (a memory, a goal, a scheduled task), with a way to take it back, for an app to show the user.</summary>
     public sealed class AgentMemoryChange
     {
         private readonly Func<Task> _undo;
@@ -79,12 +79,25 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="kind">What was done</param>
         /// <param name="text">The fact</param>
         /// <param name="undo">Takes it back: deletes the saved fact, or saves the deleted one again</param>
-        public AgentMemoryChange(AgentMemoryChangeKind kind, string text, Func<Task> undo)
+        public AgentMemoryChange(AgentMemoryChangeKind kind, string text, Func<Task> undo) : this(kind, text, undo, "memory")
+        {
+        }
+
+        /// <summary>A change to something other than a memory.</summary>
+        /// <param name="kind">What was done</param>
+        /// <param name="text">The fact, the goal or the task, in words</param>
+        /// <param name="undo">Takes it back</param>
+        /// <param name="subject">What it is: "memory", "goal" or "scheduled task"</param>
+        public AgentMemoryChange(AgentMemoryChangeKind kind, string text, Func<Task> undo, string subject)
         {
             Kind = kind;
             Text = text;
             _undo = undo;
+            Subject = subject ?? "memory";
         }
+
+        /// <summary>What it is: "memory", "goal" or "scheduled task".</summary>
+        public string Subject { get; }
 
         /// <summary>What was done.</summary>
         public AgentMemoryChangeKind Kind { get; }

@@ -52,6 +52,9 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         /// </summary>
         public Func<ScheduledTask, Task> Changed { get; set; }
 
+        /// <summary>Raised, on the thread the tool runs on, when the agent schedules a task; the change can be undone.</summary>
+        public event EventHandler<AgentMemoryChange> Added;
+
         /// <inheritdoc/>
         public override string Name => "scheduled_tasks";
 
@@ -71,7 +74,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
             yield return new ToolGroup(GroupName,
                 "run a task on its own every day or every few hours and tell the user with a notification",
                 Keywords,
-                () => _on ? AgentTools.ScheduledTasks(Store, Changed, _now).Cast<AITool>() : Array.Empty<AITool>());
+                () => _on ? AgentTools.ScheduledTasks(Store, Changed, _now, change => Added?.Invoke(this, change)).Cast<AITool>() : Array.Empty<AITool>());
         }
     }
 }

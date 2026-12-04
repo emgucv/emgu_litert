@@ -476,8 +476,10 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="store">Where the goals are kept</param>
         /// <param name="now">The current local time; DateTime.Now if null (for tests)</param>
+        /// <param name="onChange">Called after a goal is saved, with a way to undo it (an app shows it to the user: what the model saves can
+        /// come from a page or a document it read). Null for no notice. It may be called on any thread.</param>
         /// <returns>The tools</returns>
-        public static IList<AIFunction> Goals(IAgentGoalStore store, Func<DateTime> now = null)
+        public static IList<AIFunction> Goals(IAgentGoalStore store, Func<DateTime> now = null, Action<AgentMemoryChange> onChange = null)
         {
             if (store == null)
                 throw new ArgumentNullException(nameof(store));
@@ -486,7 +488,7 @@ namespace Emgu.LiteRT.LM.Agents
             {
                 AIFunctionFactory.Create(
                     ([Description("The goal in the user's words, with its number and how often, e.g. \"Run three times a week\", \"Read 20 pages a day\"")] string goal,
-                        CancellationToken cancellationToken) => AddGoalAsync(store, goal, clock()),
+                        CancellationToken cancellationToken) => AddGoalAsync(store, goal, clock(), onChange),
                     "add_goal",
                     "Saves a new goal the user sets themselves, such as a habit or a target (\"I want to run three times a week\"), so their progress can be tracked across chats."),
                 AIFunctionFactory.Create(
@@ -654,7 +656,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         private const string GoalReplyInstruction = "\nTell the user in one short, encouraging sentence.";
 
-        private static async Task<string> AddGoalAsync(IAgentGoalStore store, string text, DateTime now)
+        private static async Task<string> AddGoalAsync(IAgentGoalStore store, string text, DateTime now, Action<AgentMemoryChange> onChange = null)
         {
             if (string.IsNullOrWhiteSpace(text))
                 return "No goal given: ask the user what their goal is.";
@@ -662,7 +664,12 @@ namespace Emgu.LiteRT.LM.Agents
             AgentGoal existing = await FindGoalAsync(store, goal.Text).ConfigureAwait(false);
             if (existing != null && ContentWords(goal.Text).IsSubsetOf(ContentWords(existing.Text)))
                 return "Already a goal: " + await GoalStatusAsync(store, existing, now).ConfigureAwait(false) + GoalReplyInstruction;
-            await store.AddGoalAsync(goal).ConfigureAwait(false);
+            string goalId = await store.AddGoalAsync(goal).ConfigureAwait(false);
+            if (onChange != null)
+            {
+                try { onChange(new AgentMemoryChange(AgentMemoryChangeKind.Saved, goal.Text, () => store.DeleteGoalAsync(goalId), "goal")); }
+                catch (Exception) { }
+            }
             return "Saved the goal: " + goal.Text + (goal.TargetText != null ? " (target: " + goal.TargetText + ")" : " (no number to count)")
                 + (goal.Ends is DateTime ends ? ", until " + ends.AddDays(-1).ToString("d MMMM", CultureInfo.InvariantCulture) : "")
                 + GoalReplyInstruction;

@@ -19,6 +19,9 @@ namespace Emgu.LiteRT.LM.Agents.Skills
     /// </summary>
     public sealed class GoalsSkill : ChatSkill
     {
+        /// <summary>Raised, on the thread the tool runs on, when the agent saves a goal; the change can be undone.</summary>
+        public event EventHandler<AgentMemoryChange> Added;
+
         /// <summary>The tool group's name.</summary>
         public const string GroupName = "goals";
 
@@ -105,7 +108,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
                 {
                     if (!_on)
                         return Array.Empty<AITool>();
-                    IEnumerable<AITool> tools = AgentTools.Goals(Store, _now).Cast<AITool>();
+                    IEnumerable<AITool> tools = AgentTools.Goals(Store, _now, change => Added?.Invoke(this, change)).Cast<AITool>();
                     if (SetReminder != null)
                         tools = tools.Concat(new AITool[] { AgentTools.GoalReminder(Store, SetReminder) });
                     return ExtraTools != null ? tools.Concat(ExtraTools()) : tools;
