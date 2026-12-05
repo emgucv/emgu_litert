@@ -69,6 +69,9 @@ REPO_ROOT=$(pwd)
 # Keep Bazel's output tree in a subfolder of this repo, like the other Bazel build scripts.
 BAZEL_OUTPUT_USER_ROOT="$REPO_ROOT/bazel_output"
 WORKSPACE_DIR=LiteRT-LM
+# Built from a patched copy of the LiteRT-LM tree, like the macOS libraries (platforms/macos/stage_patched_litert_lm):
+# v0.20.1 turned Metal argument buffers off, which Gemma 4's GPU kernels cannot run without.
+. platforms/macos/stage_patched_litert_lm || exit 1
 OUT_DIR=lib/ios
 mkdir -p $OUT_DIR
 
@@ -223,7 +226,7 @@ fi
 # ---- Second part: LiteRtLm, GemmaModelConstraintProvider, omniextern and LiteRtMetalAccelerator xcframeworks ----
 
 for SLICE in ios_arm64 ios_sim_arm64; do
-    for PREBUILT in libGemmaModelConstraintProvider libLiteRtMetalAccelerator; do
+    for PREBUILT in libGemmaModelConstraintProvider; do
         if ! file "$WORKSPACE_DIR/prebuilt/$SLICE/$PREBUILT.dylib" | grep -q Mach-O; then
             echo "$WORKSPACE_DIR/prebuilt/$SLICE/$PREBUILT.dylib is not a Mach-O library (a Git LFS pointer?) - run 'git -C $WORKSPACE_DIR lfs pull'"
             exit 1
@@ -244,6 +247,9 @@ LM_ARGS=""
 GEMMA_ARGS=""
 ASR_ARGS=""
 METAL_ARGS=""
+# LiteRT's Metal accelerator is built from LiteRT's source here: LiteRT-LM v0.20.1 no longer ships it prebuilt. The target is an
+# ios_framework (a zip with the framework's dylib), iOS 15 and later.
+METAL_ACCELERATOR_TARGET=@litert//litert/runtime/accelerators/gpu:build_ml_drift_metal_accelerator_framework
 for ENTRY in $IOS_SLICES; do
     IFS=: read CONFIG XCF_SLICE PLATFORM <<< "$ENTRY"
     # A copy in a new folder each run: Bazel doesn't track files named only in --linkopt, so a changed path makes it
@@ -254,7 +260,7 @@ for ENTRY in $IOS_SLICES; do
     # Bazel's output folder name, and in dynamic mode LiteRT's C API libraries would be built empty.
     run_bazel build --verbose_failures -c opt --config=$CONFIG --ios_minimum_os=$IOS_MINIMUM_OS \
         --define=litert_runtime_link_mode=dynamic --platform_suffix=-litert_lm_dynamic \
-        --linkopt=$STAGING/link/$XCF_SLICE/LiteRt "$@" //omniextern_ios:litert_lm //omniextern_ios:omniextern || exit 1
+        --linkopt=$STAGING/link/$XCF_SLICE/LiteRt "$@" //omniextern_ios:litert_lm //omniextern_ios:omniextern $METAL_ACCELERATOR_TARGET || exit 1
     LM_DYLIB=$WORKSPACE_DIR/bazel-bin/omniextern_ios/libLiteRtLm.dylib
     check_bound $LM_DYLIB
     wrap_framework $LM_DYLIB $STAGING/$XCF_SLICE/LiteRtLm.framework $PLATFORM $IOS_MINIMUM_OS
@@ -266,9 +272,16 @@ for ENTRY in $IOS_SLICES; do
         $STAGING/$XCF_SLICE/GemmaModelConstraintProvider.framework $PLATFORM 26.4
     LM_ARGS="$LM_ARGS -framework $STAGING/$XCF_SLICE/LiteRtLm.framework"
     GEMMA_ARGS="$GEMMA_ARGS -framework $STAGING/$XCF_SLICE/GemmaModelConstraintProvider.framework"
-    # LiteRT's GPU (Metal) accelerator, Google's prebuilt for iOS 15+: libLiteRt loads it by name from
+    # LiteRT's GPU (Metal) accelerator, built above for iOS 15+: libLiteRt loads it by name from
     # LiteRtMetalAccelerator.framework (see the rpath in the first part).
-    wrap_framework $WORKSPACE_DIR/prebuilt/$CONFIG/libLiteRtMetalAccelerator.dylib \
+    # An ios_framework's output is in a configuration of its own, not under bazel-bin: ask Bazel where (same flags as the build).
+    METAL_ACCELERATOR_ZIP=$(run_bazel cquery -c opt --config=$CONFIG --ios_minimum_os=$IOS_MINIMUM_OS \
+        --define=litert_runtime_link_mode=dynamic --platform_suffix=-litert_lm_dynamic "$@" --output=files $METAL_ACCELERATOR_TARGET | tail -n 1)
+    METAL_ACCELERATOR_ZIP=$WORKSPACE_DIR/$METAL_ACCELERATOR_ZIP
+    if [ ! -f "$METAL_ACCELERATOR_ZIP" ]; then echo "The Metal accelerator was not built: $METAL_ACCELERATOR_ZIP"; exit 1; fi
+    rm -rf $STAGING/accelerator_$XCF_SLICE && mkdir -p $STAGING/accelerator_$XCF_SLICE
+    unzip -q -o $METAL_ACCELERATOR_ZIP -d $STAGING/accelerator_$XCF_SLICE || exit 1
+    wrap_framework $STAGING/accelerator_$XCF_SLICE/libLiteRtMetalAccelerator.dylib.framework/libLiteRtMetalAccelerator.dylib \
         $STAGING/$XCF_SLICE/LiteRtMetalAccelerator.framework $PLATFORM $IOS_MINIMUM_OS
     METAL_ARGS="$METAL_ARGS -framework $STAGING/$XCF_SLICE/LiteRtMetalAccelerator.framework"
 done
