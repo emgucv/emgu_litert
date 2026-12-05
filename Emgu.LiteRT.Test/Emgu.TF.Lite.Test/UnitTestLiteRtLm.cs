@@ -1928,6 +1928,65 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BImageGpu()
+        {
+            RequireMedGemma();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (MedGemma2E4B model = new MedGemma2E4B())
+            {
+                await model.Init(backend: "gpu");
+                if (!model.SupportsImages)
+                    throw new Exception("MedGemma 2 E4B should accept images");
+                using (Chat chat = model.CreateChat())
+                {
+                    chat.MaxOutputTokens = 64;
+                    ChatReply image = chat.Send("What fruit is in this image? Answer with one word.", ChatAttachment.ImageFile("apple.jpg"));
+                    Console.WriteLine("MedGemma image: {0}", image.Text);
+                    if (image.Text.IndexOf("apple", StringComparison.OrdinalIgnoreCase) < 0)
+                        throw new Exception("The image reply doesn't mention an apple: " + image.Text);
+                }
+            }
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BChatCpu()
+        {
+            RequireMedGemma();
+            using (MedGemma2E4B model = new MedGemma2E4B())
+            {
+                await model.Init(backend: "cpu");
+                using (Chat chat = model.CreateChat("You are a helpful assistant. Answer in one short sentence."))
+                {
+                    chat.MaxOutputTokens = 64;
+                    System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+                    ChatReply first = chat.Send("What is the capital of France?");
+                    ChatReply second = chat.Send("And of Germany?");
+                    Console.WriteLine("MedGemma CPU replies ({0:F1} s): {1} | {2}", watch.Elapsed.TotalSeconds, first.Text, second.Text);
+                    if (!first.Text.Contains("Paris"))
+                        throw new Exception("The reply doesn't name Paris: " + first.Text);
+                    if (!second.Text.Contains("Berlin"))
+                        throw new Exception("The second reply doesn't use the history: " + second.Text);
+                }
+            }
+        }
+
         // Qwen3.5 4B's file has LiteRT-LM's qwen3_5 tool-call format since revision 7a91b285 (2.8 GB download).
 #if !TEST_MODELS
 #if VS_TEST
