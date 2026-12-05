@@ -19,11 +19,15 @@ namespace Emgu.LiteRT.LM.Models
     /// </para>
     /// <para>
     /// <b>Gated download.</b> The files are under Google's Health AI Developer Foundations (HAI-DEF) terms: someone has to sign in
-    /// to Hugging Face and accept the terms on the repository's page, and the download needs that account's access token. This
-    /// library's download sends none, so a download fails until the file is in place: fetch it with the Hugging Face tools
-    /// (<c>hf auth login</c>, then <c>hf download litert-community/medgemma-2-e4b-it-litert-lm medgemma-2-e4b-it.litertlm</c>)
-    /// and copy it to <see cref="DownloadableFile.LocalFile"/> of <see cref="ModelFile"/> (the LiteRT-LM folder of the user's
-    /// data folder, the same place the other models are). Init then uses the file as it is.
+    /// to Hugging Face and accept the terms on the repository's page, and the download needs an access token of that account
+    /// (huggingface.co/settings/tokens, read access): set <see cref="DownloadableFile.AccessToken"/> on the file before Init
+    /// (<c>var file = MedGemma2E4B.ModelFile; file.AccessToken = token; await model.Init(file);</c>), or set the HF_TOKEN
+    /// environment variable, which a huggingface.co download uses when the file has none. The token goes to huggingface.co only
+    /// (not to the content network it redirects to) and over https. Without one the download stops with a
+    /// <see cref="FileDownloadManager.DownloadNotAuthorizedException"/> that says what to do. The file can also be fetched with the
+    /// Hugging Face tools (<c>hf auth login</c>, then <c>hf download litert-community/medgemma-2-e4b-it-litert-lm
+    /// medgemma-2-e4b-it.litertlm</c>) and copied to <see cref="DownloadableFile.LocalFile"/> of <see cref="ModelFile"/> (the
+    /// LiteRT-LM folder of the user's data folder, the same place the other models are): Init then uses it as it is.
     /// </para>
     /// <para>
     /// The file is not checked against a SHA256: Hugging Face hides the hashes of a gated repository's files until its terms are

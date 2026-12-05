@@ -221,10 +221,50 @@ namespace Emgu.LiteRT.Util
         }
 
         /// <summary>
+        /// The server refused a download (HTTP 401 or 403): the file needs an access token (a gated Hugging Face repository,
+        /// for example, whose terms the account has to accept), or the one given was not accepted. Not retried. The token is
+        /// never part of the message.
+        /// </summary>
+        public sealed class DownloadNotAuthorizedException : IOException
+        {
+            /// <summary>Whether the download sent an access token (it was refused) or had none.</summary>
+            public bool TokenWasSent { get; private set; }
+
+            /// <summary>Create the exception.</summary>
+            /// <param name="url">The address of the file</param>
+            /// <param name="tokenWasSent">Whether an access token was sent</param>
+            public DownloadNotAuthorizedException(String url, bool tokenWasSent)
+                : base((tokenWasSent
+                    ? "The server refused the download although an access token was sent: the token may be wrong or expired, or its account has not accepted the terms of this file."
+                    : "The server refused the download: this file needs an access token (for a gated Hugging Face repository, sign in, accept its terms on the repository's page, and set DownloadableFile.AccessToken or the HF_TOKEN environment variable to an access token of that account).")
+                    + " " + url)
+            {
+                TokenWasSent = tokenWasSent;
+            }
+        }
+
+        private static bool IsLoopback(Uri uri)
+        {
+            return uri.IsLoopback || uri.Host == "localhost";
+        }
+
+        /// <summary>
         /// An http client with progress based on source code from https://stackoverflow.com/questions/20661652/progress-bar-with-httpclient with modification
         /// </summary>
         public class HttpClientWithProgress : HttpClient
         {
+            /// <summary>Create a client with the default handler.</summary>
+            public HttpClientWithProgress()
+            {
+            }
+
+            /// <summary>Create a client with the given handler.</summary>
+            /// <param name="handler">The handler; one that does not follow redirects by itself lets a download with an access token keep the token from other hosts</param>
+            public HttpClientWithProgress(HttpMessageHandler handler)
+                : base(handler)
+            {
+            }
+
             //private string _downloadUrl;
             //private string _destinationFilePath;
 
@@ -290,7 +330,50 @@ namespace Emgu.LiteRT.Util
                 return DownloadFileTaskAsync(downloadUrl, destinationFilePath, null, cancellationToken);
             }
 
-            internal async Task DownloadFileTaskAsync(string downloadUrl, string destinationFilePath, string sha256, CancellationToken cancellationToken)
+            internal Task DownloadFileTaskAsync(string downloadUrl, string destinationFilePath, string sha256, CancellationToken cancellationToken)
+            {
+                return DownloadFileTaskAsync(downloadUrl, destinationFilePath, sha256, null, cancellationToken);
+            }
+
+            // Sends a request, following redirects by hand when there is a token: the token goes to the first host only (and only
+            // over https, or to a loopback address), so a redirect to the content network never sees it. The client must not follow
+            // redirects by itself then (HttpClientHandler.AllowAutoRedirect = false).
+            private async Task<HttpResponseMessage> SendWithTokenAsync(HttpRequestMessage first, string token, CancellationToken cancellationToken)
+            {
+                Uri origin = first.RequestUri;
+                if (origin.Scheme != Uri.UriSchemeHttps && !IsLoopback(origin))
+                    throw new InvalidOperationException("An access token is only sent over https: " + origin.Host);
+                HttpRequestMessage request = first;
+                for (int hops = 0; ; hops++)
+                {
+                    Uri uri = request.RequestUri;
+                    bool sameHost = String.Equals(uri.Host, origin.Host, StringComparison.OrdinalIgnoreCase) && uri.Port == origin.Port
+                        && (uri.Scheme == Uri.UriSchemeHttps || IsLoopback(uri));
+                    request.Headers.Authorization = sameHost ? new AuthenticationHeaderValue("Bearer", token) : null;
+                    HttpResponseMessage response = await SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    int status = (int)response.StatusCode;
+                    Uri location = response.Headers.Location;
+                    if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308 || location == null)
+                        return response;
+                    if (hops >= 10)
+                    {
+                        response.Dispose();
+                        throw new IOException("Too many redirects.");
+                    }
+                    Uri next = location.IsAbsoluteUri ? location : new Uri(uri, location);
+                    response.Dispose();
+                    HttpRequestMessage following = new HttpRequestMessage(HttpMethod.Get, next);
+                    foreach (var encoding in request.Headers.AcceptEncoding)
+                        following.Headers.AcceptEncoding.Add(encoding);
+                    following.Headers.Range = request.Headers.Range;
+                    following.Headers.IfRange = request.Headers.IfRange;
+                    if (request != first)
+                        request.Dispose();
+                    request = following;
+                }
+            }
+
+            internal async Task DownloadFileTaskAsync(string downloadUrl, string destinationFilePath, string sha256, string accessToken, CancellationToken cancellationToken)
             {
                 DownloadableFile file = new DownloadableFile(downloadUrl, null, sha256) { LocalFile = destinationFilePath };
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destinationFilePath)));
@@ -311,10 +394,14 @@ namespace Emgu.LiteRT.Util
                             request.Headers.Range = new RangeHeaderValue(offset, null);
                             request.Headers.IfRange = new RangeConditionHeaderValue(EntityTagHeaderValue.Parse(metadata[1]));
                         }
-                        HttpResponseMessage response = await SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                        HttpResponseMessage response = accessToken == null
+                            ? await SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false)
+                            : await SendWithTokenAsync(request, accessToken, cancellationToken).ConfigureAwait(false);
                         bool stalled = false;
                         try
                         {
+                            if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                                throw new DownloadNotAuthorizedException(downloadUrl, accessToken != null);
                             ContentRangeHeaderValue range = response.Content.Headers.ContentRange;
                             string etag = response.Headers.ETag != null && !response.Headers.ETag.IsWeak ? response.Headers.ETag.ToString() : "";
                             if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable && resume)
@@ -485,13 +572,17 @@ namespace Emgu.LiteRT.Util
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
-                        HttpClientWithProgress client = new HttpClientWithProgress();
+                        // With a token the client does not follow redirects by itself: the download follows them and keeps the token from other hosts.
+                        string accessToken = downloadableFile.EffectiveAccessToken;
+                        HttpClientWithProgress client = accessToken == null
+                            ? new HttpClientWithProgress()
+                            : new HttpClientWithProgress(new HttpClientHandler { AllowAutoRedirect = false });
                         bool stalled = false;
                         try
                         {
                             if (onDownloadProgressChanged != null) client.DownloadProgressChanged += onDownloadProgressChanged;
                             await client.DownloadFileTaskAsync(downloadableFile.Url, downloadableFile.LocalFile,
-                                downloadableFile.Sha256Hash, cancellationToken).ConfigureAwait(false);
+                                downloadableFile.Sha256Hash, accessToken, cancellationToken).ConfigureAwait(false);
                         }
                         catch (ConnectionStalledException)
                         {
@@ -510,6 +601,9 @@ namespace Emgu.LiteRT.Util
                     {
                         throw new OperationCanceledException("The download was cancelled.", ex, cancellationToken);
                     }
+                    // Another try would be refused too.
+                    catch (DownloadNotAuthorizedException) { throw; }
+                    catch (InvalidOperationException) when (downloadableFile.EffectiveAccessToken != null) { throw; }
                     catch (Exception) when (attempt < retry) { /* Retain bytes and retry with Range/If-Range. */ }
                 }
             }

@@ -316,6 +316,68 @@ public class UnitTestDownloads
             && !System.IO.File.Exists(file.PartialFile + ".etag"), "Checksum failure was published or left resumable");
     }
 
+
+    // Access tokens (a gated Hugging Face repository): the token is a bearer token for the file's own host, kept from the host a redirect leads to.
+    [Test, CancelAfter(20000)]
+    public async Task TestAccessTokenIsSentToTheFilesHostAndNotToTheHostItRedirectsTo()
+    {
+        using var content = new Server((r, n) => Response.Full(Data));
+        using var gate = new Server((r, n) => r.Headers.TryGetValue("Authorization", out string a) && a == "Bearer secret-token"
+            ? new Response { Status = 302, Body = new byte[0], Etag = null, Location = content.Url }
+            : new Response { Status = 401, Body = new byte[0], Etag = null });
+        var file = FileFor(gate);
+        file.AccessToken = "secret-token";
+        await Manager(file).Download(0, TestContext.CurrentContext.CancellationToken);
+        Complete(file);
+        Check(gate.Requests.Count == 1 && gate.Requests[0].Headers["Authorization"] == "Bearer secret-token", "the file's host should get the token");
+        Check(content.Requests.Count == 1 && !content.Requests[0].Headers.ContainsKey("Authorization"), "the host it redirects to must not get the token");
+    }
+
+    [Test, CancelAfter(20000)]
+    public async Task TestADownloadWithoutATokenSendsNoAuthorizationAndTheEnvironmentTokenIsOnlyForHuggingFace()
+    {
+        string before = Environment.GetEnvironmentVariable("HF_TOKEN");
+        Environment.SetEnvironmentVariable("HF_TOKEN", "env-secret");
+        try
+        {
+            using var server = new Server((r, n) => Response.Full(Data));
+            var file = FileFor(server);
+            await Manager(file).Download(0, TestContext.CurrentContext.CancellationToken);
+            Complete(file);
+            Check(!server.Requests[0].Headers.ContainsKey("Authorization"), "HF_TOKEN must not go to a host that is not huggingface.co");
+        }
+        finally { Environment.SetEnvironmentVariable("HF_TOKEN", before); }
+    }
+
+    [Test, CancelAfter(20000)]
+    public async Task TestARefusedDownloadSaysWhatToDoAndIsNotRetried()
+    {
+        using var server = new Server((r, n) => new Response { Status = 401, Body = new byte[0], Etag = null });
+        var file = FileFor(server);
+        var ex = Assert.ThrowsAsync<FileDownloadManager.DownloadNotAuthorizedException>(
+            async () => await Manager(file).Download(3, TestContext.CurrentContext.CancellationToken));
+        Check(!ex.TokenWasSent, "no token was given");
+        Check(ex.Message.Contains("access token") && ex.Message.Contains("HF_TOKEN"), "the message should say what to do: " + ex.Message);
+        Check(server.Requests.Count == 1, "a refusal must not be retried, got " + server.Requests.Count + " requests");
+        Check(!System.IO.File.Exists(file.LocalFile), "nothing should be published");
+
+        using var strict = new Server((r, n) => new Response { Status = 403, Body = new byte[0], Etag = null });
+        var withToken = FileFor(strict);
+        withToken.AccessToken = "wrong-token";
+        var refused = Assert.ThrowsAsync<FileDownloadManager.DownloadNotAuthorizedException>(
+            async () => await Manager(withToken).Download(2, TestContext.CurrentContext.CancellationToken));
+        Check(refused.TokenWasSent && !refused.Message.Contains("wrong-token"), "a refused token is reported without its value");
+        Check(strict.Requests.Count == 1, "a refusal of a token must not be retried");
+    }
+
+    [Test, CancelAfter(20000)]
+    public void TestATokenIsNeverSentOverPlainHttpToAnotherHost()
+    {
+        var file = new DownloadableFile("http://example.invalid/model.bin", "", null) { LocalFile = Path.Combine(_directory, "model.bin"), AccessToken = "secret-token" };
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await Manager(file).Download(2, TestContext.CurrentContext.CancellationToken));
+        Check(!System.IO.File.Exists(file.LocalFile), "nothing should be published");
+    }
+
     private sealed class Request
     {
         public readonly Dictionary<string, string> Headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -328,6 +390,7 @@ public class UnitTestDownloads
         public byte[] Body;
         public string Etag = "\"v1\"";
         public string ContentRange;
+        public string Location;
         public int? Send;
         // After Send bytes, keep the connection open without sending anything until the client closes it.
         public bool Stall;
@@ -375,6 +438,7 @@ public class UnitTestDownloads
                             string headers = $"HTTP/1.1 {response.Status} Test\r\nConnection: close\r\nContent-Length: {response.Body.Length}\r\n";
                             if (response.Etag != null) headers += "ETag: " + response.Etag + "\r\n";
                             if (response.ContentRange != null) headers += "Content-Range: " + response.ContentRange + "\r\n";
+                            if (response.Location != null) headers += "Location: " + response.Location + "\r\n";
                             byte[] head = Encoding.ASCII.GetBytes(headers + "\r\n");
                             await stream.WriteAsync(head, 0, head.Length).ConfigureAwait(false);
                             int send = response.Send ?? response.Body.Length;

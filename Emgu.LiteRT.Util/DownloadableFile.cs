@@ -41,6 +41,40 @@ namespace Emgu.LiteRT.Util
         }
 
         /// <summary>
+        /// An access token for a download that needs one, e.g. a Hugging Face user access token for a gated repository (one whose
+        /// terms the account has to accept: MedGemma's, for example); null for none. It is sent as a bearer token
+        /// (<c>Authorization: Bearer ...</c>) to the file's own host only, and only over https (a loopback address may use
+        /// http, for tests): a redirect to another host, such as the content network a Hugging Face file is served from, is
+        /// followed without it. It is never written to disk, logged or put in an error message, and it is not part of the
+        /// identity of a download that is resumed, so a partial download continues with another token.
+        /// When it is null and the file is on huggingface.co, the HF_TOKEN environment variable is used, as the Hugging Face
+        /// tools do. A 401 or 403 answer without one stops the download with a
+        /// <see cref="FileDownloadManager.DownloadNotAuthorizedException"/> that says what to do.
+        /// </summary>
+        public String AccessToken { get; set; }
+
+        /// <summary>
+        /// The token a download of this file sends: <see cref="AccessToken"/>, else HF_TOKEN for a huggingface.co file, else null.
+        /// </summary>
+        internal String EffectiveAccessToken
+        {
+            get
+            {
+                if (!String.IsNullOrWhiteSpace(AccessToken))
+                    return AccessToken.Trim();
+                Uri uri;
+                if (_url != null && Uri.TryCreate(_url, UriKind.Absolute, out uri)
+                    && (uri.Host == "huggingface.co" || uri.Host.EndsWith(".huggingface.co", StringComparison.OrdinalIgnoreCase)))
+                {
+                    String fromEnvironment = Environment.GetEnvironmentVariable("HF_TOKEN");
+                    if (!String.IsNullOrWhiteSpace(fromEnvironment))
+                        return fromEnvironment.Trim();
+                }
+                return null;
+            }
+        }
+
+        /// <summary>
         /// The url where this file can be downloaded from
         /// </summary>
         public String Url
