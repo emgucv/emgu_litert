@@ -47,6 +47,28 @@ fi
 # into it here instead, each run. Our BUILD file is written for the litert workspace, where LiteRT's packages are
 # local (//tflite/..., //litert/...); rewrite those labels to @litert//... while staging.
 WORKSPACE_DIR=LiteRT-LM
+# The libraries are built from a patched copy of the LiteRT-LM tree (platforms/macos/litert_lm_patches/*.patch; the submodule
+# itself is never edited), the way platforms/windows/bazel_build_litert.ps1 does: v0.20.1 turned Metal argument buffers off,
+# which makes Gemma 4's GPU kernels need more than Metal's 31 buffers (metal-argument-buffers.patch keeps them on).
+# The copy sits next to the submodule (the script goes "cd .." out of it) and is made again only when the pinned commit or a
+# patch changed, so the unchanged files keep their modification times. Delete it to start over (its Bazel output is in
+# bazel_output/ like the others). Bazel names its output folder after the workspace path, so the first build is a full one.
+PATCHED_DIR=litert_lm_patched
+PATCH_FILES=$(ls platforms/macos/litert_lm_patches/*.patch 2>/dev/null | sort)
+if [ -n "$PATCH_FILES" ]; then
+    PATCH_STATE="$(git -C $WORKSPACE_DIR rev-parse HEAD) $(shasum -a 256 $PATCH_FILES | awk '{print $1}' | tr '\n' ' ')"
+    if [ "$(cat $PATCHED_DIR/.patch-state 2>/dev/null)" != "$PATCH_STATE" ]; then
+        echo "Staging the patched LiteRT-LM tree in $PATCHED_DIR"
+        mkdir -p $PATCHED_DIR
+        rsync -a --delete --exclude=/.git --exclude='/bazel-*' --exclude=/tfliteextern --exclude=/omniextern --exclude=/.patch-state $WORKSPACE_DIR/ $PATCHED_DIR/ || exit 1
+        for PATCH_FILE in $PATCH_FILES; do
+            patch -p1 -d $PATCHED_DIR < $PATCH_FILE || { echo "Could not apply $PATCH_FILE to $PATCHED_DIR (is the LiteRT-LM pin the one the patch was made for?)"; exit 1; }
+            patch -R -p1 -d $PATCHED_DIR --dry-run < $PATCH_FILE >/dev/null || { echo "$PATCH_FILE was not applied to $PATCHED_DIR"; exit 1; }
+        done
+        echo "$PATCH_STATE" > $PATCHED_DIR/.patch-state
+    fi
+    WORKSPACE_DIR=$PATCHED_DIR
+fi
 WEAK_DAWN_SCRIPT="$(pwd)/platforms/macos/weak_dawn_dependency.py"
 mkdir -p $WORKSPACE_DIR/tfliteextern
 sed -e 's#"//tflite#"@litert//tflite#g' -e 's#"//litert#"@litert//litert#g' \

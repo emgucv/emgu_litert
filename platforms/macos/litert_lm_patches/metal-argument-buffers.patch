@@ -1,0 +1,19 @@
+--- a/runtime/executor/litert_compiled_model_executor_utils.cc
++++ b/runtime/executor/litert_compiled_model_executor_utils.cc
+@@ -1156,10 +1156,12 @@
+   }
+ #if defined(__APPLE__)
+   gpu_options.SetPreferTextureWeights(false);
+-  // Without Indirect Command Buffers, Metal argument buffers still incur
+-  // per-dispatch resource registration while adding an extra device-memory
+-  // pointer indirection inside each shader.
+-  gpu_options.SetUseMetalArgumentBuffers(false);
++  // Emgu: v0.20.1 turned the argument buffers off (08ec69e6). Without them each
++  // tensor of a GPU kernel takes one of Metal's 31 buffer slots, and the
++  // kernels of Gemma 4 have 31 or more external tensors plus a uniform buffer:
++  // "'buffer' attribute parameter is out of bounds: must be between 0 and 30",
++  // so litert_lm_engine_create failed on the Metal GPU. Keep them on, as v0.19.0.
++  gpu_options.SetUseMetalArgumentBuffers(true);
+ #else   // !__APPLE__
+   gpu_options.SetPreferTextureWeights(true);
+ #endif  // !__APPLE__

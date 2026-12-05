@@ -12,6 +12,7 @@ obj/
 /litertextern/tfliteextern/build/
 # Bazel output tree (--output_user_root) used by the macOS/iOS/Android Bazel build scripts
 /bazel_output/
+/litert_lm_patched/
 # Bazel output_base/output_user_root used by bazel_build_litert.ps1 for //c:litert-lm specifically
 # (needs a short path to avoid Windows' MAX_PATH - see its comments)
 /o/
