@@ -1818,6 +1818,116 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
+        // MedGemma 2 E4B (4.7 GB, gated: Google's HAI-DEF terms and a Hugging Face token). The file has to be in the LiteRT-LM folder
+        // (hf download, see MedGemma2E4B) or HF_TOKEN set; without either these tests are skipped.
+        private static void RequireMedGemma()
+        {
+            RequireLiteRtLm();
+            if (!MedGemma2E4B.ModelFile.IsLocalFileValid && String.IsNullOrEmpty(Environment.GetEnvironmentVariable("HF_TOKEN")))
+                Skip("MedGemma 2 E4B is gated: put medgemma-2-e4b-it.litertlm in " + MedGemma2E4B.ModelFile.LocalFolder + " or set HF_TOKEN");
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BChatGpu()
+        {
+            RequireMedGemma();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (MedGemma2E4B model = new MedGemma2E4B())
+            {
+                await model.Init(backend: "gpu");
+                using (Chat chat = model.CreateChat("You are a helpful assistant. Answer in one short sentence."))
+                {
+                    chat.MaxOutputTokens = 64;
+                    ChatReply first = chat.Send("What is the capital of France?");
+                    ChatReply second = chat.Send("And of Germany?");
+                    Console.WriteLine("MedGemma replies: {0} | {1}", first.Text, second.Text);
+                    if (!first.Text.Contains("Paris"))
+                        throw new Exception("The reply doesn't name Paris: " + first.Text);
+                    if (!second.Text.Contains("Berlin"))
+                        throw new Exception("The second reply doesn't use the history: " + second.Text);
+                }
+            }
+        }
+
+        // A question in its field, with thinking on (the model's template wants thinking for tool calls): a medical question's answer is
+        // only checked for the fact, never as advice.
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BThinkingGpu()
+        {
+            RequireMedGemma();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (MedGemma2E4B model = new MedGemma2E4B { EnableThinking = true })
+            {
+                model.MaxNumTokens = 8192;
+                await model.Init(backend: "gpu");
+                using (Chat chat = model.CreateChat())
+                {
+                    chat.MaxOutputTokens = 6000;
+                    ChatReply reply = chat.Send("Which organ does the hormone insulin help regulate blood sugar from? Answer in one sentence.");
+                    Console.WriteLine("MedGemma thinking: {0} chars; reply: {1}", reply.Thinking == null ? 0 : reply.Thinking.Length, reply.Text);
+                    if (!reply.Text.ToLowerInvariant().Contains("pancreas"))
+                        throw new Exception("The reply doesn't name the pancreas: " + reply.Text);
+                }
+            }
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BToolsWithThinkingGpu()
+        {
+            RequireMedGemma();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (MedGemma2E4B model = new MedGemma2E4B())
+            {
+                model.MaxNumTokens = 8192;
+                await model.Init(backend: "gpu");
+                int calls = 0;
+                LiteRtLmChatClient inner = new LiteRtLmChatClient(model);
+                using (IChatClient client = new ChatClientBuilder(inner).UseFunctionInvocation().Build())
+                {
+                    ChatOptions options = new ChatOptions
+                    {
+                        Tools = new List<AITool> { CreateSecretCodeTool(() => calls++) },
+                        Reasoning = new ReasoningOptions { Effort = ReasoningEffort.Medium },
+                        MaxOutputTokens = 1024
+                    };
+                    ChatResponse response = await client.GetResponseAsync(new List<Microsoft.Extensions.AI.ChatMessage>
+                        { new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, "What is the secret code of Alice?") }, options);
+                    Console.WriteLine("MedGemma reply: {0}", response.Text);
+                    if (calls != 1)
+                        throw new Exception(String.Format("The tool was called {0} times, expected once", calls));
+                    if (!response.Text.Contains("7391"))
+                        throw new Exception("The reply doesn't use the tool's result");
+                }
+            }
+        }
+
         // Qwen3.5 4B's file has LiteRT-LM's qwen3_5 tool-call format since revision 7a91b285 (2.8 GB download).
 #if !TEST_MODELS
 #if VS_TEST

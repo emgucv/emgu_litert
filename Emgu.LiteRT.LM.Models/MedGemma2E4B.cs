@@ -30,9 +30,9 @@ namespace Emgu.LiteRT.LM.Models
     /// LiteRT-LM folder of the user's data folder, the same place the other models are): Init then uses it as it is.
     /// </para>
     /// <para>
-    /// The file is not checked against a SHA256: Hugging Face hides the hashes of a gated repository's files until its terms are
-    /// accepted, so <see cref="ModelFile"/> has none (a file of the wrong size or content fails when the engine loads it). Whoever
-    /// has downloaded it can add the hash (<c>shasum -a 256</c>).
+    /// The SHA256 of <see cref="ModelFile"/> was computed from the file downloaded at the pinned revision (4,692,606,976 bytes, the
+    /// size the repository lists): Hugging Face hides a gated repository's hashes until the terms are accepted, so it could not be
+    /// compared with a published one.
     /// </para>
     /// <para>
     /// <b>Not for clinical use.</b> Google states that the model is a starting point for developers, not for diagnosis, treatment
@@ -59,7 +59,8 @@ namespace Emgu.LiteRT.LM.Models
             {
                 return new DownloadableFile(
                     "https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/resolve/077ef7b1dcf9f25bc846966d45fbe7f9264a3ddc/medgemma-2-e4b-it.litertlm",
-                    DefaultLocalSubfolder);
+                    DefaultLocalSubfolder,
+                    "559f7104cf562b26d201019879ab3f122b5566817915bdb3b86099c3e6f4d793");
             }
         }
 

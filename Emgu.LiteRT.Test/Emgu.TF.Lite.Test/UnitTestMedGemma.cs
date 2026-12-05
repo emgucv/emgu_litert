@@ -28,7 +28,7 @@ public class UnitTestMedGemma
         var file = MedGemma2E4B.ModelFile;
         Assert.That(Path.GetFileName(file.LocalFile), Is.EqualTo("medgemma-2-e4b-it.litertlm"));
         Assert.That(Path.GetFileName(Path.GetDirectoryName(file.LocalFile)), Is.EqualTo(LanguageModel.DefaultLocalSubfolder));
-        // The gated repository hides its hashes, so there is none to check; a file already in place is then used as it is.
-        Assert.That(file.Sha256Hash, Is.Null);
+        // The hash was computed from the file downloaded at the pinned revision (the gated repository hides the published one).
+        Assert.That(file.Sha256Hash, Does.Match("^[0-9A-F]{64}$"));
     }
 }
