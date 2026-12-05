@@ -41,6 +41,7 @@
     <Compile Include="..\UnitTestMemoryChanges.cs" Link="UnitTestMemoryChanges.cs" />
     <Compile Include="..\UnitTestSettingsLayout.cs" Link="UnitTestSettingsLayout.cs" />
     <Compile Include="..\UnitTestChatClientRewind.cs" Link="UnitTestChatClientRewind.cs" />
+    <Compile Include="..\UnitTestCodeTools.cs" Link="UnitTestCodeTools.cs" />
     <Compile Include="..\UnitTestMeetingNotes.cs" Link="UnitTestMeetingNotes.cs" />
     <Compile Include="..\UnitTestChatModelCatalog.cs" Link="UnitTestChatModelCatalog.cs" />
     <Compile Include="..\UnitTestMathText.cs" Link="UnitTestMathText.cs" />
