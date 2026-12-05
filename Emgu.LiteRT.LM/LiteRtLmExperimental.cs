@@ -13,20 +13,6 @@ namespace Emgu.LiteRT.LM
     public static class LiteRtLmExperimental
     {
         /// <summary>
-        /// Whether the loaded liblitert-lm was built with the debugger's tracing backend (LITERT_LM_DEBUGGER_ENABLED=1),
-        /// which writes the sessions' intermediate activations under their debug capture folder.
-        /// </summary>
-        public static bool IsDebuggerEnabled
-        {
-            get
-            {
-                bool enabled;
-                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_experimental_is_debugger_enabled(out enabled), "litert_lm_experimental_is_debugger_enabled");
-                return enabled;
-            }
-        }
-
-        /// <summary>
         /// Turn the Metal residency set (keeping the model's GPU buffers resident) on or off for a running engine on
         /// Apple GPUs; see EngineSettings.GpuEnableMetalResidencySet for the setting at creation.
         /// </summary>
@@ -91,9 +77,6 @@ namespace Emgu.LiteRT.LM
 
     public static partial class LiteRtLmInvoke
     {
-        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
-        internal static extern LiteRtLmStatusCode litert_lm_experimental_is_debugger_enabled([MarshalAs(BoolMarshalType)] out bool enabled);
-
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_experimental_engine_update_gpu_enable_metal_residency_set(
             IntPtr engine, [MarshalAs(BoolMarshalType)] bool enableMetalResidencySet);

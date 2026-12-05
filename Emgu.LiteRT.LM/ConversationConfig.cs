@@ -218,6 +218,7 @@ namespace Emgu.LiteRT.LM
         private int _visualTokenBudget;
         private int _maxOutputTokens;
         private ThinkingConfig _thinkingConfig;
+        private String _toolChoice;
 
         /// <summary>
         /// Create the optional arguments.
@@ -279,6 +280,24 @@ namespace Emgu.LiteRT.LM
         {
             get { return _thinkingConfig; }
             set { LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_conversation_optional_args_set_thinking_config(_ptr, value), "litert_lm_conversation_optional_args_set_thinking_config"); _thinkingConfig = value; }
+        }
+
+        /// <summary>
+        /// The tool choice for the message as OpenAI Chat Completions' JSON (LiteRT-LM v0.20.1, C API 1.1.0): a string
+        /// ("\"auto\"", "\"none\"" or "\"required\"", the quotes included), a forced function
+        /// ({"type": "function", "function": {"name": "..."}}) or allowed tools ({"type": "allowed_tools", ...}); null
+        /// clears it. Only used when constrained decoding is enabled and the conversation has tools; without it the
+        /// model's default tool call constraint applies. LiteRT-LM rejects JSON that is not one of these and keeps the
+        /// previous choice.
+        /// </summary>
+        public String ToolChoice
+        {
+            get { return _toolChoice; }
+            set
+            {
+                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_conversation_optional_args_set_tool_choice(_ptr, value == null ? null : LiteRtLmInvoke.ToUtf8(value)), "litert_lm_conversation_optional_args_set_tool_choice");
+                _toolChoice = value;
+            }
         }
 
         /// <summary>
@@ -371,6 +390,9 @@ namespace Emgu.LiteRT.LM
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern void litert_lm_conversation_optional_args_delete(IntPtr optionalArgs);
+
+        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
+        internal static extern LiteRtLmStatusCode litert_lm_conversation_optional_args_set_tool_choice(IntPtr optionalArgs, byte[] toolChoiceJson);
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_conversation_optional_args_set_repetition_penalty_config(IntPtr optionalArgs, IntPtr config);

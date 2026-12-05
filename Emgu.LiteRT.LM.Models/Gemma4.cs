@@ -83,7 +83,7 @@ namespace Emgu.LiteRT.LM.Models
             if (String.Equals(backend, "gpu", StringComparison.OrdinalIgnoreCase))
             {
                 settings.ActivationDataType = ActivationDataType.Float32;
-                if (SmallPrefillOnly && OmniInvoke.IsAvailable)
+                if (SmallPrefillOnly)
                 {
                     try
                     {
@@ -91,7 +91,7 @@ namespace Emgu.LiteRT.LM.Models
                     }
                     catch (EntryPointNotFoundException)
                     {
-                        // A libomniextern built before 2026-11-09: all the signatures, as without the setting.
+                        // A liblitert-lm older than LiteRT-LM v0.20.1 (C API 1.1.0): all the signatures, as without the setting.
                     }
                 }
             }
@@ -104,7 +104,7 @@ namespace Emgu.LiteRT.LM.Models
         /// it keeps as long as the engine, ~740 MB more for Gemma 4 E2B (measured on an iPhone 12, which allows an app
         /// ~2.2 GB: after a chat's first prompt with tools a picture no longer fit). A long prompt then takes more, smaller
         /// steps, no slower: an iPhone 12 read a 704-token prompt in 3.2 s against 3.5 s, keeping ~220 MB instead of ~1.25 GB.
-        /// Needs libomniextern built since 2026-11-09 (EngineSettings.SelectedSignatures); ignored without it and on the CPU.
+        /// Needs LiteRT-LM v0.20.1 or later (C API 1.1.0, EngineSettings.SelectedSignatures; before that libomniextern set it); ignored with an older library and on the CPU.
         /// </summary>
         public bool SmallPrefillOnly { get; set; }
 

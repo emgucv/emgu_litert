@@ -85,20 +85,25 @@ fi
 BUILD_LITERT_LM=1
 GEMMA_PREBUILT=prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib
 # LiteRT's GPU (Metal) accelerator, which libLiteRt.dylib loads at run time for the GPU (packaged on its own, as the
-# optional Emgu.LiteRT.Metal.runtime.maui.macos) - also a LiteRT-LM prebuilt, arm64 only, macOS 14+, only system
-# frameworks. LiteRT-LM's Metal top-k sampler prebuilt isn't used, as on Android (the CPU samples instead).
-METAL_PREBUILT=prebuilt/macos_arm64/libLiteRtMetalAccelerator.dylib
+# optional Emgu.LiteRT.Metal.runtime.maui.macos): arm64 only, macOS 14+, only system frameworks. LiteRT-LM v0.19.0 shipped it
+# (and the WebGPU one below) as prebuilts; since v0.20.1 ("GPU accelerators are now built from source in dynamic link
+# mode", c57b9ae0) they are built here from LiteRT's source, in the same Bazel invocation as liblitert-lm.dylib.
+# LiteRT-LM's Metal top-k sampler prebuilt isn't used, as on Android (the CPU samples instead).
+ACCELERATOR_BAZEL_DIR=external/litert/litert/runtime/accelerators/gpu
+METAL_ACCELERATOR_TARGET=@litert//litert/runtime/accelerators/gpu:ml_drift_metal_accelerator_dylib
 # Since LiteRT-LM v0.19.0 the macOS liblitert-lm.dylib also links its WebGPU top-k sampler, and with it Google's
 # prebuilt Dawn (@rpath/libwebgpu_dawn.dylib). Keeping only the Metal sampler (--define=LITERT_GPU_ACCELERATOR=metal)
 # fails Bazel's analysis together with the dynamic link mode, so the libraries are linked against Dawn and then made to
-# load without it (weak_dawn_dependency.py below). Dawn and LiteRT's WebGPU accelerator, which needs it, are a
-# LiteRT-LM prebuilt pair that ships in the optional Emgu.LiteRT.WebGPU.runtime.* packages (arm64 only, 8.9 MB + 15 MB).
-WEBGPU_PREBUILT=prebuilt/macos_arm64/libLiteRtWebGpuAccelerator.dylib
+# load without it (weak_dawn_dependency.py below). Dawn (a LiteRT-LM prebuilt) and LiteRT's WebGPU accelerator, which needs
+# it (built from source, as above), ship in the optional Emgu.LiteRT.WebGPU.runtime.* packages (arm64 only).
+WEBGPU_ACCELERATOR_TARGET=@litert//litert/runtime/accelerators/gpu:ml_drift_webgpu_accelerator_dylib
 DAWN_PREBUILT=prebuilt/macos_arm64/libwebgpu_dawn.dylib
 LITERT_LM_LINKOPTS=""
 PLATFORM_SUFFIX_ARCH=""
+ACCELERATOR_TARGETS=""
 if [ "$BAZEL_CPU" = "darwin_arm64" ]; then
-    for PREBUILT in $GEMMA_PREBUILT $METAL_PREBUILT $WEBGPU_PREBUILT $DAWN_PREBUILT; do
+    ACCELERATOR_TARGETS="$METAL_ACCELERATOR_TARGET $WEBGPU_ACCELERATOR_TARGET"
+    for PREBUILT in $GEMMA_PREBUILT $DAWN_PREBUILT; do
         if ! file "$PREBUILT" | grep -q Mach-O; then
             echo "$WORKSPACE_DIR/$PREBUILT is not a Mach-O library (a Git LFS pointer?) - run 'git -C $WORKSPACE_DIR lfs pull'"
             exit 1
@@ -164,7 +169,7 @@ if [ "$BUILD_LITERT_LM" = "1" ]; then
     # The define can't apply to the tfliteextern build: in dynamic mode LiteRT's C API libraries resolve to headers
     # only, so libLiteRt.dylib would be built empty. It also isn't part of Bazel's output folder name, so
     # --platform_suffix keeps this build's outputs apart instead of the two builds overwriting each other's.
-    bazel --output_user_root="$BAZEL_OUTPUT_USER_ROOT" build --verbose_failures -c opt $BAZEL_CONFIG_FLAGS $BAZEL_XCODE_OPTS --define=litert_runtime_link_mode=dynamic --platform_suffix=-litert_lm_dynamic$PLATFORM_SUFFIX_ARCH $LITERT_LM_LINKOPTS $BAZEL_OPTIONS //c:litert-lm //omniextern:omniextern || exit 1
+    bazel --output_user_root="$BAZEL_OUTPUT_USER_ROOT" build --verbose_failures -c opt $BAZEL_CONFIG_FLAGS $BAZEL_XCODE_OPTS --define=litert_runtime_link_mode=dynamic --platform_suffix=-litert_lm_dynamic$PLATFORM_SUFFIX_ARCH $LITERT_LM_LINKOPTS $BAZEL_OPTIONS //c:litert-lm //omniextern:omniextern $ACCELERATOR_TARGETS || exit 1
     cd ..
     copy_dylib c/liblitert-lm.dylib lib/runtimes/osx/native/liblitert-lm-$BAZEL_CPU.dylib
     weak_dawn lib/runtimes/osx/native/liblitert-lm-$BAZEL_CPU.dylib
@@ -174,9 +179,10 @@ if [ "$BUILD_LITERT_LM" = "1" ]; then
     if [ "$BAZEL_CPU" = "darwin_arm64" ]; then
         rm -f lib/runtimes/osx/native/libGemmaModelConstraintProvider.dylib lib/runtimes/osx/native/libLiteRtMetalAccelerator.dylib lib/runtimes/osx/native/libLiteRtWebGpuAccelerator.dylib lib/runtimes/osx/native/libwebgpu_dawn.dylib
         cp -f $WORKSPACE_DIR/$GEMMA_PREBUILT lib/runtimes/osx/native/libGemmaModelConstraintProvider.dylib || exit 1
-        cp -f $WORKSPACE_DIR/$METAL_PREBUILT lib/runtimes/osx/native/libLiteRtMetalAccelerator.dylib || exit 1
-        # The WebGPU accelerator and Dawn: arm64 only, packaged on their own (Emgu.LiteRT.WebGPU.runtime.*).
-        cp -f $WORKSPACE_DIR/$WEBGPU_PREBUILT lib/runtimes/osx/native/libLiteRtWebGpuAccelerator.dylib || exit 1
+        # The Metal accelerator, and the WebGPU one with Dawn (arm64 only, packaged on their own: Emgu.LiteRT.Metal.runtime.* and
+        # Emgu.LiteRT.WebGPU.runtime.*): built above, with their install names and rpaths set like the other dylibs.
+        copy_dylib $ACCELERATOR_BAZEL_DIR/libLiteRtMetalAccelerator.dylib lib/runtimes/osx/native/libLiteRtMetalAccelerator.dylib
+        copy_dylib $ACCELERATOR_BAZEL_DIR/libLiteRtWebGpuAccelerator.dylib lib/runtimes/osx/native/libLiteRtWebGpuAccelerator.dylib
         cp -f $WORKSPACE_DIR/$DAWN_PREBUILT lib/runtimes/osx/native/libwebgpu_dawn.dylib || exit 1
     else
         # The library liblitert-lm.dylib and libomniextern.dylib load from next to them, universal: Google's arm64

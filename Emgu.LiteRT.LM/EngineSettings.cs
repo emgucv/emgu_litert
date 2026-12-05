@@ -39,6 +39,7 @@ namespace Emgu.LiteRT.LM
         private int[] _supportedAudioLoraRanks;
         private bool _gpuEnableMetalResidencySet;
         private String[] _selectedSignatures;
+        private bool _enableDebugger;
         private bool _singleThreadedExecution;
         private SpeculativeDecodingMode? _speculativeDecoding;
 
@@ -372,10 +373,11 @@ namespace Emgu.LiteRT.LM
 
         /// <summary>
         /// The main model's signatures the engine may use (e.g. "decode" and "prefill_128"), or null for all of them (the
-        /// default): LiteRT-LM's --selected_signatures, which its C API doesn't have, so it is set through omniextern
-        /// (OmniInvoke.IsAvailable must be true). It must include "decode" and a prefill signature, or the engine fails to
-        /// load. A long prompt is then prefilled in more, smaller pieces, but only the smaller signature's buffers are kept:
-        /// Gemma 4 E2B on the GPU keeps ~740 MB more once any prompt of 512 tokens or more has taken its prefill_1024.
+        /// default): LiteRT-LM's --selected_signatures, in its C API since v0.20.1 (1.1.0; before that it was set through
+        /// omniextern). It must include "decode" and a prefill signature (and "verify" when speculative decoding is used),
+        /// or the engine fails to load. A long prompt is then prefilled in more, smaller pieces, but only the smaller
+        /// signature's buffers are kept: Gemma 4 E2B on the GPU keeps ~740 MB more once any prompt of 512 tokens or more has
+        /// taken its prefill_1024. The selection can't be cleared once set: LiteRT-LM rejects an empty list.
         /// </summary>
         public String[] SelectedSignatures
         {
@@ -383,6 +385,13 @@ namespace Emgu.LiteRT.LM
             set
             {
                 String[] names = value ?? new String[0];
+                if (names.Length == 0)
+                {
+                    if (_selectedSignatures != null && _selectedSignatures.Length > 0)
+                        throw new InvalidOperationException("LiteRT-LM can't clear the selected signatures; create new settings instead.");
+                    _selectedSignatures = value;
+                    return;
+                }
                 IntPtr[] utf8 = new IntPtr[names.Length];
                 try
                 {
@@ -392,8 +401,8 @@ namespace Emgu.LiteRT.LM
                         utf8[i] = Marshal.AllocHGlobal(bytes.Length);
                         Marshal.Copy(bytes, 0, utf8[i], bytes.Length);
                     }
-                    OmniInvoke.CheckError(OmniInvoke.omniextern_engine_settings_set_selected_signatures(_ptr, utf8, names.Length),
-                        "omniextern_engine_settings_set_selected_signatures");
+                    LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_engine_settings_set_selected_signatures(_ptr, utf8, new UIntPtr((uint)names.Length)),
+                        "litert_lm_engine_settings_set_selected_signatures");
                 }
                 finally
                 {
@@ -403,6 +412,19 @@ namespace Emgu.LiteRT.LM
                 }
                 _selectedSignatures = value;
             }
+        }
+
+        /// <summary>
+        /// Whether the engine writes the debugger's captures (per-token traces and, on the CPU and GPU, intermediate
+        /// activations) under cache_dir/litert_lm_debugger/&lt;session id&gt; (LiteRT-LM v0.20.1, C API 1.1.0; off by
+        /// default). A cache folder must be set (not ":memory" or ":nocache") or engine creation fails. WARNING: the
+        /// captures hold the decoded text and activations computed from the prompt, unencrypted, and the engine never
+        /// deletes them: use it for development only, and delete the folder.
+        /// </summary>
+        public bool EnableDebugger
+        {
+            get { return _enableDebugger; }
+            set { LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_experimental_engine_settings_set_enable_debugger(_ptr, value), "litert_lm_experimental_engine_settings_set_enable_debugger"); _enableDebugger = value; }
         }
 
         /// <summary>
@@ -506,5 +528,14 @@ namespace Emgu.LiteRT.LM
         internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_gpu_enable_metal_residency_set(
             IntPtr settings,
             [MarshalAs(BoolMarshalType)] bool enableMetalResidencySet);
+
+        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
+        internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_selected_signatures(
+            IntPtr settings, IntPtr[] signatures, UIntPtr numSignatures);
+
+        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
+        internal static extern LiteRtLmStatusCode litert_lm_experimental_engine_settings_set_enable_debugger(
+            IntPtr settings,
+            [MarshalAs(BoolMarshalType)] bool enableDebugger);
     }
 }

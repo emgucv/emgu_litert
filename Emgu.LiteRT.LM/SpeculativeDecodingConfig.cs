@@ -16,6 +16,7 @@ namespace Emgu.LiteRT.LM
     public class SpeculativeDecodingConfig : Emgu.LiteRT.Util.UnmanagedObject
     {
         private SpeculativeDecodingMode? _mode;
+        private float? _lenience;
 
         /// <summary>
         /// Create a config that leaves every field to the engine's default until set.
@@ -51,6 +52,25 @@ namespace Emgu.LiteRT.LM
         }
 
         /// <summary>
+        /// The lenience c in [0, 1] of the acceptance test (LiteRT-LM v0.20.1, C API 1.1.0), or null if not set (the engine's
+        /// value, 0 by default). WARNING: any value above 0 gives up speculative decoding's quality guarantee: a drafted token
+        /// that differs from the verifier's sample is still accepted with probability c, so the output can differ from what
+        /// the model itself would produce (1 accepts every drafted token). With 0 the output follows the session's sampling
+        /// distribution exactly. The NPU backend ignores it (it stays exact).
+        /// </summary>
+        public float? Lenience
+        {
+            get { return _lenience; }
+            set
+            {
+                if (value == null)
+                    throw new ArgumentNullException("value", "The lenience can't be unset; create a new config instead.");
+                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_speculative_decoding_config_set_lenience(_ptr, value.Value), "litert_lm_speculative_decoding_config_set_lenience");
+                _lenience = value;
+            }
+        }
+
+        /// <summary>
         /// Release the unmanaged config
         /// </summary>
         protected override void DisposeObject()
@@ -73,6 +93,9 @@ namespace Emgu.LiteRT.LM
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_speculative_decoding_config_set_mode(IntPtr config, SpeculativeDecodingMode mode);
+
+        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
+        internal static extern LiteRtLmStatusCode litert_lm_speculative_decoding_config_set_lenience(IntPtr config, float lenience);
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_speculative_decoding_config(IntPtr settings, IntPtr config);
