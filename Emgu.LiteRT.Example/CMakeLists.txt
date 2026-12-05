@@ -92,5 +92,7 @@ ENDIF()
 
 add_subdirectory(Inception.Console.Lite)
 
+add_subdirectory(CodingAgent)
+
 add_subdirectory(CVInterop.Lite)
 

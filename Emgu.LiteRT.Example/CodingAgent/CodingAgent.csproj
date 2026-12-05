@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- No TargetFramework here: the generated Directory.Build.props sets net<major>.0 of the dotnet CMake found. -->
+    <AssemblyName>CodingAgent</AssemblyName>
+    <Platforms>AnyCPU;x86;x64</Platforms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- The harness' file access, compaction and loop options are experimental (MAAI001); this demo uses a few of them. -->
+    <NoWarn>$(NoWarn);MAAI001</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TensorflowBinaryDir>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\lib))</TensorflowBinaryDir>
+    <OutputPath>$(TensorflowBinaryDir)\Build\$(AssemblyName)\$(Platform)\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+
+  <!-- Microsoft Agent Framework's harness: the agent loop, tool approval and context compaction over any IChatClient
+       (here Emgu.LiteRT.LM.Extensions.AI's, so the model runs on this machine). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageReference Include="Microsoft.Agents.AI.Harness" Version="1.28.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Emgu.LiteRT.Util\NetStandard\Emgu.LiteRT.Util.csproj" />
+    <ProjectReference Include="..\..\Emgu.LiteRT.LM\NetStandard\Emgu.LiteRT.LM.csproj" />
+    <ProjectReference Include="..\..\Emgu.LiteRT.LM.Models\NetStandard\Emgu.LiteRT.LM.Models.csproj" />
+    <ProjectReference Include="..\..\Emgu.LiteRT.LM.Extensions.AI\NetStandard\Emgu.LiteRT.LM.Extensions.AI.csproj" />
+    <ProjectReference Include="..\..\Emgu.LiteRT.LM.Agents\NetStandard\Emgu.LiteRT.LM.Agents.csproj" />
+  </ItemGroup>
+
+  <Import Project="..\..\Emgu.LiteRT.Runtime\Windows\Emgu.TF.Lite.Runtime.Windows.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('windows'))" />
+  <Import Project="..\..\Emgu.LiteRT.Runtime\Mac\Emgu.TF.Lite.Runtime.Mac.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('osx'))" />
+  <Import Project="..\..\Emgu.LiteRT.Runtime\Ubuntu\Emgu.TF.Lite.Runtime.Ubuntu.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('linux'))" />
+  <!-- The Debian (linux-arm/linux-arm64) natives, only when they have been built: the shared project warns otherwise. -->
+  <Import Project="..\..\Emgu.LiteRT.Runtime\Debian\Emgu.TF.Lite.Runtime.Debian.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('linux')) AND (Exists('$(MSBuildThisFileDirectory)..\..\lib\runtimes\linux-arm64\native\libtfliteextern.so') OR Exists('$(MSBuildThisFileDirectory)..\..\lib\runtimes\linux-arm\native\libtfliteextern.so'))" />
+
+</Project>

@@ -287,7 +287,7 @@ The chat page is built on the reusable chat libraries:
 - `Emgu.LiteRT.LM.Chat.Sqlite`'s `ChatHistoryStore` for saved chats, with its `SqliteAgentMemoryStore` and `SqliteAgentGoalStore` for the memories and goals.
 
 See [CHAT_LIBRARY_PLAN.md](history/CHAT_LIBRARY_PLAN.md) and [CHAT_VOICE_AND_HISTORY_PLAN.md](history/CHAT_VOICE_AND_HISTORY_PLAN.md);
-[`Emgu.LiteRT.Example/MauiChat`](../MauiChat/README.md) is a minimal app using them.
+[`Emgu.LiteRT.Example/MauiChat`](../MauiChat/README.md) is a minimal app using them, and [`Emgu.LiteRT.Example/CodingAgent`](../CodingAgent/README.md) is a console coding agent on the same models.
 
 - Choosing a model you haven't downloaded yet shows its download size (Qwen3 0.6B ~350 MB, Qwen3.5 0.8B ~1.3 GB, 2B ~2.1 GB,
   Gemma 4 E2B ~2.6 GB, E4B ~3.7 GB, Qwen3.5 4B ~2.8 GB) with a Download button; models already on the device start
