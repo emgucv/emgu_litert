@@ -152,9 +152,9 @@ public class SettingsPage : ContentPage
     // ---------- Models: what the demos downloaded, with sizes, and delete ----------
 
     // Exactly what each demo downloads, by name, and nothing else: on Mac Catalyst the "cache" folder is the user's
-    // whole ~/Library/Caches and LocalApplicationData is ~/Documents, both shared with everything else on the Mac.
-    // The detectors write into FileSystem.CacheDirectory (DetectorFactory, SoundEventsPage); the older TF Lite models
-    // (COCO SSD, MobileNet, Inception) into a folder of LocalApplicationData.
+    // whole ~/Library/Caches and the download folder (DownloadableFile.DataFolder) ~/Library/Application Support, both
+    // shared with everything else on the Mac. The detectors write into FileSystem.CacheDirectory (DetectorFactory,
+    // SoundEventsPage); the older TF Lite models (COCO SSD, MobileNet, Inception) into a folder of DataFolder.
     private static readonly (string Name, string[] Cache, string[] AppData)[] KnownModels =
     {
         ("coco ssd mobilenet", new string[0], new[] { "CocoSsdMobilenetV3" }),
@@ -171,7 +171,8 @@ public class SettingsPage : ContentPage
         ("sound events", new[] { "yamnet.tflite" }, new string[0]),
     };
 
-    private static string AppDataFolder => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    // Where DownloadableFile puts its downloads: LocalApplicationData, except ~/Library/Application Support on Mac Catalyst.
+    private static string AppDataFolder => Emgu.LiteRT.Util.DownloadableFile.DataFolder;
 
     // The chat's models (LiteRT-LM's folder); deleted from the chat's own storage page, which also stops the model first.
     private static string ChatModelFolder => System.IO.Path.Combine(AppDataFolder, Emgu.LiteRT.LM.Models.LanguageModel.DefaultLocalSubfolder);

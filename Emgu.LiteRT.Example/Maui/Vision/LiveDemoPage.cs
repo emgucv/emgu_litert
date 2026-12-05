@@ -250,15 +250,8 @@ internal sealed class LiveDemoPage : ContentPage
         await StartCameraAsync();
     }
 
-    // How far to turn each frame clockwise. On Mac Catalyst the camera is read through OpenCV's capture, whose Apple
-    // backend there is the iOS one (cap_avfoundation.mm): it turns every frame a quarter turn clockwise (transpose and
-    // flip, for a phone held upright), so a Mac's landscape camera came out on its side; the frame is turned back.
-    private int FrameRotation() =>
-#if MACCATALYST
-        270;
-#else
-        LiveCamera.FrameRotation(_front) ?? 0;
-#endif
+    // How far to turn each frame clockwise (the library's answer: Android's sensor angle, 270 on Mac Catalyst).
+    private int FrameRotation() => LiveCamera.FrameRotation(_front) ?? 0;
 
     private void OnDisplayChanged(object sender, DisplayInfoChangedEventArgs e) =>
         Volatile.Write(ref _rotation, FrameRotation());
