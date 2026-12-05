@@ -230,6 +230,8 @@ public sealed class LiteRtLmChatPage : ChatPage
             AutoSave = false,
             Settings = MoveSearchModelSetting(new ChatSettingsAdapter()),
             ShowBackButton = true,
+            // The title has a row of its own in ChatTemplates.xaml, so it stays on narrow screens too.
+            ShowTitleWhenNarrow = true,
             ShowCpuThreads = true,
             ReplySpeaker = parts.Camera.ReplySpeaker,
             ConfigureEngine = settings =>
@@ -532,10 +534,6 @@ public sealed class LiteRtLmChatPage : ChatPage
         base.OnSizeAllocated(width, height);
         if (width <= 0)
             return;
-        // The library's page hides its title below its wide layout's width (a header bar too small for it); here the
-        // title has a row of its own, shown at every width.
-        if (GetTemplateChild("PART_Title") is Label shownTitle)
-            shownTitle.IsVisible = true;
         // The library's side panel shows from 820 wide; the header and card switch with it.
         bool narrow = width < 820;
         if (_narrowHeader == narrow)
