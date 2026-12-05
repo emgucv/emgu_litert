@@ -64,6 +64,7 @@ Directory.Build.props
 /Emgu.LiteRT.Runtime/Maui/OpenCL/Android/docs/
 /Emgu.LiteRT.Runtime/Maui/Metal/Mac/docs/
 /Emgu.LiteRT.Runtime/Maui/Metal/iOS/docs/
+/Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/docs/
 /platforms/nuget/*/Package.nuspec
 # Generated from cmake/UseRidGraph.props.in for the Linux packages
 /platforms/nuget/*/*.props
@@ -77,6 +78,7 @@ Directory.Build.props
 /platforms/nuget/Emgu.LiteRT.Metal.runtime.macos/README.md
 /platforms/nuget/Emgu.LiteRT.LM.runtime.macos/README.md
 /platforms/nuget/Emgu.LiteRT.WebGPU.runtime.windows/README.md
+/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.macos/README.md
 
 # NuGet packages produced by the build
 /platforms/nuget/*.nupkg
