@@ -168,6 +168,21 @@ internal static class Theme
         Content = content
     };
 
+    /// <summary>
+    /// A <see cref="Label.CharacterSpacing"/> of <paramref name="em"/> em (a fraction of the font size; negative tightens) for a label of
+    /// <paramref name="fontSize"/>. Android's handler turns the spacing into em by dividing it by 12 whatever the font size, so a spacing
+    /// computed from the size (-size * 0.05) made the big titles run into each other there ("emgulitert"); the other platforms
+    /// take the spacing in device units.
+    /// </summary>
+    public static double Tracking(double fontSize, double em)
+    {
+#if ANDROID
+        return em * 12;
+#else
+        return em * fontSize;
+#endif
+    }
+
     /// <summary>Small uppercase, letter-spaced grey heading, e.g. "INPUT IMAGE".</summary>
     public static Label SectionTitle(string text) => new Label
     {
@@ -333,7 +348,7 @@ internal static class Theme
             Text = title.ToLowerInvariant(),
             FontFamily = HeroFont,
             FontSize = titleSize,
-            CharacterSpacing = -titleSize * 0.05,
+            CharacterSpacing = Tracking(titleSize, -0.05),
             LineHeight = 0.95,
             TextColor = PrimaryText,
             // The giant title keeps its size: the largest text sizes would break it in the middle of a word.

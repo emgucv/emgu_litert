@@ -253,7 +253,7 @@ public partial class MainPage : ContentPage
         };
 
         // ---------- Filter chips + grid / list switch ----------
-        var sectionTitle = new Label { FontFamily = Theme.HeroFont, FontSize = 26, CharacterSpacing = -0.6, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center };
+        var sectionTitle = new Label { FontFamily = Theme.HeroFont, FontSize = 26, CharacterSpacing = Theme.Tracking(26, -0.6 / 26), TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center };
         SemanticProperties.SetHeadingLevel(sectionTitle, SemanticHeadingLevel.Level2);
         var sectionNote = new Label { FontFamily = Theme.BodyFont, FontSize = 13, TextColor = Theme.MutedText, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.End };
         var chips = new List<(Border Chip, Label Label, int Group)>();
@@ -461,7 +461,7 @@ public partial class MainPage : ContentPage
             var wordmark = wide ? wideWordmark : phoneWordmark;
             double size = wide ? Math.Clamp((width - 2 * pad - 460) / 6.0, 64, 190) : Math.Clamp((width - 2 * pad) / 6.0, 48, 110);
             wordmark.FontSize = size;
-            wordmark.CharacterSpacing = -size * 0.05;
+            wordmark.CharacterSpacing = Theme.Tracking(size, -0.05);
             wordmark.Padding = new Thickness(0, 0, size * 0.1, 0);
             if (!wide)
                 wordmark.Margin = new Thickness(-size * 0.03, 18, 0, 0);
@@ -630,7 +630,7 @@ public partial class MainPage : ContentPage
             Children =
             {
                 new Label { Text = "LIVE CAMERA", FontFamily = Theme.TitleFont, FontSize = 12, CharacterSpacing = 1.6, TextColor = Theme.SecondaryText },
-                new Label { Text = "what should it detect?", FontFamily = Theme.HeroFont, FontSize = 30, CharacterSpacing = -1.2, LineHeight = 0.95, TextColor = Theme.PrimaryText },
+                new Label { Text = "what should it detect?", FontFamily = Theme.HeroFont, FontSize = 30, CharacterSpacing = Theme.Tracking(30, -0.04), LineHeight = 0.95, TextColor = Theme.PrimaryText },
             }
         }, 0, 0);
         header.Add(closeBtn, 1, 0);
@@ -954,7 +954,7 @@ public partial class MainPage : ContentPage
                 Children =
                 {
                     kicker,
-                    new Label { Text = "chat", FontFamily = Theme.HeroFont, FontSize = 40, CharacterSpacing = -2, LineHeight = 0.95, TextColor = white, FontAutoScalingEnabled = false },
+                    new Label { Text = "chat", FontFamily = Theme.HeroFont, FontSize = 40, CharacterSpacing = Theme.Tracking(40, -0.05), LineHeight = 0.95, TextColor = white, FontAutoScalingEnabled = false },
                     new Label { Text = onDevice ? "Gemma 4 · Qwen · on device" : "Claude · your own server", FontFamily = Theme.BodyFont, FontSize = 13, TextColor = grey }
                 }
             }, 0, 0);
@@ -1029,7 +1029,7 @@ public partial class MainPage : ContentPage
             Children =
             {
                 kicker,
-                new Label { Text = "chat", FontFamily = Theme.HeroFont, FontSize = 104, CharacterSpacing = -5, LineHeight = 0.9, TextColor = white, FontAutoScalingEnabled = false },
+                new Label { Text = "chat", FontFamily = Theme.HeroFont, FontSize = 104, CharacterSpacing = Theme.Tracking(104, -5.0 / 104), LineHeight = 0.9, TextColor = white, FontAutoScalingEnabled = false },
                 new Label { Text = chat.Description + ".", FontFamily = Theme.BodyFont, FontSize = 19, LineHeight = 1.3, TextColor = grey, MaximumWidthRequest = 480, HorizontalOptions = LayoutOptions.Start },
                 buttons,
                 new BoxView { HeightRequest = 1, Color = Color.FromArgb("#2A2A2A"), Margin = new Thickness(0, 6, 0, 0) },

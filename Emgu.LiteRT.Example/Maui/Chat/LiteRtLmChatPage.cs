@@ -561,7 +561,7 @@ public sealed class LiteRtLmChatPage : ChatPage
         if (GetTemplateChild("PART_Title") is Label title)
         {
             title.FontSize = narrow ? 36 : 64;
-            title.CharacterSpacing = -title.FontSize * 0.05;
+            title.CharacterSpacing = Theme.Tracking(title.FontSize, -0.05);
         }
         // Wide, the tag, the model and the subtitle sit beside the title (as Emgu CV's); narrow, under it.
         if (GetTemplateChild("DEMO_Meta") is View meta)
