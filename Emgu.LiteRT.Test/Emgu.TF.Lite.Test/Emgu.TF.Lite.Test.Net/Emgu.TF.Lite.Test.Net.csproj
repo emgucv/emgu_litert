@@ -53,6 +53,7 @@
     <Compile Include="..\UnitTestModelCaches.cs" Link="UnitTestModelCaches.cs" />
     <Compile Include="..\UnitTestChatContextWindow.cs" Link="UnitTestChatContextWindow.cs" />
     <Compile Include="..\UnitTestReplySpeechText.cs" Link="UnitTestReplySpeechText.cs" />
+    <Compile Include="..\UnitTestMedGemma.cs" Link="UnitTestMedGemma.cs" />
     <Compile Include="..\UnitTestEmojiShortcodes.cs" Link="UnitTestEmojiShortcodes.cs" />
     <Compile Include="..\UnitTestGoalHistory.cs" Link="UnitTestGoalHistory.cs" />
     <Compile Include="..\UnitTestGoalReminders.cs" Link="UnitTestGoalReminders.cs" />
