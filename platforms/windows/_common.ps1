@@ -63,9 +63,7 @@ function Find-VsWhereInstallPath {
 function Find-VisualStudioDevenv {
     <#
     VS2017/VS2019/VS2022/VS2026 devenv.com discovery via vswhere - identical across
-    build_emgu_litert.ps1, bazel_build_litert.ps1 and cmake_build_litert.ps1 (which only
-    consumes the VS2017/VS2019/VS2022 members - its original .bat predates VS2026, so it never
-    checks that one).
+    build_emgu_litert.ps1, bazel_build_litert.ps1 and cmake_build_litert.ps1.
     #>
     $vs2017Dir = Find-VsWhereInstallPath -VsWhereArgs @("-version", "[15.0,16.0)")
     $vs2019Dir = Find-VsWhereInstallPath -VsWhereArgs @("-version", "[16.0,17.0)")

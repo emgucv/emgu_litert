@@ -112,13 +112,14 @@ $VS2012 = "$($env:VS110COMNTOOLS)..\IDE\devenv.com"
 $VS2013 = "$($env:VS120COMNTOOLS)..\IDE\devenv.com"
 $VS2015 = "$($env:VS140COMNTOOLS)..\IDE\devenv.com"
 
-# VS2017/2019/2022 via Find-VisualStudioDevenv (shared with build_emgu_litert.ps1 /
-# bazel_build_litert.ps1 - see _common.ps1). This .bat predates VS2026, so that member is
-# simply left unused here, matching the original.
+# VS2017/2019/2022/2026 via Find-VisualStudioDevenv (shared with build_emgu_litert.ps1 /
+# bazel_build_litert.ps1 - see _common.ps1). The original .bat predates VS2026; it is the
+# newest, so it wins when installed (checked last below).
 $Vs = Find-VisualStudioDevenv
 $VS2017Dir = $Vs.VS2017Dir; $VS2017 = $Vs.VS2017
 $VS2019Dir = $Vs.VS2019Dir; $VS2019 = $Vs.VS2019
 $VS2022Dir = $Vs.VS2022Dir; $VS2022 = $Vs.VS2022
+$VS2026Dir = $Vs.VS2026Dir; $VS2026 = $Vs.VS2026
 
 # $VSBuildTools is computed here exactly like the .bat's VS_BUILDTOOLS, but - same as the .bat -
 # it's never actually referenced anywhere afterward. Kept for fidelity.
@@ -160,6 +161,7 @@ if (Test-Path $VS2015) { $Devenv = $VS2015 }
 if (Test-Path $VS2017) { $Devenv = $VS2017 }
 if (Test-Path $VS2019) { $Devenv = $VS2019 }
 if (Test-Path $VS2022) { $Devenv = $VS2022 }
+if ($VS2026Dir -and (Test-Path $VS2026)) { $Devenv = $VS2026 }
 
 # SET_BUILD_TYPE
 $BuildTypeArgs = @()
@@ -176,6 +178,7 @@ if ($Devenv -eq $VS2015) { $BuildTypeArgs = @("/Build", "Release", "/project", $
 if ($Devenv -eq $VS2017) { $BuildTypeArgs = @("/Build", "Release", "/project", $Project) }
 if ($Devenv -eq $VS2019) { $BuildTypeArgs = @("/Build", "Release", "/project", $Project) }
 if ($Devenv -eq $VS2022) { $BuildTypeArgs = @("/Build", "Release", "/project", $Project) }
+if ($Devenv -eq $VS2026) { $BuildTypeArgs = @("/Build", "Release", "/project", $Project) }
 
 # SET_CLEAN_TYPE - $CleanTypeArgs is computed here exactly like the .bat's CLEAN_TYPE, but -
 # same as the .bat, whose protobuf clean/rebuild steps that would have used it are commented
@@ -194,6 +197,7 @@ if ($Devenv -eq $VS2015) { $CleanTypeArgs = @("/Clean", "Release") }
 if ($Devenv -eq $VS2017) { $CleanTypeArgs = @("/Clean", "Release") }
 if ($Devenv -eq $VS2019) { $CleanTypeArgs = @("/Clean", "Release") }
 if ($Devenv -eq $VS2022) { $CleanTypeArgs = @("/Clean", "Release") }
+if ($Devenv -eq $VS2026) { $CleanTypeArgs = @("/Clean", "Release") }
 
 # CMAKE_CONF: legacy devenv/MSBuild generators use the single-string "Visual Studio NN[ mode]"
 # form; VS2019/2022 use the modern form (a plain generator name plus a separate -A <arch> flag)
@@ -212,11 +216,33 @@ if ($Devenv -eq $VS2015) { $CmakeConf = @("Visual Studio 14$OsMode") }
 if ($Devenv -eq $VS2017) { $CmakeConf = @("Visual Studio 15$OsMode") }
 if ($Devenv -eq $VS2019) { $CmakeConf = @("Visual Studio 16") + $BuildArch }
 if ($Devenv -eq $VS2022) { $CmakeConf = @("Visual Studio 17") + $BuildArch }
+if ($Devenv -eq $VS2026) {
+    $CmakeConf = @("Visual Studio 18 2026") + $BuildArch
+    # The VS2026 generator needs CMake 4.2 or later. If the CMake found above is older (it doesn't list the generator),
+    # use the one Visual Studio 2026 ships.
+    $CmakeHelp = (& $Cmake --help 2>$null) -join "`n"
+    $Vs2026Cmake = Join-Path $VS2026Dir "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
+    if (($CmakeHelp -notmatch 'Visual Studio 18 2026') -and (Test-Path $Vs2026Cmake)) {
+        Write-Host "$Cmake has no Visual Studio 18 2026 generator; using $Vs2026Cmake"
+        $Cmake = $Vs2026Cmake
+    }
+}
+Write-Host "Using $Devenv, CMake generator: $($CmakeConf -join ' ')"
 
 Set-Location "litertextern\tfliteextern"
 
 if (-not (Test-Path $BuildFolder)) { New-Item -ItemType Directory -Path $BuildFolder | Out-Null }
 Set-Location $BuildFolder
+
+# A build folder configured with another Visual Studio (e.g. VS2022 before VS2026 was installed) makes CMake stop with
+# "Generator ... does not match the generator used previously". Say what to do instead of failing in the middle.
+$CacheGenerator = if (Test-Path "CMakeCache.txt") { (Select-String -Path "CMakeCache.txt" -Pattern '^CMAKE_GENERATOR:INTERNAL=(.*)$' | Select-Object -First 1).Matches.Groups[1].Value } else { $null }
+if ($CacheGenerator -and $CmakeConf.Count -gt 0 -and -not $CacheGenerator.StartsWith($CmakeConf[0])) {
+    $BuildPath = (Get-Location).Path
+    Set-Location "..\..\.."
+    Pop-Location
+    throw "$BuildPath was configured with '$CacheGenerator', not '$($CmakeConf[0])'. Delete its CMakeCache.txt and CMakeFiles folder (or the whole folder) and run again."
+}
 
 & $Cmake ".." "-DCMAKE_BUILD_TYPE=Release" "-G" @CmakeConf @CmakeXnnFlags "-DPYTHON_EXECUTABLE=$PythonExecutable" "-DTFLITE_ENABLE_MMAP:BOOL=OFF" "-DTFLITE_ENABLE_NNAPI:BOOL=OFF" "-Dtensorflow_BUILD_PYTHON_BINDINGS:BOOL=OFF"
 
