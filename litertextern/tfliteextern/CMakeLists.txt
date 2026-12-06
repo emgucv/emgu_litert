@@ -33,8 +33,10 @@ SET(CPACK_PACKAGE_VERSION_PATCH ${LITERT_VERSION_PATCH})
 # and link tfliteextern dynamically against its libLiteRt shared library, instead of statically linking the
 # TFLite runtime into tfliteextern - the same split the macOS/Android Bazel builds use. libLiteRt exports the
 # TfLite* C API tfliteextern needs (on Apple, LiteRT's CMake links it with -all_load and no export list) as
-# well as the LiteRt* C API Emgu.LiteRT P/Invokes directly, so one runtime serves both. On by default for
-# macOS only; the Windows/Linux CMake builds keep the statically linked tfliteextern.
+# well as the LiteRt* C API Emgu.LiteRT P/Invokes directly, so one runtime serves both. On Linux LiteRT's CMake hides
+# TfLite*, so the version script is replaced below (export_litert_tflite_runtime_cmake_linux.lds). On by default for
+# macOS only; platforms/debian/*/cmake_build_tflite turns it on for arm64; the Windows CMake build keeps the
+# statically linked tfliteextern.
 IF(APPLE AND NOT IOS)
   SET(TFLITEEXTERN_LINK_LITERT_DEFAULT ON)
 ELSE()
@@ -63,7 +65,9 @@ ELSE()
   FOREACH(TFLITEEXTERN_VERSION_FILE
       "${CMAKE_CURRENT_SOURCE_DIR}/../../lib/runtimes/win-x64/native/tflite_version.txt"
       "${CMAKE_CURRENT_SOURCE_DIR}/../../lib/runtimes/osx/native/tflite_version.txt"
-      "${CMAKE_CURRENT_SOURCE_DIR}/../../lib/ios/tflite_version.txt")
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../lib/ios/tflite_version.txt"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../lib/runtimes/linux-arm64/native/tflite_version.txt"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../lib/runtimes/linux-arm/native/tflite_version.txt")
     IF(TFLITEEXTERN_TF_VERSION_TEXT STREQUAL "" AND EXISTS "${TFLITEEXTERN_VERSION_FILE}")
       FILE(STRINGS "${TFLITEEXTERN_VERSION_FILE}" TFLITEEXTERN_TF_VERSION_TEXT LIMIT_COUNT 1)
     ENDIF()
@@ -271,11 +275,29 @@ IF(TFLITEEXTERN_LINK_LITERT)
     RUNTIME_OUTPUT_DIRECTORY ${TFLITEEXTERN_OUTPUT_DIRECTORY}
     INSTALL_NAME_DIR "@rpath"
     BUILD_WITH_INSTALL_NAME_DIR ON)
-  set_target_properties(tfliteextern PROPERTIES
-    INSTALL_NAME_DIR "@rpath"
-    BUILD_WITH_INSTALL_NAME_DIR ON
-    INSTALL_RPATH "@loader_path"
-    BUILD_WITH_INSTALL_RPATH ON)
+  IF(APPLE)
+    set_target_properties(tfliteextern PROPERTIES
+      INSTALL_NAME_DIR "@rpath"
+      BUILD_WITH_INSTALL_NAME_DIR ON
+      INSTALL_RPATH "@loader_path"
+      BUILD_WITH_INSTALL_RPATH ON)
+  ELSEIF(UNIX AND NOT ANDROID)
+    # Linux: libtfliteextern.so finds libLiteRt.so next to itself ($ORIGIN), as the Bazel builds' do.
+    set_target_properties(tfliteextern PROPERTIES
+      INSTALL_RPATH "$ORIGIN"
+      BUILD_WITH_INSTALL_RPATH ON)
+    # LiteRT's CMake links libLiteRt.so with build_common/export_litert_runtime_cmake_linux.lds, which hides every
+    # TfLite* function (libtfliteextern.so needs them) and LiteRtGetStatusString (Emgu.LiteRT calls it). litert is a
+    # pristine submodule, so replace that version script on the target with ours, which exports what the Bazel
+    # libLiteRt.so exports (LiteRt*, TfLite*) plus the CMake script's Lrt*.
+    get_target_property(LITERT_SHARED_LINK_OPTIONS litert_runtime_c_api_shared_lib LINK_OPTIONS)
+    list(FILTER LITERT_SHARED_LINK_OPTIONS EXCLUDE REGEX "--version-script=")
+    list(APPEND LITERT_SHARED_LINK_OPTIONS
+      "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/export_litert_tflite_runtime_cmake_linux.lds")
+    set_target_properties(litert_runtime_c_api_shared_lib PROPERTIES
+      LINK_OPTIONS "${LITERT_SHARED_LINK_OPTIONS}"
+      LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/export_litert_tflite_runtime_cmake_linux.lds")
+  ENDIF()
 ENDIF()
 
 # Same marker the Bazel build scripts write: the TFLite version, read by the top level CMakeLists.txt to version the

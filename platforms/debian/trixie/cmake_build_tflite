@@ -8,7 +8,15 @@ if [ $SYSTEM_ARCH == "64" ]
 then
     OUT_FOLDER="runtimes/linux-arm64/native"
     CMAKE_XNN_FLAGS=-DTFLITE_ENABLE_XNNPACK:BOOL=ON
-    EXTRA_CMAKE_FLAGS=
+    # Build LiteRT's own runtime, libLiteRt.so (LiteRT's CMake project, litert/litert, which builds litert/tflite
+    # itself), and libtfliteextern.so linked dynamically against it - the split the Bazel build makes (see
+    # TFLITEEXTERN_LINK_LITERT in litertextern/tfliteextern/CMakeLists.txt, which also replaces LiteRT's Linux
+    # version script so libLiteRt.so exports TfLite*). No GPU or NPU accelerator, as in the Bazel build for the Pi.
+    # CMAKE_BUILD_TYPE: the Makefile generator ignores --config; CMAKE_POLICY_VERSION_MINIMUM: as LiteRT's presets,
+    # for CMake 4.
+    EXTRA_CMAKE_FLAGS="-DTFLITEEXTERN_LINK_LITERT=ON -DLITERT_ENABLE_GPU=OFF -DLITERT_ENABLE_NPU=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+    # Only tfliteextern (and libLiteRt, which it links), not LiteRT's tools and examples.
+    BUILD_TARGET="--target tfliteextern"
     JOB_COUNT=2
 else
     OUT_FOLDER="runtimes/linux-arm/native"
@@ -68,6 +76,6 @@ mkdir -p build
 cd build
 
 cmake $CMAKE_XNN_FLAGS $EXTRA_CMAKE_FLAGS ..    #-DCMAKE_VERBOSE_MAKEFILE=ON
-cmake --build . --config Release --parallel $JOB_COUNT
+cmake --build . --config Release $BUILD_TARGET --parallel $JOB_COUNT
 
 echo Output written to lib/$OUT_FOLDER
