@@ -24,6 +24,12 @@ namespace Emgu.LiteRT.LM
         private static bool _done;
 
         /// <summary>
+        /// The full path of the liblitert-lm.dll <see cref="EnsureLoaded"/> loaded, or null (another platform, or the
+        /// DLL was left to DllImport's search).
+        /// </summary>
+        public static string LoadedLiteRtLmPath { get; private set; }
+
+        /// <summary>
         /// The full path of <paramref name="fileName"/> in <paramref name="baseDirectory"/> or, failing that, in its
         /// runtimes\win-&lt;arch&gt;\native folder; null if it is in neither.
         /// </summary>
@@ -74,7 +80,7 @@ namespace Emgu.LiteRT.LM
                     if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                         return;
                     // liblitert-lm first: libomniextern imports it.
-                    Load(LiteRtLmInvoke.LiteRtLmLibrary + ".dll");
+                    LoadedLiteRtLmPath = Load(LiteRtLmInvoke.LiteRtLmLibrary + ".dll");
                     Load(OmniInvoke.OmniLibrary + ".dll");
                 }
                 catch (Exception e)
@@ -85,7 +91,8 @@ namespace Emgu.LiteRT.LM
 #endif
         }
 
-        private static void Load(string fileName)
+        // Returns the path it loaded, or null.
+        private static string Load(string fileName)
         {
             string path = null;
             foreach (string directory in BaseDirectories())
@@ -97,12 +104,16 @@ namespace Emgu.LiteRT.LM
             if (path == null)
             {
                 Trace.WriteLine("LiteRtLmNativeLoader: " + fileName + " not found; DllImport searches as usual.");
-                return;
+                return null;
             }
             // A rooted path loads with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: libLiteRt.dll, libGemmaModelConstraintProvider.dll
             // and the MSVC runtime are found next to it.
             if (Emgu.LiteRT.Util.Toolbox.LoadLibrary(path) == IntPtr.Zero)
+            {
                 Trace.WriteLine("LiteRtLmNativeLoader: could not load " + path);
+                return null;
+            }
+            return path;
         }
 
         private static string[] BaseDirectories()

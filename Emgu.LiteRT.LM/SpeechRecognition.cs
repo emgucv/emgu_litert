@@ -187,6 +187,8 @@ namespace Emgu.LiteRT.LM
                 throw new ArgumentNullException("modelPath");
             if (String.Equals(backend, "gpu", StringComparison.OrdinalIgnoreCase))
                 Emgu.LiteRT.Util.AcceleratorPlugins.Load();
+            // Its caches go to the model file's folder (omniextern_engine_create takes no cache folder).
+            CompiledModelCache.ClearIfRuntimeChanged(CompiledModelCache.CacheFolder(modelPath, null));
             OmniInvoke.CheckError(OmniInvoke.omniextern_engine_create(LiteRtLmInvoke.ToUtf8(modelName), LiteRtLmInvoke.ToUtf8(modelPath),
                 LiteRtLmInvoke.ToUtf8(tokenizerPath), LiteRtLmInvoke.ToUtf8(backend ?? "cpu"), numThreads, overlapRatio,
                 LiteRtLmInvoke.ToUtf8(textMerger), out _ptr), "omniextern_engine_create");

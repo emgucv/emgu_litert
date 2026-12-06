@@ -877,7 +877,9 @@ namespace Emgu.TF.Lite.Test
             String page = (await Emgu.LiteRT.LM.Agents.AgentTools.ReadWebPage().InvokeAsync(
                 new AIFunctionArguments { ["url"] = "https://en.wikipedia.org/wiki/Ada_Lovelace" }))?.ToString();
             Console.WriteLine(page);
-            if (page == null || !page.StartsWith("Page: Ada Lovelace") || !page.Contains("Babbage") || page.Contains("Jump to content")
+            // The page's text follows a note that it is the website's data, not an instruction (AgentTools.UntrustedPageNote).
+            if (page == null || !page.StartsWith("The text of a web page follows") || !page.Contains("\nPage: Ada Lovelace")
+                || !page.Contains("Babbage") || page.Contains("Jump to content")
                 || page.Contains("{{") || page.Contains("\"wt\"") || System.Text.RegularExpressions.Regex.IsMatch(page, @"\[\d+\]"))
                 throw new Exception("Unexpected web page result");
         }

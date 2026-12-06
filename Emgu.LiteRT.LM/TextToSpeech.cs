@@ -33,6 +33,7 @@ namespace Emgu.LiteRT.LM
                 throw new ArgumentNullException("modelPath");
             if (String.Equals(backend, "gpu", StringComparison.OrdinalIgnoreCase))
                 Emgu.LiteRT.Util.AcceleratorPlugins.Load();
+            CompiledModelCache.ClearIfRuntimeChanged(CompiledModelCache.CacheFolder(modelPath, cacheDir));
             OmniInvoke.CheckError(OmniInvoke.omniextern_tts_engine_create(LiteRtLmInvoke.ToUtf8(modelName),
                 LiteRtLmInvoke.ToUtf8(modelPath), LiteRtLmInvoke.ToUtf8(backend ?? "cpu"), numThreads,
                 LiteRtLmInvoke.ToUtf8(language), LiteRtLmInvoke.ToUtf8(voice), LiteRtLmInvoke.ToUtf8(cacheDir), out _ptr),
