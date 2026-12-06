@@ -103,6 +103,21 @@ namespace Emgu.LiteRT.LM
         }
 
         /// <summary>
+        /// Set how this session uses speculative decoding from a whole config: its mode and, since LiteRT-LM v0.20.1 (C API 1.1.0), its
+        /// <see cref="SpeculativeDecodingConfig.Lenience"/>; it overrides the engine's. The config is copied, so it can be disposed
+        /// afterwards; <see cref="SpeculativeDecoding"/> then returns its mode.
+        /// </summary>
+        /// <param name="config">The config</param>
+        public void SetSpeculativeDecoding(SpeculativeDecodingConfig config)
+        {
+            if (config == null)
+                throw new ArgumentNullException("config");
+            LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_session_config_set_speculative_decoding_config(_ptr, config), "litert_lm_session_config_set_speculative_decoding_config");
+            if (config.Mode.HasValue)
+                _speculativeDecoding = config.Mode;
+        }
+
+        /// <summary>
         /// Whether this session uses speculative decoding, if the model supports it
         /// </summary>
         [Obsolete("Use SpeculativeDecoding (litert_lm_session_config_set_enable_speculative_decoding is deprecated in LiteRT-LM's C API 1.0.0).")]

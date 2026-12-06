@@ -1987,6 +1987,230 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
+        // ChatOptions.ToolMode through LiteRT-LM's tool_choice (C API 1.1.0, LiteRT-LM v0.20.1; constrained decoding, the client's default):
+        // a question that doesn't need the tool is answered without calling it (Auto), and the tool is called when it is required (RequireAny) or
+        // named (RequireSpecific, with a second tool the model could pick instead).
+        private static async Task<int[]> RunToolChoice(ChatToolMode mode, bool[] refused)
+        {
+            int secretCalls = 0;
+            int pingCalls = 0;
+            using (Gemma4E2B model = new Gemma4E2B())
+            {
+                await model.Init();
+                LiteRtLmChatClient inner = new LiteRtLmChatClient(model);
+                using (IChatClient client = new ChatClientBuilder(inner).UseFunctionInvocation().Build())
+                {
+                    ChatOptions options = new ChatOptions
+                    {
+                        Tools = new List<AITool>
+                        {
+                            CreateSecretCodeTool(() => secretCalls++),
+                            AIFunctionFactory.Create(() => { pingCalls++; return "pong"; }, "ping", "Returns pong. Only for checking that something is alive.")
+                        },
+                        ToolMode = mode,
+                        MaxOutputTokens = 256
+                    };
+                    ChatResponse response = await client.GetResponseAsync(new List<Microsoft.Extensions.AI.ChatMessage>
+                        { new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, "Say hello in one short sentence.") }, options);
+                    refused[0] = inner.ToolChoiceUnsupported;
+                    Console.WriteLine("ToolMode {0}: secret {1}, ping {2}, tool choice refused by the library: {3}, reply: {4}", mode == null ? "null" : mode.ToString(), secretCalls, pingCalls, refused[0], response.Text);
+                }
+            }
+            return new[] { secretCalls, pingCalls };
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestChatClientToolChoice()
+        {
+            RequireLiteRtLm();
+            bool[] refused = new bool[1];
+            int[] auto = await RunToolChoice(ChatToolMode.Auto, refused);
+            if (auto[0] + auto[1] != 0)
+                throw new Exception("With Auto the greeting should be answered without a tool call (secret " + auto[0] + ", ping " + auto[1] + ")");
+            int[] required = await RunToolChoice(ChatToolMode.RequireAny, refused);
+            if (refused[0])
+                Skip("This build's tool calls are constrained by the Gemma provider: LiteRT-LM refuses a tool choice other than auto (it needs LLGuidance, e.g. the arm64 Linux CPU-only build); the client sent the message without one");
+            if (required[0] + required[1] < 1)
+                throw new Exception("With RequireAny a tool should have been called");
+            int[] specific = await RunToolChoice(ChatToolMode.RequireSpecific("ping"), refused);
+            if (specific[1] < 1)
+                throw new Exception("With RequireSpecific(\"ping\") ping should have been called (secret " + specific[0] + ", ping " + specific[1] + ")");
+        }
+
+        // Gemma4.SmallPrefillOnly selects the main model's signatures through C API 1.1.0's litert_lm_engine_settings_set_selected_signatures
+        // (it went through omniextern before LiteRT-LM v0.20.1).
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestGemma4E2BSmallPrefillOnlyGpu()
+        {
+            RequireLiteRtLm();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (Gemma4E2B model = new Gemma4E2B { SmallPrefillOnly = true })
+            {
+                await model.Init(backend: "gpu");
+                using (Chat chat = model.CreateChat("You are a helpful assistant. Answer in one short sentence."))
+                {
+                    chat.MaxOutputTokens = 64;
+                    ChatReply first = chat.Send("What is the capital of France?");
+                    Console.WriteLine("SmallPrefillOnly reply: {0}", first.Text);
+                    if (!first.Text.Contains("Paris"))
+                        throw new Exception("The reply doesn't name Paris: " + first.Text);
+                }
+            }
+        }
+
+        // LiteRT-LM v0.20.1 checks the sampler parameters when the session is made: top-k and top-p need top_k >= 1.
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestSamplerParamsAreValidated()
+        {
+            String modelPath = await GetModelPath();
+            using (Engine engine = CreateEngine(modelPath))
+            {
+                using (SessionConfig config = CreateSessionConfig())
+                using (SamplerParams bad = new SamplerParams(SamplerType.TopK))
+                {
+                    config.SamplerParams = bad;
+                    LiteRtLmException e = null;
+                    try { engine.CreateSession(config).Dispose(); }
+                    catch (LiteRtLmException ex) { e = ex; }
+                    Console.WriteLine("TopK with top_k 0: {0}", e == null ? "accepted" : e.Message);
+                    if (e == null)
+                        throw new Exception("A top-k sampler with top_k 0 should be refused by LiteRT-LM v0.20.1");
+                    if (e.Status != LiteRtLmStatusCode.InvalidArgument)
+                        throw new Exception("Expected InvalidArgument, got " + e.Status);
+                }
+                using (SessionConfig config = CreateSessionConfig())
+                using (SamplerParams good = new SamplerParams(SamplerType.TopK) { TopK = 40, Temperature = 0.7f })
+                {
+                    config.SamplerParams = good;
+                    using (Session session = engine.CreateSession(config))
+                    {
+                        String answer = session.GenerateContent("What is the capital of France?");
+                        Console.WriteLine("Answer with top_k 40: {0}", answer);
+                        if (String.IsNullOrEmpty(answer))
+                            throw new Exception("No answer with a valid top-k sampler");
+                    }
+                }
+            }
+        }
+
+        // EngineSettings.EnableDebugger (C API 1.1.0): with a cache folder LiteRT-LM writes its captures there (unencrypted, never deleted by it), so the
+        // test uses a folder of its own and deletes it.
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestEngineDebuggerWritesCapturesInTheCacheFolder()
+        {
+            String modelPath = await GetModelPath();
+            String cache = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "litert-debugger-test-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(cache);
+            try
+            {
+                String captureDir;
+                using (EngineSettings settings = new EngineSettings(modelPath, "cpu"))
+                {
+                    settings.CacheDir = cache;
+                    settings.EnableDebugger = true;
+                    using (Engine engine = new Engine(settings))
+                    using (SessionConfig config = CreateSessionConfig())
+                    using (Session session = engine.CreateSession(config))
+                    {
+                        String answer = session.GenerateContent("What is the capital of France?");
+                        Console.WriteLine("Answer: {0}", answer);
+                        captureDir = LiteRtLmExperimental.GetDebugCaptureDir(session);
+                    }
+                }
+                Console.WriteLine("Debug capture folder: {0}", captureDir);
+                bool any = System.IO.Directory.Exists(System.IO.Path.Combine(cache, "litert_lm_debugger"));
+                Console.WriteLine("litert_lm_debugger folder in the cache: {0}", any);
+                if (!any)
+                    throw new Exception("No litert_lm_debugger folder was written to the cache folder");
+            }
+            finally
+            {
+                System.IO.Directory.Delete(cache, true);
+            }
+        }
+
+        // SpeculativeDecodingConfig.Lenience (C API 1.1.0) reaches a real session: Gemma 4 E2B on the GPU with adaptive speculative decoding. Without a lenience
+        // and with 0 the answer is exact; with 0.3 the output may differ from what the model would write (the lossless guarantee is given up): on the Mac it
+        // wrote "The capital of France is the capital of France." for this prompt - printed, not asserted, since it is the documented price, not a rule.
+        // The prompt is in Gemma 4's turn format because the session is raw (ApplyPromptTemplate off).
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestSpeculativeDecodingWithLenienceGpu()
+        {
+            RequireLiteRtLm();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (Gemma4E2B model = new Gemma4E2B())
+            {
+                await model.Init(backend: "gpu");
+                using (LoadedFile file = new LoadedFile(model.DefaultModelFile.LocalFile))
+                    if (!file.HasSpeculativeDecodingSupport)
+                        Skip("The model file has no speculative decoding drafter");
+                Dictionary<String, String> answers = new Dictionary<String, String>();
+                foreach (float? lenience in new float?[] { null, 0f, 0.3f })
+                {
+                    using (SpeculativeDecodingConfig speculative = new SpeculativeDecodingConfig(SpeculativeDecodingMode.Adaptive))
+                    using (SessionConfig config = CreateSessionConfig())
+                    {
+                        if (lenience != null)
+                        {
+                            speculative.Lenience = lenience.Value;
+                            config.SetSpeculativeDecoding(speculative);
+                        }
+                        config.ApplyPromptTemplate = false;
+                        using (Session session = model.Engine.CreateSession(config))
+                        {
+                            String answer = session.GenerateContent("<|turn>user\nWhat is the capital of France? Answer in one short sentence.<turn|>\n<|turn>model\n");
+                            String name = lenience == null ? "none" : lenience.ToString();
+                            Console.WriteLine("Lenience {0}: [{1}]", name, answer);
+                            answers[name] = answer;
+                        }
+                    }
+                }
+                if (!answers["none"].Contains("Paris") || !answers["0"].Contains("Paris"))
+                    throw new Exception("Without a lenience, or with 0, the answer should name Paris: [" + answers["none"] + "] [" + answers["0"] + "]");
+                if (String.IsNullOrWhiteSpace(answers["0.3"]))
+                    throw new Exception("No answer with a lenience of 0.3");
+            }
+        }
+
         // Qwen3.5 4B's file has LiteRT-LM's qwen3_5 tool-call format since revision 7a91b285 (2.8 GB download).
 #if !TEST_MODELS
 #if VS_TEST

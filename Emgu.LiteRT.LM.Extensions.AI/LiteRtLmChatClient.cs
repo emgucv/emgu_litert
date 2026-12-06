@@ -3,6 +3,7 @@
 //----------------------------------------------------------------------------
 
 using System;
+using System.Diagnostics;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -97,6 +98,12 @@ namespace Emgu.LiteRT.LM.Extensions.AI
         /// </summary>
         public bool EnableConstrainedDecoding { get; set; } = true;
 
+        // Set when the library refused a tool choice because its tool calls are not constrained by LLGuidance (see GetToolChoiceJson).
+        private volatile bool _toolChoiceUnsupported;
+
+        /// <summary>Whether the library refused a tool choice (its tool calls are not constrained by LLGuidance), so the client sends none.</summary>
+        internal bool ToolChoiceUnsupported { get { return _toolChoiceUnsupported; } }
+
         /// <summary>
         /// Whether to keep constrained decoding for a request that has both tools and thinking
         /// (<see cref="ChatOptions.Reasoning"/>). On by default. Turn it off with a LiteRT-LM build on Windows that doesn't have
@@ -162,6 +169,8 @@ namespace Emgu.LiteRT.LM.Extensions.AI
             if (EnableContextManagement && enableThinking == true && MaxThinkingTokens <= 0)
                 throw new ArgumentOutOfRangeException(nameof(MaxThinkingTokens), "Thinking needs a positive token budget.");
             bool constrained = EnableConstrainedDecoding && toolsJson != null && (enableThinking != true || EnableConstrainedDecodingWithThinking);
+            // Per message, not part of the conversation's settings: LiteRT-LM (C API 1.1.0) only applies it with constrained decoding.
+            String toolChoiceJson = constrained && !_toolChoiceUnsupported ? GetToolChoiceJson(options) : null;
             String settingsKey = String.Join("\u0001", new[] { systemMessage ?? "", toolsJson ?? "", enableThinking.ToString(), maxOutputTokens.ToString(), constrained.ToString(), EnableContextManagement.ToString(), MaxThinkingTokens.ToString() });
             List<String> keys = turns.Select(GetMessageKey).ToList();
 
@@ -236,13 +245,33 @@ namespace Emgu.LiteRT.LM.Extensions.AI
                 ConcurrentQueue<String> chunks = new ConcurrentQueue<String>();
                 SemaphoreSlim chunkReady = new SemaphoreSlim(0);
                 using var generation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                using var optional = EnableContextManagement ? new ConversationOptionalArgs { MaxOutputTokens = outputBudget } : null;
+                using var optional = EnableContextManagement || toolChoiceJson != null ? new ConversationOptionalArgs() : null;
+                if (optional != null && EnableContextManagement) optional.MaxOutputTokens = outputBudget;
+                if (optional != null && toolChoiceJson != null) optional.ToolChoice = toolChoiceJson;
                 using var roundThinking = EnableContextManagement && enableThinking == true ? new ThinkingConfig { EnableThinking = true, ThinkingTokenBudget = thinkingBudget } : null;
                 if (optional != null && roundThinking != null) optional.ThinkingConfig = roundThinking;
-                Task<String[]> send = conversation.Conversation.SendMessageStreamAsync(
-                    messageJson,
-                    chunk => { chunks.Enqueue(chunk); chunkReady.Release(); },
-                    optional, null, generation.Token);
+                Task<String[]> send;
+                try
+                {
+                    send = conversation.Conversation.SendMessageStreamAsync(
+                        messageJson,
+                        chunk => { chunks.Enqueue(chunk); chunkReady.Release(); },
+                        optional, null, generation.Token);
+                }
+                catch (LiteRtLmException ex) when (toolChoiceJson != null && ex.Status == LiteRtLmStatusCode.FailedPrecondition
+                    && ex.ErrorMessage != null && ex.ErrorMessage.Contains("tool_choice"))
+                {
+                    // A build whose tool calls are constrained by the Gemma provider (the default natives) refuses a tool choice other than
+                    // "auto": "tool_choice other than \"auto\" requires LLGuidance tool call constraints". Nothing was sent, so send the
+                    // message without it, as before C API 1.1.0 (the mode was ignored), and don't try again with this client.
+                    Debug.WriteLine("LiteRT-LM refused the tool choice, sending without it: " + ex.ErrorMessage);
+                    _toolChoiceUnsupported = true;
+                    optional.ToolChoice = null;
+                    send = conversation.Conversation.SendMessageStreamAsync(
+                        messageJson,
+                        chunk => { chunks.Enqueue(chunk); chunkReady.Release(); },
+                        optional, null, generation.Token);
+                }
                 Task signalCompletion = send.ContinueWith(t => chunkReady.Release(), TaskScheduler.Default);
 
                 ThinkSplitter splitter = new ThinkSplitter();
@@ -599,6 +628,38 @@ namespace Emgu.LiteRT.LM.Extensions.AI
                         writer.WriteEndObject();
                     }
                     writer.WriteEndArray();
+                }
+                return Encoding.UTF8.GetString(stream.ToArray());
+            }
+        }
+
+        /// <summary>
+        /// LiteRT-LM's tool choice for the request's <see cref="ChatOptions.ToolMode"/> (C API 1.1.0, OpenAI's format): "required" for
+        /// <see cref="ChatToolMode.RequireAny"/>, the named function for <see cref="ChatToolMode.RequireSpecific"/>; null for
+        /// auto, none (the tools are then not declared at all, <see cref="GetToolsJson"/>) and no mode. Needs constrained decoding
+        /// (the client's default) and a LiteRT-LM v0.20.1 or later library; with an older one the entry point is missing. A build whose
+        /// tool calls are constrained by the Gemma provider (the default natives, except the arm64 Linux CPU-only ones) refuses anything but
+        /// "auto" ("requires LLGuidance tool call constraints"): the client then sends the message without a tool choice, as it did
+        /// before, and stops asking.
+        /// </summary>
+        internal static String GetToolChoiceJson(ChatOptions options)
+        {
+            RequiredChatToolMode required = options == null ? null : options.ToolMode as RequiredChatToolMode;
+            if (required == null)
+                return null;
+            if (String.IsNullOrEmpty(required.RequiredFunctionName))
+                return "\"required\"";
+            using (MemoryStream stream = new MemoryStream())
+            {
+                using (Utf8JsonWriter writer = new Utf8JsonWriter(stream))
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("type", "function");
+                    writer.WritePropertyName("function");
+                    writer.WriteStartObject();
+                    writer.WriteString("name", required.RequiredFunctionName);
+                    writer.WriteEndObject();
+                    writer.WriteEndObject();
                 }
                 return Encoding.UTF8.GetString(stream.ToArray());
             }

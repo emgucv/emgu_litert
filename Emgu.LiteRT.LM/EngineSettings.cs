@@ -277,6 +277,21 @@ namespace Emgu.LiteRT.LM
         }
 
         /// <summary>
+        /// Set how every session of the engine uses speculative decoding from a whole config: its mode and, since LiteRT-LM v0.20.1 (C API
+        /// 1.1.0), its <see cref="SpeculativeDecodingConfig.Lenience"/>. The config is copied, so it can be disposed afterwards;
+        /// <see cref="SpeculativeDecoding"/> then returns its mode. Without a mode in the config only the other fields are set.
+        /// </summary>
+        /// <param name="config">The config</param>
+        public void SetSpeculativeDecoding(SpeculativeDecodingConfig config)
+        {
+            if (config == null)
+                throw new ArgumentNullException("config");
+            LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_engine_settings_set_speculative_decoding_config(_ptr, config), "litert_lm_engine_settings_set_speculative_decoding_config");
+            if (config.Mode.HasValue)
+                _speculativeDecoding = config.Mode;
+        }
+
+        /// <summary>
         /// Whether the engine runs its work only while a caller drives it, on that caller's thread, instead of on its
         /// own threads. Conversation streaming then completes inside SendMessageStreamAsync (which calls
         /// Conversation.WaitUntilDone).
