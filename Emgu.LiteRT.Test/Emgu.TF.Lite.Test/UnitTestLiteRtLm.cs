@@ -1987,6 +1987,51 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
+        // MedGemma 2 E4B takes pictures and sound like Gemma 4 E4B: the same picture and audio checks as TestGemma4E4BImageAndAudio (CPU; the audio encoder of
+        // its build only runs on the CPU).
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BImageAndAudio()
+        {
+            RequireMedGemma();
+            await TestGemma4ImageAndAudio(new MedGemma2E4B());
+        }
+
+        // The vision encoder on the GPU, as Google's page loads it (text and vision on the GPU, audio on the CPU).
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestMedGemma2E4BImageWithTheVisionEncoderOnTheGpu()
+        {
+            RequireMedGemma();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+
+            using (MedGemma2E4B model = new MedGemma2E4B { VisionBackend = "gpu", AudioBackend = "cpu" })
+            {
+                await model.Init(backend: "gpu");
+                using (Chat chat = model.CreateChat())
+                {
+                    chat.MaxOutputTokens = 64;
+                    ChatReply image = chat.Send("What fruit is in this image? Answer with one word.", ChatAttachment.ImageFile("apple.jpg"));
+                    Console.WriteLine("MedGemma image (vision on the GPU): {0}", image.Text);
+                    if (image.Text.IndexOf("apple", StringComparison.OrdinalIgnoreCase) < 0)
+                        throw new Exception("The image reply doesn't mention an apple: " + image.Text);
+                }
+            }
+        }
+
         // ChatOptions.ToolMode through LiteRT-LM's tool_choice (C API 1.1.0, LiteRT-LM v0.20.1; constrained decoding, the client's default):
         // a question that doesn't need the tool is answered without calling it (Auto), and the tool is called when it is required (RequireAny) or
         // named (RequireSpecific, with a second tool the model could pick instead).
