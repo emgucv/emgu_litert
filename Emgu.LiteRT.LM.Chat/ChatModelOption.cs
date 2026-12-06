@@ -96,6 +96,42 @@ namespace Emgu.LiteRT.LM.Chat
         /// <summary>A line about the model for the model list ("~2.6 GB download. Understands images..."), or null.</summary>
         public string Detail { get; set; }
 
+        /// <summary>
+        /// A line about the model to show instead of <see cref="Detail"/> once its file is on the device, or null to keep Detail:
+        /// a gated model's download instructions ("accept the terms, add your token") no longer apply then.
+        /// </summary>
+        public string DetailWhenDownloaded { get; set; }
+
+        /// <summary>
+        /// The line a list shows now: <see cref="DetailWhenDownloaded"/> when there is one and the model's file is on this device
+        /// (checked on each call by the file's existence, as the model list's download icon is), else <see cref="Detail"/>.
+        /// </summary>
+        public string CurrentDetail
+        {
+            get
+            {
+                if (DetailWhenDownloaded != null && IsFileOnDevice)
+                    return DetailWhenDownloaded;
+                return Detail;
+            }
+        }
+
+        private bool IsFileOnDevice
+        {
+            get
+            {
+                try
+                {
+                    string path = ModelFile?.LocalFile;
+                    return path != null && System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length > 0;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
+
         /// <summary>The size of the download, to show before it starts; 0 if unknown.</summary>
         public long DownloadSize { get; set; }
 

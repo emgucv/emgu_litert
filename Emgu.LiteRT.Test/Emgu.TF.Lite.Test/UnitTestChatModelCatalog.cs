@@ -65,7 +65,7 @@ public class UnitTestChatModelCatalog
         Assert.That(((Emgu.LiteRT.LM.Models.Gemma4)large.Single(m => m.Id == "Gemma4E4B").Create()).SmallPrefillOnly, Is.False);
     }
 
-    // A gated download: it needs the Hugging Face token the settings keep; the GPU only where it was tried (a Mac); not on a device
+    // A gated download: it needs the Hugging Face token the settings keep; the GPU on a Mac (tried) and Android (being tried); not on a device
     // with little memory (4.7 GB, like E4B, which is kept there only on the GPU).
     [Test]
     public void MedGemmaIsOfferedWithItsTokenNote()
@@ -77,10 +77,40 @@ public class UnitTestChatModelCatalog
             Assert.That(medGemma.ModelFile.Url, Does.Contain("medgemma-2-e4b-it"), platform.ToString());
             Assert.That(medGemma.Detail, Does.Contain("token"), platform.ToString());
             Assert.That(medGemma.CanUseTools && medGemma.AcceptsImages && medGemma.AcceptsAudio, Is.True, platform.ToString());
-            Assert.That(medGemma.Backends, Is.EqualTo(platform == ChatPlatform.MacCatalyst ? new[] { "cpu", "gpu" } : new[] { "cpu" }), platform.ToString());
+            Assert.That(medGemma.Backends, Is.EqualTo(platform == ChatPlatform.MacCatalyst || platform == ChatPlatform.Android ? new[] { "cpu", "gpu" } : new[] { "cpu" }), platform.ToString());
         }
         Assert.That(ChatModelCatalog.For(ChatPlatform.iOS, lowMemory: true).Any(m => m.Id == "MedGemma2E4B"), Is.False);
         Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst, gpuAvailable: false).Single(m => m.Id == "MedGemma2E4B").Backends, Is.EqualTo(new[] { "cpu" }));
+    }
+
+    // Once its file is on the device, MedGemma's line stops telling the user to accept the terms and add a token.
+    [Test]
+    public void MedGemmaDropsTheDownloadInstructionsOnceItIsOnTheDevice()
+    {
+        ChatModelOption medGemma = ChatModelCatalog.For(ChatPlatform.Android).Single(m => m.Id == "MedGemma2E4B");
+        Assert.That(medGemma.DetailWhenDownloaded, Is.Not.Null);
+        Assert.That(medGemma.DetailWhenDownloaded, Does.Not.Contain("token"));
+        Assert.That(medGemma.DetailWhenDownloaded, Does.Contain("not for clinical use"));
+        string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "catalog_detail_" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            string file = System.IO.Path.Combine(folder, "medgemma.litertlm");
+            medGemma.ModelFile.LocalFile = file;
+            Assert.That(medGemma.CurrentDetail, Is.EqualTo(medGemma.Detail), "no file yet");
+            System.IO.File.WriteAllBytes(file, new byte[16]);
+            Assert.That(medGemma.CurrentDetail, Is.EqualTo(medGemma.DetailWhenDownloaded), "the file is there");
+            // An empty file is not a download.
+            System.IO.File.WriteAllBytes(file, new byte[0]);
+            Assert.That(medGemma.CurrentDetail, Is.EqualTo(medGemma.Detail));
+        }
+        finally
+        {
+            try { System.IO.Directory.Delete(folder, true); } catch (Exception) { }
+        }
+        // A model with no line of its own always shows Detail.
+        var plain = new ChatModelOption("X", "X", () => null) { Detail = "line" };
+        Assert.That(plain.CurrentDetail, Is.EqualTo("line"));
     }
 
     [Test]

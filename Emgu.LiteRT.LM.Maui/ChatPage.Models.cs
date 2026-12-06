@@ -353,7 +353,7 @@ namespace Emgu.LiteRT.LM.Maui
             {
                 int index = i;
                 ChatModelOption option = _options.Models[i];
-                string detail = string.Join(" ", new[] { DownloadStatus(option), option.Detail }.Where(s => !string.IsNullOrEmpty(s)));
+                string detail = string.Join(" ", new[] { DownloadStatus(option), option.CurrentDetail }.Where(s => !string.IsNullOrEmpty(s)));
                 foreach (string backend in option.Backends.Count == 0 ? new[] { "cpu" } : option.Backends)
                 {
                     string chosen = backend;

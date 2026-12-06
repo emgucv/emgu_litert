@@ -180,7 +180,7 @@ internal sealed class ChatSidePanel : ContentView
         if (chosen != null)
         {
             _summaryName.Text = chosen.DisplayName + BackendSuffix(chosen, _page.SelectedBackend);
-            _summaryDetail.Text = chosen.Detail;
+            _summaryDetail.Text = chosen.CurrentDetail;
             string status = Status(chosen);
             _summaryBadge.Text = BadgeText(status);
             _summaryBadge.TextColor = status == "missing" ? Theme.SecondaryText : Theme.PrimaryText;
@@ -230,7 +230,7 @@ internal sealed class ChatSidePanel : ContentView
             VerticalOptions = LayoutOptions.Center
         };
         var name = new Label { Text = option.DisplayName + BackendSuffix(option, backend), FontFamily = Theme.TitleFont, FontSize = 16, TextColor = Theme.PrimaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
-        var detail = new Label { Text = option.Detail, FontFamily = Theme.BodyFont, FontSize = 13, TextColor = Theme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 2 };
+        var detail = new Label { Text = option.CurrentDetail, FontFamily = Theme.BodyFont, FontSize = 13, TextColor = Theme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 2 };
         string status = Status(option);
         (Border badge, _) = Badge(BadgeText(status), status == "missing" ? Theme.SecondaryText : Theme.PrimaryText);
 
