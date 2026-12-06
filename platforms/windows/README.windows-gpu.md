@@ -47,7 +47,7 @@ XNNPACK configuration explicitly.
 - Network access and space for the source trees, dependency downloads, and native builds.
 
 Initialize `litert` and `LiteRT-LM` at the repository's checked-in pins before
-building (v0.19.0, LiteRT `dcb657e8`). The manifest records both revisions, and CMake and
+building (v0.20.1, LiteRT `28e1e805`). The manifest records both revisions, and CMake and
 `validate_windows_gpu.ps1` reject a bundle built from other ones.
 
 ## Output
@@ -68,10 +68,20 @@ It exits on a failed download, patch, configuration, compile, or artifact check.
 Step logs are under `.tmp/wgpu/logs`; a failure names the relevant log.
 
 Deploy the runtime, accelerator, Dawn, and shader compiler DLLs together beside
-the executable. The optional prebuilt GPU sampler is excluded: LiteRT-LM uses GPU
-inference and CPU token sampling. An existing compatible `liblitert-lm.dll` and
-`libGemmaModelConstraintProvider.dll` from the normal Windows native build are
-still needed for chat. This script does not build managed code.
+the executable. Without `dxcompiler.dll` and `dxil.dll` the GPU engine fails to
+create ("DynamicLib.Open: dxcompiler.dll", then "Device could not be created").
+An existing compatible `liblitert-lm.dll` and `libGemmaModelConstraintProvider.dll`
+from the normal Windows native build are still needed for chat. This script does
+not build managed code.
+
+Token sampling runs on the GPU too. Since LiteRT-LM v0.20.1 its WebGPU top-k sampler is
+linked into `liblitert-lm.dll` (`//runtime/components:default_static_gpu_samplers`; it
+calls the delay-loaded `webgpu_dawn.dll`), and a model on the GPU samples with it by
+default. Only when it can't be created does LiteRT-LM log "GPU sampler unavailable.
+Falling back to CPU sampling". There is no separate sampler DLL to ship: Google's
+prebuilt `libLiteRtTopKWebGpuSampler.dll`, which the v0.18/v0.19 builds left out, is
+no longer needed. The C API has no setting to force CPU sampling, so the sampler's own
+share of the speed hasn't been measured.
 
 The script's default output is isolated; it does not replace
 `lib/runtimes/win-x64/native`. Treat the bundle as the source-build candidate
@@ -85,7 +95,8 @@ The validated source bundle produces two packages:
 - **Emgu.LiteRT.runtime.windows** contains the matching `libLiteRt.dll`, including
   XNNPACK CPU support. It can run CPU inference without the GPU add-on.
 - **Emgu.LiteRT.WebGPU.runtime.windows** contains the five GPU DLLs and depends on
-  the exact version of the core package. It excludes the core and optional GPU sampler.
+  the exact version of the core package. It excludes the core. (The GPU sampler is part
+  of `liblitert-lm.dll`, in the LiteRT-LM runtime package.)
 
 Both support Windows x64 desktop and MAUI applications. Their build targets
 deploy the core and optional plugins beside the executable and select the paired
@@ -133,7 +144,8 @@ but image inference returned corrupted special tokens, so it is not offered as a
 Windows defaults to CPU; the chosen backend is remembered per platform. Switching backend reloads
 the model and retains the conversation. GPU initialization failure shows the reason and offers CPU fallback;
 select the GPU entry again to retry. A Direct3D 12 GPU with enough memory is
-required. The vision/audio encoders and token sampling continue to use CPU.
+required. The vision/audio encoders continue to use the CPU; token sampling runs on
+the GPU (since LiteRT-LM v0.20.1, see [Output](#output)).
 
 Settings → **Embedding model** also offers CPU and GPU entries for Text Vision
 440M and Multimodal 740M. These Windows GPU entries use the matched source-built
@@ -155,6 +167,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File platforms/windows/bazel_buil
 The build itself takes `bazel_build_litert.ps1`'s environment (`LITERT_LM_BAZEL_ROOT`, `BAZEL_COMMAND`).
 
 ## Validation
+
+On December 6, 2026, on LiteRT-LM v0.20.1 (the bundle of `gpu-build.json` 2026-12-06, LiteRT
+`28e1e805`), Gemma 4 E2B on the RTX 3070 (driver 617.42) sampled on the GPU: no "GPU sampler
+unavailable" warning, and LiteRT-LM logged `Sampler handles decode input: false
+(can_handle_input=true, ...)` - only the GPU samplers report `can_handle_input=true`. With its GPU
+caches built, the engine loaded in 12.1 s; a 28-token prompt with a 145-token answer decoded at
+48.8 tokens/s in the first conversation (5.1 s to the first token, the GPU warming up) and
+71.6 tokens/s in the second (0.06 s to the first token). A scratch console program with
+`EngineSettings.EnableBenchmark()`, not a test of the suite.
 
 On November 2, 2026, on LiteRT-LM v0.19.0, the bundle built this way passed on an RTX 3070
 (Direct3D 12): Gemma 4 E2B chat on the GPU (`TestGemma4E2BChatGpu`: "Paris", then "Berlin" from

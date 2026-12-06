@@ -28,7 +28,7 @@ ative` and crash the new
 
 ## Result
 
-**The matched source-build route now works in an isolated Windows chat test.** The source-built LiteRT runtime, WebGPU accelerator, and Dawn DLL create Gemma 4 E2B and return `Hello!` on the NVIDIA RTX 3070 through Direct3D 12, without the diagnostic ABI redirect or shader validation errors. The CPU control also returns `Hello!`; both processes exit 0. GPU inference uses CPU token sampling because the optional prebuilt GPU sampler was deliberately excluded.
+**The matched source-build route now works in an isolated Windows chat test.** The source-built LiteRT runtime, WebGPU accelerator, and Dawn DLL create Gemma 4 E2B and return `Hello!` on the NVIDIA RTX 3070 through Direct3D 12, without the diagnostic ABI redirect or shader validation errors. The CPU control also returns `Hello!`; both processes exit 0. GPU inference uses CPU token sampling because the optional prebuilt GPU sampler was deliberately excluded. (Since LiteRT-LM v0.20.1 the WebGPU sampler is linked into `liblitert-lm.dll` and samples on the GPU by default, so no sampler DLL is needed: see [README.windows-gpu.md](README.windows-gpu.md), "Output".)
 
 The native build blockers are resolved in experimental source copies. The normal Windows build script and MAUI GPU settings have not been changed, and other models have not yet been validated with this stack.
 

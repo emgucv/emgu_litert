@@ -24,7 +24,11 @@ execution, and the passing runs had **zero Dawn validation errors**. Thinking
 was disabled and output was capped at 96 tokens. Multimodal checks used the
 demo's `space_shuttle.jpg` and LiteRT-LM's `audio_sample.wav`, in fresh chats.
 
-Image/audio encoders and token sampling remained on CPU, as in the demo. These
+Image/audio encoders and token sampling remained on CPU, as in the demo. (That
+was the v0.18 build. Since LiteRT-LM v0.20.1 token sampling runs on the GPU: the
+WebGPU sampler is linked into `liblitert-lm.dll`; see
+[README.windows-gpu.md](README.windows-gpu.md), "Output" and "Validation". These
+results were not re-run on v0.20.1.) These
 are runtime smoke tests, not answer-accuracy benchmarks. E2B's image description
 was imperfect on both CPU and GPU; its audio transcript matched the CPU control.
 Long chats, thinking, tools, larger contexts, and other GPU vendors were not
