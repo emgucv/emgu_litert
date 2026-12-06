@@ -673,6 +673,25 @@ namespace Emgu.LiteRT.LM.Agents
             { '‑', "-" }, { '‐', "-" }, { '′', "'" }, { '″', "\"" }, { '​', "" }, { '️', "" }
         };
 
+        // Checklists: a box to tick on paper, and ticked or crossed ones.
+        private static readonly Dictionary<char, string> ChecklistSubstitutes = new Dictionary<char, string>
+        {
+            { '☐', "[ ]" }, { '☑', "[x]" }, { '☒', "[x]" }, // ☐ ☑ ☒
+            { '✅', "v" }, { '✘', "x" }, { '❌', "x" }, { '❎', "x" } // ✅ ✘ ❌ ❎
+        };
+
+        // Emoji and other pictographs, which the PDF fonts can't show and a printed page doesn't need: Gemma 4 E2B put
+        // 🏡 📋 📦 🛒 🚚 🔑 ✨... in the headings of "a moving-house checklist I can print", and the PDF became a Word document
+        // (2026-12-05). Dropped from the PDF's text instead; text the fonts can't show for another reason (another script)
+        // still makes a Word document.
+        private static bool IsPictograph(int codePoint) =>
+            codePoint >= 0x1F000 && codePoint <= 0x1FAFF      // emoji, symbols and pictographs, flags' regional letters
+            || codePoint >= 0x2600 && codePoint <= 0x27BF     // miscellaneous symbols and dingbats (☀ ✨ ❤)
+            || codePoint >= 0x2B00 && codePoint <= 0x2BFF     // arrows and symbols (⭐ ⬆)
+            || codePoint == 0x231A || codePoint == 0x231B || codePoint >= 0x23E9 && codePoint <= 0x23FA // ⌚ ⌛ ⏩-⏺ (⏰ ⏳)
+            || codePoint == 0x200D || codePoint == 0x20E3     // zero-width joiner, keycap
+            || codePoint >= 0xE0020 && codePoint <= 0xE007F;  // tag characters (subdivision flags)
+
         private static bool TryWinAnsi(string text, out byte[] bytes)
         {
             List<byte> result = new List<byte>(text.Length);
@@ -697,12 +716,23 @@ namespace Emgu.LiteRT.LM.Agents
         private static string PdfText(string text)
         {
             StringBuilder s = new StringBuilder(text.Length);
-            foreach (char c in text)
+            for (int i = 0; i < text.Length; i++)
             {
-                if (PdfSubstitutes.TryGetValue(c, out string substitute))
+                char c = text[i];
+                if (PdfSubstitutes.TryGetValue(c, out string substitute) || ChecklistSubstitutes.TryGetValue(c, out substitute))
+                {
                     s.Append(substitute);
-                else
-                    s.Append(c);
+                    continue;
+                }
+                bool pair = char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]);
+                int codePoint = pair ? char.ConvertToUtf32(c, text[i + 1]) : c;
+                if (IsPictograph(codePoint))
+                {
+                    if (pair)
+                        i++;
+                    continue; // The spaces around it are merged when the words are laid out.
+                }
+                s.Append(c);
             }
             return s.ToString();
         }
@@ -890,7 +920,8 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>
         /// A PDF of a title and Markdown content (A4), or null if the text has characters the standard PDF fonts can't
-        /// show (WinAnsi: Western European; arrows and the like are written as "->").
+        /// show (WinAnsi: Western European; arrows and the like are written as "->", checkboxes as "[ ]" and "[x]", and
+        /// emoji are left out).
         /// </summary>
         public static byte[] ToPdf(string title, string markdown)
         {

@@ -113,6 +113,40 @@ public class UnitTestDocumentWriter
         Out(chinese.FileName, chinese.Data);
     }
 
+    // Gemma 4 E2B decorated "a moving-house checklist I can print" with emoji (2026-12-05): the PDF leaves them out, and
+    // writes checkboxes as "[ ]", instead of becoming a Word document.
+    [Test]
+    public void APrintableChecklistWithEmojiStaysAPdf()
+    {
+        const string checklist =
+            "## 🏡 Before the move ✨\n\n" +
+            "- ☐ Book the movers 🚚\n" +
+            "- ☑ Order boxes 📦\n" +
+            "- ✅ Tell the bank 📞\n" +
+            "- Pack the kitchen 👨‍👩‍👧 together\n\n" +
+            "## 🔑 Moving day 🇬🇧\n\n" +
+            "Done ❤️ and ❌ nothing forgotten";
+        GeneratedDocument document = DocumentWriter.Create("🏠 Moving-house checklist", checklist, "pdf");
+        Assert.That(document.Format, Is.EqualTo("PDF"));
+        Assert.That(document.Note, Is.Null);
+        Out(document.FileName, document.Data);
+        string pdf = Encoding.Latin1.GetString(document.Data);
+        Assert.That(pdf, Does.Contain("(Moving-house checklist) Tj"));
+        Assert.That(pdf, Does.Contain("(Before the move) Tj").And.Contain("(Moving day) Tj"));
+        Assert.That(pdf, Does.Contain("([ ] Book the movers) Tj").And.Contain("([x] Order boxes) Tj").And.Contain("(v Tell the bank) Tj"));
+        Assert.That(pdf, Does.Contain("(Pack the kitchen together) Tj"));
+        Assert.That(pdf, Does.Contain("(Done and x nothing forgotten) Tj"));
+
+        // The Word document keeps them: Word shows emoji.
+        GeneratedDocument word = DocumentWriter.Create("Moving-house checklist", checklist, "word");
+        using var zip = new System.IO.Compression.ZipArchive(new System.IO.MemoryStream(word.Data));
+        using var reader = new System.IO.StreamReader(zip.GetEntry("word/document.xml").Open());
+        Assert.That(reader.ReadToEnd(), Does.Contain("🚚").And.Contain("☐"));
+
+        // Another script still makes a Word document, emoji or not.
+        Assert.That(DocumentWriter.Create("Liste 🛒", "- 牛奶 🥛", "pdf").Format, Is.EqualTo("Word"));
+    }
+
     [Test]
     public void TheUsersWordsChooseTheFormat()
     {
