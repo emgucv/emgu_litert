@@ -8,6 +8,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Emgu.LiteRT.LM.Agents.Code
 {
@@ -161,8 +162,16 @@ namespace Emgu.LiteRT.LM.Agents.Code
                         break;
                     }
                 }
-                // Let the readers finish what is already written.
-                process.WaitForExit(timedOut || cancellationToken.IsCancellationRequested ? 2000 : 10000);
+                // Let the readers finish what is already written. WaitForExit(int) can return before the redirected output has been handed to
+                // the handlers (the documentation says to call the overload without a parameter after it returns true), so a short command's
+                // output was sometimes empty on a slow machine (CI, 2026-12-06). That overload also waits for the pipes to close, which a
+                // child left running in the background holds open: so it runs on its own task, bounded like the first wait.
+                int drainMilliseconds = timedOut || cancellationToken.IsCancellationRequested ? 2000 : 10000;
+                if (process.WaitForExit(drainMilliseconds))
+                {
+                    try { Task.Run(() => process.WaitForExit()).Wait(drainMilliseconds); }
+                    catch (AggregateException) { }
+                }
 
                 var result = new CommandResult { TimedOut = timedOut };
                 try { result.ExitCode = process.HasExited ? process.ExitCode : -1; } catch (InvalidOperationException) { result.ExitCode = -1; }
