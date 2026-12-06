@@ -410,17 +410,18 @@
 
     <ControlTemplate x:Key="ChatViewTemplate">
         <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-            <Label x:Name="DEMO_Caption" Text="CONVERSATION" FontFamily="InterRegular" FontSize="11" CharacterSpacing="1.6" Margin="24,20,24,0"
+            <Label x:Name="DEMO_Caption" Text="CONVERSATION" IsVisible="False" FontFamily="InterRegular" FontSize="11" CharacterSpacing="1.6" Margin="24,20,24,0"
                    TextColor="{AppThemeBinding Light=#9A9A9A, Dark=#6E6E6E}" />
             <ScrollView x:Name="PART_Scroll" Grid.Row="1">
                 <VerticalStackLayout Padding="24,12" Spacing="10">
                     <ContentView x:Name="PART_Header" IsVisible="False" />
                     <chat:ModelLoadCard x:Name="PART_LoadCard" />
                     <!-- Emgu CV's empty state: a big muted "no messages yet". -->
-                    <VerticalStackLayout x:Name="PART_Empty" Spacing="10" Margin="0,48,0,0">
+                    <!-- Nothing shows in the empty state (the message box already says what to do); the room goes to the conversation. -->
+                    <VerticalStackLayout x:Name="PART_Empty" Spacing="0" Margin="0">
                         <Label Text="no messages yet" IsVisible="False" FontFamily="InterDisplayExtraBold" FontSize="40" CharacterSpacing="-1.6" FontAutoScalingEnabled="False"
                                TextColor="{AppThemeBinding Light=#D4D4D4, Dark=#3A3A3A}" />
-                        <Label Text="Ask anything - type a message below." FontFamily="InterRegular" FontSize="16"
+                        <Label Text="Ask anything - type a message below." IsVisible="False" FontFamily="InterRegular" FontSize="16"
                                TextColor="{AppThemeBinding Light=#6B6B6B, Dark=#A3A3A3}" />
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="PART_Transcript" Spacing="10" />

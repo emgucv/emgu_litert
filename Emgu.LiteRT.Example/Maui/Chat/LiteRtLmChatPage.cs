@@ -566,10 +566,10 @@ public sealed class LiteRtLmChatPage : ChatPage
             return;
         // The library's side panel shows from 820 wide; the header and card switch with it.
         bool narrow = width < 820;
-        // The giant title is shown on a narrow window only: wide, the breadcrumb above already names the page, and the room goes to
-        // the conversation. (The library's page hides its own title below its wide layout's width; this one has a row of its own.)
+        // The giant title is never shown: the breadcrumb in the header names the page (at every width), and the room goes to the
+        // conversation. (The library's page hides its own title below its wide layout's width; this one has a row of its own.)
         if (GetTemplateChild("PART_Title") is Label shownTitle)
-            shownTitle.IsVisible = narrow;
+            shownTitle.IsVisible = false;
         if (_narrowHeader == narrow)
             return;
         // The header's pills: narrower on a phone, so the back button and all three fit.
@@ -604,13 +604,15 @@ public sealed class LiteRtLmChatPage : ChatPage
             headerRow.Padding = narrow ? new Thickness(16, 10, 16, 0) : new Thickness(24, 16, 24, 0);
         if (GetTemplateChild("DEMO_TitleRow") is Grid titleRow)
         {
-            // Wide, only the tag and the model are left in this row (no title, no subtitle): a thin strip.
-            titleRow.Padding = narrow ? new Thickness(16, 16, 16, 12) : new Thickness(24, 6, 24, 12);
-            titleRow.ColumnSpacing = narrow ? 28 : 0;
-            titleRow.RowSpacing = narrow ? 8 : 0;
+            // Only the tag and the model are left in this row (no title, no subtitle): a thin strip.
+            titleRow.Padding = narrow ? new Thickness(16, 6, 16, 10) : new Thickness(24, 6, 24, 12);
+            titleRow.ColumnSpacing = 0;
+            titleRow.RowSpacing = 0;
         }
+        // The breadcrumb ("Demos / Chat / litert-lm chat") at every width: it names the page now that the title is not shown; it
+        // truncates when the window is too narrow for it beside the header's buttons.
         if (GetTemplateChild("DEMO_Crumbs") is View crumbs)
-            crumbs.IsVisible = !narrow;
+            crumbs.IsVisible = true;
         // The sentence under the title ("Chat with Gemma 4 or Qwen on this device...") is not shown: the room goes to the conversation.
         if (GetTemplateChild("DEMO_Subtitle") is View subtitle)
             subtitle.IsVisible = false;
