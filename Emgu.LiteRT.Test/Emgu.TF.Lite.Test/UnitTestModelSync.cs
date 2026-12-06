@@ -230,8 +230,9 @@ public class UnitTestModelSync
         var counter = new Counter();
         using (var options = new ModelSyncOptions { FullDownloadThreshold = 0.0 })
             ModelSync.Update(local, local, counter.Around(ModelSyncRangeFetchers.FromFile(remote)), options);
-        // 3 bytes changed at 25, 50 and 75% of the file: the fetcher was asked for the header and the two stretches that hold those sections
-        // (1.4 GB and 2.4 GB of 4.7 GB), while the plan counted only 4,776 bytes to download (2026-12-06, Mac).
+        // 3 payload bytes changed at 25, 50 and 75% of the file, under an intact header: the plan matches sections by the hashes in the
+        // headers, so it counted only the remote header (4,776 bytes) to download, but Update hashes each local section as it copies it
+        // and fetched the two whole sections that held the changes (1.4 GB and 2.4 GB of 4.7 GB; sections 13 and 14 of the file).
         Console.WriteLine("RANGES " + string.Join(" ", counter.Ranges.Take(60)));
         Console.WriteLine("ModelSync differential update: the fetcher was asked for " + counter.Bytes + " of " + new FileInfo(remote).Length + " bytes in " + counter.Calls + " calls");
         Assert.That(Hash(local), Is.EqualTo(Hash(remote)), "the changed copy is repaired in place");
