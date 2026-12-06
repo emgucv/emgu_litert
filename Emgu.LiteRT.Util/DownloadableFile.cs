@@ -47,25 +47,26 @@ namespace Emgu.LiteRT.Util
         /// http, for tests): a redirect to another host, such as the content network a Hugging Face file is served from, is
         /// followed without it. It is never written to disk, logged or put in an error message, and it is not part of the
         /// identity of a download that is resumed, so a partial download continues with another token.
-        /// When it is null and the file is on huggingface.co, the HF_TOKEN environment variable is used, as the Hugging Face
-        /// tools do. A 401 or 403 answer without one stops the download with a
+        /// When it is null and the file is on huggingface.co, <see cref="HuggingFace.AccessToken"/> (an app's token for all its models) and then the
+        /// HF_TOKEN environment variable (as the Hugging Face tools do) are used. A 401 or 403 answer without one stops the download with a
         /// <see cref="FileDownloadManager.DownloadNotAuthorizedException"/> that says what to do.
         /// </summary>
         public String AccessToken { get; set; }
 
         /// <summary>
-        /// The token a download of this file sends: <see cref="AccessToken"/>, else HF_TOKEN for a huggingface.co file, else null.
+        /// The token a download of this file sends: <see cref="AccessToken"/>, else (for a huggingface.co file)
+        /// <see cref="HuggingFace.AccessToken"/>, else the HF_TOKEN environment variable, else null.
         /// </summary>
-        internal String EffectiveAccessToken
+        public String EffectiveAccessToken
         {
             get
             {
                 if (!String.IsNullOrWhiteSpace(AccessToken))
                     return AccessToken.Trim();
-                Uri uri;
-                if (_url != null && Uri.TryCreate(_url, UriKind.Absolute, out uri)
-                    && (uri.Host == "huggingface.co" || uri.Host.EndsWith(".huggingface.co", StringComparison.OrdinalIgnoreCase)))
+                if (HuggingFace.IsHuggingFaceUrl(_url))
                 {
+                    if (!String.IsNullOrWhiteSpace(HuggingFace.AccessToken))
+                        return HuggingFace.AccessToken.Trim();
                     String fromEnvironment = Environment.GetEnvironmentVariable("HF_TOKEN");
                     if (!String.IsNullOrWhiteSpace(fromEnvironment))
                         return fromEnvironment.Trim();

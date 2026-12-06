@@ -247,7 +247,7 @@ public sealed class LiteRtLmChatPage : ChatPage
         {
             new SpeechEngineFeature(), new VoiceFeature(), new VoiceLanguageFeature(),
             new CoreToolsFeature(), parts.Memory, new WebFeature(), new LocationFeature(), new PlacesFeature(), new ClipboardFeature(),
-            parts.Camera, parts.PhotoEffects, parts.Claude, parts.Apple, parts.Server, parts.ServeModels, parts.Mcp, parts.SearchModel, parts.Images, parts.Storage, parts.Export,
+            parts.Camera, parts.PhotoEffects, parts.Claude, new HuggingFaceTokenFeature(), parts.Apple, parts.Server, parts.ServeModels, parts.Mcp, parts.SearchModel, parts.Images, parts.Storage, parts.Export,
             parts.Documents, parts.VoiceMode, parts.Tasks, parts.Homework, parts.Translations, parts.DeviceActions,
             parts.WrittenDocuments, parts.Goals, parts.ScheduledTasks, parts.PastChats, parts.PhotoSearch, parts.VideoSearch, parts.Videos, parts.Meetings, parts.Exercises
         })

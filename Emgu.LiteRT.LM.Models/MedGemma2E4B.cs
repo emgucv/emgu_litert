@@ -20,7 +20,7 @@ namespace Emgu.LiteRT.LM.Models
     /// <para>
     /// <b>Gated download.</b> The files are under Google's Health AI Developer Foundations (HAI-DEF) terms: someone has to sign in
     /// to Hugging Face and accept the terms on the repository's page, and the download needs an access token of that account
-    /// (huggingface.co/settings/tokens, read access): set <see cref="DownloadableFile.AccessToken"/> on the file before Init
+    /// (huggingface.co/settings/tokens, read access): set <see cref="HuggingFace.AccessToken"/> once (every Hugging Face file uses it), or <see cref="DownloadableFile.AccessToken"/> on the file before Init
     /// (<c>var file = MedGemma2E4B.ModelFile; file.AccessToken = token; await model.Init(file);</c>), or set the HF_TOKEN
     /// environment variable, which a huggingface.co download uses when the file has none. The token goes to huggingface.co only
     /// (not to the content network it redirects to) and over https. Without one the download stops with a

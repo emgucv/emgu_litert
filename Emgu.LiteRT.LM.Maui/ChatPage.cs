@@ -128,7 +128,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>
         /// The built-in features: the core tools (date and time, calculator, units), memories about the user (with a
         /// store), the web (weather, Wikipedia, currency, reading pages; web search with a Tavily key), the user's
-        /// location (off until they allow it) and places near them (with Web search on), the clipboard (only for a message about it) and goals (with a store).
+        /// location (off until they allow it) and places near them (with Web search on), the clipboard (only for a message about it) and goals (with a store), and a Hugging Face token for MedGemma's gated download.
         /// </summary>
         /// <param name="memory">Where memories are kept (e.g. Emgu.LiteRT.LM.Chat.Sqlite's SqliteAgentMemoryStore), or null for no memories</param>
         /// <param name="goals">Where goals are kept (SqliteAgentGoalStore), or null for no goals</param>
@@ -143,6 +143,8 @@ namespace Emgu.LiteRT.LM.Maui
             features.Add(new ClipboardFeature());
             if (goals != null)
                 features.Add(new GoalsFeature(goals));
+            // The token for MedGemma's gated download (the model catalog offers MedGemma).
+            features.Add(new HuggingFaceTokenFeature());
             return features;
         }
 

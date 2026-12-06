@@ -22,6 +22,27 @@ public class UnitTestMedGemma
         Assert.That(new MedGemma2E4B().DefaultModelFile.Url, Is.EqualTo(file.Url));
     }
 
+    // Every ModelFile is a new DownloadableFile, so an app's token is the shared HuggingFace.AccessToken.
+    [Test]
+    public void TheSharedHuggingFaceTokenReachesEveryModelFile()
+    {
+        string before = Emgu.LiteRT.Util.HuggingFace.AccessToken;
+        try
+        {
+            Emgu.LiteRT.Util.HuggingFace.AccessToken = " hf_test_token ";
+            Assert.That(Emgu.LiteRT.LM.Models.MedGemma2E4B.ModelFile.EffectiveAccessToken, Is.EqualTo("hf_test_token"));
+            Assert.That(new Emgu.LiteRT.LM.Models.MedGemma2E4B().DefaultModelFile.EffectiveAccessToken, Is.EqualTo("hf_test_token"));
+            Assert.That(new Emgu.LiteRT.LM.Models.Gemma4E2B().DefaultModelFile.EffectiveAccessToken, Is.EqualTo("hf_test_token"), "any huggingface.co file");
+            var own = Emgu.LiteRT.LM.Models.MedGemma2E4B.ModelFile;
+            own.AccessToken = "own";
+            Assert.That(own.EffectiveAccessToken, Is.EqualTo("own"), "a file's own token comes first");
+        }
+        finally
+        {
+            Emgu.LiteRT.Util.HuggingFace.AccessToken = before;
+        }
+    }
+
     [Test]
     public void WaitsInTheLiteRtLmFolderForAFileTheUserCopiedIn()
     {

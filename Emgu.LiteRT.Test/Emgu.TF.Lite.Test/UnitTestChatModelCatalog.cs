@@ -65,6 +65,24 @@ public class UnitTestChatModelCatalog
         Assert.That(((Emgu.LiteRT.LM.Models.Gemma4)large.Single(m => m.Id == "Gemma4E4B").Create()).SmallPrefillOnly, Is.False);
     }
 
+    // A gated download: it needs the Hugging Face token the settings keep; the GPU only where it was tried (a Mac); not on a device
+    // with little memory (4.7 GB, like E4B, which is kept there only on the GPU).
+    [Test]
+    public void MedGemmaIsOfferedWithItsTokenNote()
+    {
+        foreach (ChatPlatform platform in Enum.GetValues(typeof(ChatPlatform)))
+        {
+            ChatModelOption medGemma = ChatModelCatalog.For(platform).Single(m => m.Id == "MedGemma2E4B");
+            Assert.That(medGemma.Create(), Is.InstanceOf<Emgu.LiteRT.LM.Models.MedGemma2E4B>(), platform.ToString());
+            Assert.That(medGemma.ModelFile.Url, Does.Contain("medgemma-2-e4b-it"), platform.ToString());
+            Assert.That(medGemma.Detail, Does.Contain("token"), platform.ToString());
+            Assert.That(medGemma.CanUseTools && medGemma.AcceptsImages && medGemma.AcceptsAudio, Is.True, platform.ToString());
+            Assert.That(medGemma.Backends, Is.EqualTo(platform == ChatPlatform.MacCatalyst ? new[] { "cpu", "gpu" } : new[] { "cpu" }), platform.ToString());
+        }
+        Assert.That(ChatModelCatalog.For(ChatPlatform.iOS, lowMemory: true).Any(m => m.Id == "MedGemma2E4B"), Is.False);
+        Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst, gpuAvailable: false).Single(m => m.Id == "MedGemma2E4B").Backends, Is.EqualTo(new[] { "cpu" }));
+    }
+
     [Test]
     public void An12GBIPadAlsoGetsGemma12B()
     {
@@ -81,7 +99,7 @@ public class UnitTestChatModelCatalog
         foreach (ChatModelOption option in ChatModelCatalog.For(ChatPlatform.MacCatalyst))
         {
             Assert.That(option.ModelFile, Is.Not.Null, option.DisplayName);
-            bool gemma = option.Id.StartsWith("Gemma4", StringComparison.Ordinal);
+            bool gemma = option.Id.StartsWith("Gemma4", StringComparison.Ordinal) || option.Id == "MedGemma2E4B";
             Assert.That(option.CanUseTools, Is.EqualTo(gemma), option.DisplayName + " tools");
             Assert.That(option.MaxContextWindow > 0, Is.EqualTo(gemma), option.DisplayName + " context window choice");
             Assert.That(option.Create().GetType().Name, Is.EqualTo(option.Id), option.DisplayName + " instance");
