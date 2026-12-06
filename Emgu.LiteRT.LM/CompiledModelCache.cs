@@ -18,7 +18,8 @@ namespace Emgu.LiteRT.LM
     /// FLUX.2-klein 4B one unlike its CPU picture, quickly and with no error (2026-12-05); without them both matched the
     /// CPU as before. So the folder keeps a stamp of the runtime that wrote its caches (<see cref="StampFileName"/>), and
     /// the caches are deleted when it differs: the first load after an update compiles them again. The XNNPACK
-    /// (".xnnpack_cache") files are left alone.
+    /// (".xnnpack_cache") files are left alone. The language models' and embedding models' caches (Engine,
+    /// EmbeddingEngine) have names of the same kind and are checked the same way.
     /// </summary>
     public static class CompiledModelCache
     {
@@ -134,12 +135,13 @@ namespace Emgu.LiteRT.LM
 
         /// <summary>
         /// The folder LiteRT-LM keeps a model's caches in: <paramref name="cacheDir"/>, or the model file's folder when
-        /// it is null or empty.
+        /// it is null or empty; null for LiteRT-LM's special values (":memory", ":nocache") and a model with no path
+        /// (read from a file descriptor).
         /// </summary>
         public static String CacheFolder(String modelPath, String cacheDir)
         {
             if (!String.IsNullOrEmpty(cacheDir))
-                return cacheDir;
+                return cacheDir.StartsWith(":", StringComparison.Ordinal) ? null : cacheDir;
             if (String.IsNullOrEmpty(modelPath))
                 return null;
             String folder = Path.GetDirectoryName(modelPath);

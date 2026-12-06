@@ -91,6 +91,8 @@ public class UnitTestCompiledModelCache
     [TestCase(@"C:\models\flux2-klein-4b.litertlm", @"C:\caches\flux2-klein-cache", @"C:\caches\flux2-klein-cache")]
     [TestCase("flux2-klein-4b.litertlm", null, ".")]
     [TestCase(null, null, null)]
+    [TestCase(@"C:\models\gemma-4-E2B-it.litertlm", ":memory", null)]
+    [TestCase(@"C:\models\gemma-4-E2B-it.litertlm", ":nocache", null)]
     public void CacheFolderIsTheGivenOneOrTheModelsFolder(string modelPath, string cacheDir, string expected)
     {
         Assert.That(CompiledModelCache.CacheFolder(modelPath, cacheDir), Is.EqualTo(expected));

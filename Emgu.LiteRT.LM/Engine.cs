@@ -30,6 +30,7 @@ namespace Emgu.LiteRT.LM
                 || String.Equals(settings.VisionBackend, "gpu", StringComparison.OrdinalIgnoreCase)
                 || String.Equals(settings.AudioBackend, "gpu", StringComparison.OrdinalIgnoreCase))
                 Emgu.LiteRT.Util.AcceleratorPlugins.Load();
+            CompiledModelCache.ClearIfRuntimeChanged(CompiledModelCache.CacheFolder(settings.ModelPath, settings.CacheDir));
             LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_engine_create(settings, out _ptr), "litert_lm_engine_create");
             ConfiguredContextTokens = settings.MaxNumTokens;
             SingleThreadedExecution = settings.SingleThreadedExecution;
