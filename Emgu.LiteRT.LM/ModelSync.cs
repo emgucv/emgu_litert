@@ -439,7 +439,7 @@ namespace Emgu.LiteRT.LM
                         if (context.Error is OperationCanceledException && cancellationToken.IsCancellationRequested)
                             throw new OperationCanceledException(cancellationToken);
                         if (context.Error != null)
-                            throw new LiteRtLmException(e.Status, functionName, e.Message + " (the fetcher failed: " + context.Error.GetType().Name + ": " + context.Error.Message + ")");
+                            throw new LiteRtLmException(e.Status, functionName, e.ErrorMessage + " (the fetcher failed: " + context.Error.GetType().Name + ": " + context.Error.Message + ")");
                         throw;
                     }
                 }

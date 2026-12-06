@@ -279,6 +279,7 @@ public class UnitTestModelSync
         ModelSyncRangeFetcher failing = (offset, length, writer) => throw new InvalidOperationException("the server said no");
         LiteRtLmException e = Assert.Throws<LiteRtLmException>(() => new ModelSyncPlan(null, failing));
         Assert.That(e.Message, Does.Contain("the server said no"));
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(e.Message, "LiteRT-LM:").Count, Is.EqualTo(1), "the prefix is not repeated: " + e.Message);
         ModelSyncRangeFetcher slow = (offset, length, writer) => throw new TimeoutException("too slow");
         e = Assert.Throws<LiteRtLmException>(() => ModelSync.Update(null, Path.Combine(_folder, "x.litertlm"), slow));
         Assert.That(e.Status, Is.EqualTo(LiteRtLmStatusCode.DeadlineExceeded));
