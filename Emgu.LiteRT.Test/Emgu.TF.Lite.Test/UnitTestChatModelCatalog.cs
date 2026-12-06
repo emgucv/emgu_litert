@@ -65,7 +65,7 @@ public class UnitTestChatModelCatalog
         Assert.That(((Emgu.LiteRT.LM.Models.Gemma4)large.Single(m => m.Id == "Gemma4E4B").Create()).SmallPrefillOnly, Is.False);
     }
 
-    // A gated download: it needs the Hugging Face token the settings keep; the GPU on a Mac (tried) and Android (being tried); not on a device
+    // A gated download: it needs the Hugging Face token the settings keep; the GPU on a Mac, Android and iOS (each tried), the CPU on Windows (not tried); not on a device
     // with little memory (4.7 GB, like E4B, which is kept there only on the GPU).
     [Test]
     public void MedGemmaIsOfferedWithItsTokenNote()
@@ -77,7 +77,7 @@ public class UnitTestChatModelCatalog
             Assert.That(medGemma.ModelFile.Url, Does.Contain("medgemma-2-e4b-it"), platform.ToString());
             Assert.That(medGemma.Detail, Does.Contain("token"), platform.ToString());
             Assert.That(medGemma.CanUseTools && medGemma.AcceptsImages && medGemma.AcceptsAudio, Is.True, platform.ToString());
-            Assert.That(medGemma.Backends, Is.EqualTo(platform == ChatPlatform.MacCatalyst || platform == ChatPlatform.Android ? new[] { "cpu", "gpu" } : new[] { "cpu" }), platform.ToString());
+            Assert.That(medGemma.Backends, Is.EqualTo(platform != ChatPlatform.Windows ? new[] { "cpu", "gpu" } : new[] { "cpu" }), platform.ToString());
         }
         Assert.That(ChatModelCatalog.For(ChatPlatform.iOS, lowMemory: true).Any(m => m.Id == "MedGemma2E4B"), Is.False);
         Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst, gpuAvailable: false).Single(m => m.Id == "MedGemma2E4B").Backends, Is.EqualTo(new[] { "cpu" }));

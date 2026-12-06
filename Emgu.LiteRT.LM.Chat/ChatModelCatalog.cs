@@ -84,12 +84,12 @@ namespace Emgu.LiteRT.LM.Chat
                 "~2.6 GB download. An 8B-class model squeezed into the size of a 4B (ternary weights). Text only.", gpu: false, canThink: false));
             // Google's medical fine-tune of Gemma 4 E4B (4.7 GB): a gated Hugging Face download, so it needs the user's token
             // (HuggingFaceTokenFeature) and acceptance of Google's HAI-DEF terms, and it is not for clinical use. Tried on a Mac (CPU
-            // and GPU, thinking, a tool call, a picture, sound): the GPU is offered there, and on Android (a Pixel Fold,
-            // 2026-12-06: it loaded in about a minute through the OpenCL plugin and answered, with web search and thinking on); elsewhere
-            // the CPU.
+            // and GPU, thinking, a tool call, a picture, sound): the GPU is offered there, , on Android (a Pixel Fold,
+            // 2026-12-06: it loaded in about a minute through the OpenCL plugin and answered, with web search and thinking on) and on
+            // iOS (an iPad Air M4, 2026-12-06: Metal, loaded in 8 s and answered two questions); elsewhere (Windows) the CPU.
             models.Add(Gemma("MedGemma2E4B", "MedGemma 2 E4B", () => new MedGemma2E4B(), MedGemma2E4B.ModelFile, 4475,
                 "~4.5 GB download, from Hugging Face: accept Google's terms for it there and add your token in Settings. Gemma 4 E4B tuned for medical text and images - not for clinical use.",
-                gpu: mac || android));
+                gpu: mac || android || ios));
             // Once the file is on the device the download instructions are out of date.
             models[models.Count - 1].DetailWhenDownloaded = "~4.5 GB. Gemma 4 E4B tuned for medical text and images - not for clinical use.";
             // A large desktop model; on Windows its GPU image inference failed compatibility testing.
