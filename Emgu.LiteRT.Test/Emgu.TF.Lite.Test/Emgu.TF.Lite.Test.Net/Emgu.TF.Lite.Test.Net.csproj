@@ -56,6 +56,7 @@
     <Compile Include="..\UnitTestMedGemma.cs" Link="UnitTestMedGemma.cs" />
     <Compile Include="..\UnitTestToolChoice.cs" Link="UnitTestToolChoice.cs" />
     <Compile Include="..\UnitTestLiteRtLmApi11.cs" Link="UnitTestLiteRtLmApi11.cs" />
+    <Compile Include="..\UnitTestModelSync.cs" Link="UnitTestModelSync.cs" />
     <Compile Include="..\UnitTestEmojiShortcodes.cs" Link="UnitTestEmojiShortcodes.cs" />
     <Compile Include="..\UnitTestGoalHistory.cs" Link="UnitTestGoalHistory.cs" />
     <Compile Include="..\UnitTestGoalReminders.cs" Link="UnitTestGoalReminders.cs" />
