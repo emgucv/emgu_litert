@@ -465,9 +465,41 @@ public sealed class LiteRtLmChatPage : ChatPage
         if (GetTemplateChild("DEMO_SidePanel") is Border panel)
             panel.Content = _sidePanel;
         ExchangeCompleted += (s, e) => _sidePanel.ReplyFinished();
+        // The panel is hidden until the header's "Panel" pill shows it (wide windows): the conversation then has the whole width.
+        if (GetTemplateChild("DEMO_PanelToggle") is Button toggle)
+        {
+            ChatResources.ApplyStyle(toggle, "ChatHeaderButtonStyle");
+            SemanticProperties.SetDescription(toggle, "Show or hide the model and performance panel");
+            toggle.Clicked += (s, e) =>
+            {
+                _showSidePanel = !_showSidePanel;
+                ApplySidePanel(_narrowHeader ?? false);
+            };
+        }
     }
 
     private ChatSidePanel _sidePanel;
+
+    // Whether the user opened the side panel (hidden at every start: the chat is what the page is for).
+    private bool _showSidePanel;
+
+    // The side panel and what depends on it: its column, the header's New pill (the panel has its own while shown) and the
+    // "Panel" pill.
+    private void ApplySidePanel(bool narrow)
+    {
+        bool show = !narrow && _showSidePanel;
+        if (GetTemplateChild("DEMO_SidePanel") is View panel)
+            panel.IsVisible = show;
+        if (GetTemplateChild("DEMO_Body") is Grid body)
+            body.ColumnSpacing = show ? 24 : 0;
+        if (GetTemplateChild("PART_NewChat") is Button newChat)
+            newChat.IsVisible = !show;
+        if (GetTemplateChild("DEMO_PanelToggle") is Button toggle)
+        {
+            toggle.IsVisible = !narrow;
+            toggle.Text = _showSidePanel ? "Hide panel" : "Panel";
+        }
+    }
 
     protected override void OnAppearing()
     {
@@ -532,16 +564,16 @@ public sealed class LiteRtLmChatPage : ChatPage
         base.OnSizeAllocated(width, height);
         if (width <= 0)
             return;
-        // The library's page hides its title below its wide layout's width (a header bar too small for it); here the
-        // title has a row of its own, shown at every width.
-        if (GetTemplateChild("PART_Title") is Label shownTitle)
-            shownTitle.IsVisible = true;
         // The library's side panel shows from 820 wide; the header and card switch with it.
         bool narrow = width < 820;
+        // The giant title is shown on a narrow window only: wide, the breadcrumb above already names the page, and the room goes to
+        // the conversation. (The library's page hides its own title below its wide layout's width; this one has a row of its own.)
+        if (GetTemplateChild("PART_Title") is Label shownTitle)
+            shownTitle.IsVisible = narrow;
         if (_narrowHeader == narrow)
             return;
         // The header's pills: narrower on a phone, so the back button and all three fit.
-        foreach (string name in new[] { "PART_Chats", "PART_NewChat", "PART_Settings" })
+        foreach (string name in new[] { "PART_Chats", "PART_NewChat", "PART_Settings", "DEMO_PanelToggle" })
             if (GetTemplateChild(name) is Button pill)
             {
                 pill.Padding = new Thickness(narrow ? 12 : 16, 0);
@@ -554,7 +586,6 @@ public sealed class LiteRtLmChatPage : ChatPage
                 if (name == "PART_NewChat")
                 {
                     pill.Text = "New";
-                    pill.IsVisible = narrow;
                 }
             }
         _narrowHeader = narrow;
@@ -572,21 +603,24 @@ public sealed class LiteRtLmChatPage : ChatPage
         if (GetTemplateChild("DEMO_HeaderRow") is Grid headerRow)
             headerRow.Padding = narrow ? new Thickness(16, 10, 16, 0) : new Thickness(24, 16, 24, 0);
         if (GetTemplateChild("DEMO_TitleRow") is Grid titleRow)
-            titleRow.Padding = narrow ? new Thickness(16, 16, 16, 12) : new Thickness(24, 14, 24, 22);
+        {
+            // Wide, only the tag and the model are left in this row (no title, no subtitle): a thin strip.
+            titleRow.Padding = narrow ? new Thickness(16, 16, 16, 12) : new Thickness(24, 6, 24, 12);
+            titleRow.ColumnSpacing = narrow ? 28 : 0;
+            titleRow.RowSpacing = narrow ? 8 : 0;
+        }
         if (GetTemplateChild("DEMO_Crumbs") is View crumbs)
             crumbs.IsVisible = !narrow;
+        // The sentence under the title ("Chat with Gemma 4 or Qwen on this device...") is not shown: the room goes to the conversation.
         if (GetTemplateChild("DEMO_Subtitle") is View subtitle)
-            subtitle.IsVisible = !narrow;
+            subtitle.IsVisible = false;
         if (GetTemplateChild("DEMO_Category") is View category)
             category.IsVisible = !narrow;
         if (GetTemplateChild("DEMO_Body") is Grid body)
         {
             body.Padding = narrow ? new Thickness(0) : new Thickness(24, 0, 24, 24);
-            // No gap for the side panel's column while it is hidden.
-            body.ColumnSpacing = narrow ? 0 : 24;
         }
-        if (GetTemplateChild("DEMO_SidePanel") is View sidePanel)
-            sidePanel.IsVisible = !narrow;
+        ApplySidePanel(narrow);
         if (GetTemplateChild("DEMO_ChatCard") is Border card)
         {
             card.StrokeThickness = narrow ? 0 : 1;
