@@ -70,6 +70,7 @@ EXPORTS
     LiteRtCompiledModelGetProfiler
     LiteRtCompiledModelIsFullyAccelerated
     LiteRtCompiledModelIsNonCpuFullyAccelerated
+    LiteRtCompiledModelRegisterTensorBuffer
     LiteRtCompiledModelRemoveDispatchAnnotation
     LiteRtCompiledModelReportError
     LiteRtCompiledModelResizeInputTensor
@@ -78,6 +79,7 @@ EXPORTS
     LiteRtCompiledModelSetSchedulingInfo
     LiteRtCompiledModelStartMetricsCollection
     LiteRtCompiledModelStopMetricsCollection
+    LiteRtCompiledModelUnregisterTensorBuffer
     LiteRtCreateAccelerator
     LiteRtCreateCompiledModel
     LiteRtCreateEnvironment
@@ -141,6 +143,7 @@ EXPORTS
     LiteRtDispatchDetachOutput
     LiteRtDispatchDeviceContextCreate
     LiteRtDispatchDeviceContextDestroy
+    LiteRtDispatchDeviceContextSetExpectedFunctions
     LiteRtDispatchGetApiVersion
     LiteRtDispatchGetBuildId
     LiteRtDispatchGetCapabilities
@@ -208,6 +211,7 @@ EXPORTS
     LiteRtGetCompiledModelEnvironment
     LiteRtGetCompiledModelInputBufferRequirements
     LiteRtGetCompiledModelInputTensorLayout
+    LiteRtGetCompiledModelLastInferenceDuration
     LiteRtGetCompiledModelOutputBufferRequirements
     LiteRtGetCompiledModelOutputTensorLayouts
     LiteRtGetConcatenationAxisOption
@@ -431,6 +435,7 @@ EXPORTS
     LiteRtSetDelegateFunction
     LiteRtSetIsAcceleratorDelegateResponsibleForJitCompilation
     LiteRtSetOpaqueOptionsHash
+    LiteRtSetOpResolverOption
     LiteRtSetOptionsHardwareAccelerators
     LiteRtSetProfilerCurrentEventSource
     LiteRtSetTensorBufferEvent
@@ -525,6 +530,7 @@ EXPORTS
     TfLiteOperatorSetPrepare
     TfLiteOperatorSetPrepareWithData
     TfLiteQuantizationFree
+    TfLiteQuantizationTypeGetName
     TfLiteSchemaVersion
     TfLiteSetAllowBufferHandleOutput
     TfLiteSignatureRunnerAllocateTensors

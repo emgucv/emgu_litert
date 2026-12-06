@@ -43,7 +43,8 @@
 .PARAMETER NoLiteRtLmPatches
     By default liblitert-lm.dll, omniextern.dll (and the accelerator, with -Gpu) are built from a patched copy of the LiteRT-LM
     tree (the folder "p" next to the "o"/"u" build folders, built with its own output base "q"), made from the submodule with
-    platforms\windows\litert_lm_patches\*.patch; the submodule is not edited. The patch makes LiteRT-LM never read the words of
+    platforms\windows\litert_lm_patches\*.patch; the submodule is not edited. Two of the patches only make LiteRT-LM v0.20.1 compile
+    with MSVC (ml-drift-msvc-narrowing, engine-fd-msvc; without them the build fails, see docs\native-builds.md). The other makes LiteRT-LM never read the words of
     a BitmapLogitMask that the prebuilt libGemmaModelConstraintProvider.dll made (its std::vector is laid out differently from
     the MSVC STL's: thinking with tools ended the process with a std::length_error); see docs\litert-lm.md. This switch builds
     from the pristine submodule instead (then LiteRtLmChatClient.EnableConstrainedDecodingWithThinking must be off).
@@ -359,7 +360,13 @@ $LitertLmBazelArgs = @(
     "--repo_env=BAZEL_LLVM=$BazelLlvm"
 ) + $CpuFlags + $BazelXnnFlags + $DockerFlags + @("--copt=/utf-8", "--host_copt=/utf-8") + @("-c", "opt")
 
+# Stop at the first failed Bazel step: the copies below would otherwise deploy whatever an earlier build left in bazel-bin.
+function Assert-BazelSucceeded([string]$What) {
+    if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Bazel failed to build $What (exit code $LASTEXITCODE)" }
+}
+
 & $BazelCommand @CommonBazelArgs "@litert//tflite:version" "--verbose_failures"
+Assert-BazelSucceeded "@litert//tflite:version"
 
 # x64: tfliteextern.dll is a thin wrapper that imports libLiteRt.dll (the TFLite runtime is in libLiteRt.dll only, as on
 # macOS and Android; the ":tfliteextern_thin" target). The other architectures, and -StaticTfliteextern, link the TFLite C
@@ -367,10 +374,12 @@ $LitertLmBazelArgs = @(
 $ThinTfliteextern = ($Arch -eq "64") -and -not $StaticTfliteextern
 $TfliteexternTarget = if ($ThinTfliteextern) { "tfliteextern_thin" } else { "tfliteextern" }
 & $BazelCommand @CommonBazelArgs "//tfliteextern:$TfliteexternTarget" "--verbose_failures"
+Assert-BazelSucceeded "//tfliteextern:$TfliteexternTarget"
 
 # LiteRT's own runtime (LiteRT's C API plus the TensorFlow Lite C API), P/Invoked directly by the
 # Emgu.LiteRT classes - same purpose as libLiteRt.dylib/.so on macOS/Android, and what the thin tfliteextern.dll imports.
 & $BazelCommand @CommonBazelArgs "//tfliteextern:libLiteRt" "--verbose_failures"
+Assert-BazelSucceeded "//tfliteextern:libLiteRt"
 
 Set-Location ".."
 
@@ -390,7 +399,10 @@ if ($BuildLitertLm) {
         # Copy and patch again only when the pinned commit or a patch changed: new modification times would rebuild the patched files.
         if (-not ((Test-Path $PatchStateFile) -and ((Get-Content $PatchStateFile -Raw).Trim() -eq $PatchState))) {
             Write-Host "Staging the patched LiteRT-LM tree in $PatchedDir"
-            robocopy $WorkspaceDir $PatchedDir /MIR /XD .git bazel-bin bazel-litert-lm bazel-out bazel-testlogs tfliteextern omniextern /XF .git .patch-state /NFL /NDL /NJH /NJS /NP | Out-Null
+            # /XD bazel-* and /XJ: Bazel's convenience links in the patched tree (bazel-bin, bazel-out, and "bazel-p", named after
+            # the folder) are junctions into the output base. /MIR purges what the source doesn't have and follows junctions to do
+            # it, so without these it emptied the output base's external repositories and Bazel's install folder in "u" through them.
+            robocopy $WorkspaceDir $PatchedDir /MIR /XJ /XD .git "bazel-*" tfliteextern omniextern /XF .git .patch-state /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -ge 8) { throw "robocopy of $WorkspaceDir to $PatchedDir failed ($LASTEXITCODE)" }
             # Inside a repository (the usual case: "p" next to "o"/"u" in the repo root) git apply only touches paths relative to the
             # repository root, and silently skips the rest: give the directory explicitly. Then check that the patch is really in.
@@ -430,6 +442,7 @@ if ($BuildLitertLm) {
     # naming doesn't add it, as on Linux/macOS), so they are already liblitert-lm.dll and libomniextern.dll - the names
     # Emgu.LiteRT.LM P/Invokes on every platform, and the one libomniextern.dll imports liblitert-lm.dll by.
     & $BazelCommand @LitertLmBazelArgs "//omniextern:liblitert-lm" "//omniextern:libomniextern" @GpuTargets "--define=litert_runtime_link_mode=dynamic" "--platform_suffix=-litert_lm_dynamic" "--verbose_failures"
+    Assert-BazelSucceeded "liblitert-lm.dll, libomniextern.dll$(if ($Gpu) { ' and the WebGPU accelerator' })"
     Set-Location $RepoRoot
 
     Copy-Item (Join-Path $LmWorkspaceDir "bazel-bin\omniextern\liblitert-lm.dll") "$NativeOutDir\liblitert-lm.dll" -Force

@@ -1,0 +1,13 @@
+diff --git a/WORKSPACE b/WORKSPACE
+--- a/WORKSPACE
++++ b/WORKSPACE
+@@ -543,6 +543,9 @@ http_archive(
+     # repository; point it at @litert instead.
+     patch_cmds = [
+         "sed -i -e 's|\"@//ml_drift_delegate/|\"@litert//ml_drift_delegate/|g' ml_drift/common/task/BUILD ml_drift/common/kernels/BUILD",
++        # Emgu (platforms/windows/litert_lm_patches): MSVC rejects `uint32_t api_version = -1;` (C2397, narrowing) when the
++        # GpuInfo holding VulkanInfo is list-initialized (environment.h: `GpuInfo gpu_info_ = {};`); clang accepts it.
++        "sed -i -e '/uint32_t api_version/s/ = -1;/ = 0xFFFFFFFFu;/' ml_drift/common/gpu_info.h",
+     ],
+     repo_mapping = {
+         "@fp16": "@FP16",

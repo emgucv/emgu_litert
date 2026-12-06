@@ -106,12 +106,12 @@ jobs:
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
         echo "Using NDK $NDK"
     - name: Fetch LiteRT-LM's prebuilt libraries
-      # liblitert-lm.so depends on prebuilt/android_<arch>/libGemmaModelConstraintProvider.so, and the build also
-      # copies LiteRT's GPU (OpenCL) accelerator, libLiteRtOpenClAccelerator.so; LiteRT-LM stores both with Git LFS,
-      # and the submodule checkout only has their pointer files.
+      # liblitert-lm.so depends on prebuilt/android_<arch>/libGemmaModelConstraintProvider.so, which LiteRT-LM stores
+      # with Git LFS; the submodule checkout only has its pointer file. (LiteRT's OpenCL accelerator is built from source
+      # since LiteRT-LM v0.20.1, which no longer ships it prebuilt.)
       run: >
         git -C LiteRT-LM lfs pull
-        --include=prebuilt/android_${{ matrix.arch }}/libGemmaModelConstraintProvider.so,prebuilt/android_${{ matrix.arch }}/libLiteRtOpenClAccelerator.so
+        --include=prebuilt/android_${{ matrix.arch }}/libGemmaModelConstraintProvider.so
     - name: Build libLiteRt.so, libtfliteextern.so and liblitert-lm.so
       run: platforms/android/bazel_build_litert ${{ matrix.arch }}
     - uses: actions/upload-artifact@v7
@@ -183,12 +183,12 @@ jobs:
         submodules: true
     - name: Fetch LiteRT-LM's prebuilt libraries
       # liblitert-lm.dylib depends on prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib and (since LiteRT-LM
-      # v0.19.0) libwebgpu_dawn.dylib, and the build also copies LiteRT's GPU accelerators,
-      # libLiteRtMetalAccelerator.dylib and libLiteRtWebGpuAccelerator.dylib (the packages carry Dawn with the latter);
-      # LiteRT-LM stores them with Git LFS, and the submodule checkout only has their pointer files.
+      # v0.19.0) libwebgpu_dawn.dylib (the packages carry it with the WebGPU accelerator); LiteRT-LM stores them with Git
+      # LFS, and the submodule checkout only has their pointer files. (LiteRT's Metal and WebGPU accelerators are built
+      # from source since LiteRT-LM v0.20.1, which no longer ships them prebuilt.)
       run: >
         git -C LiteRT-LM lfs pull
-        --include=prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/macos_arm64/libLiteRtMetalAccelerator.dylib,prebuilt/macos_arm64/libLiteRtWebGpuAccelerator.dylib,prebuilt/macos_arm64/libwebgpu_dawn.dylib
+        --include=prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/macos_arm64/libwebgpu_dawn.dylib
     - name: Build the universal libLiteRt, libtfliteextern, liblitert-lm and libomniextern dylibs
       run: platforms/macos/bazel_build_macos_fat
     - uses: actions/upload-artifact@v7
@@ -224,12 +224,12 @@ jobs:
         sudo xcode-select -s /Applications/Xcode_27.2.app
         xcodebuild -version
     - name: Fetch LiteRT-LM's prebuilt libraries
-      # LiteRtLm.framework links prebuilt/ios_{arm64,sim_arm64}/libGemmaModelConstraintProvider.dylib, and the build also
-      # wraps LiteRT's GPU (Metal) accelerator, libLiteRtMetalAccelerator.dylib; LiteRT-LM stores them with Git LFS, and
-      # the submodule checkout only has their pointer files.
+      # LiteRtLm.framework links prebuilt/ios_{arm64,sim_arm64}/libGemmaModelConstraintProvider.dylib, which LiteRT-LM
+      # stores with Git LFS; the submodule checkout only has its pointer files. (LiteRT's Metal accelerator is built from
+      # source since LiteRT-LM v0.20.1, which no longer ships it prebuilt.)
       run: >
         git -C LiteRT-LM lfs pull
-        --include=prebuilt/ios_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/ios_sim_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/ios_arm64/libLiteRtMetalAccelerator.dylib,prebuilt/ios_sim_arm64/libLiteRtMetalAccelerator.dylib
+        --include=prebuilt/ios_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/ios_sim_arm64/libGemmaModelConstraintProvider.dylib
     - name: Build the iOS xcframeworks
       run: platforms/ios/bazel_build_xcframework
     - uses: actions/upload-artifact@v7
