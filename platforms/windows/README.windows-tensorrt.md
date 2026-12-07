@@ -204,6 +204,60 @@ Gemma 4's image and audio encoders have their own backends (`Gemma4.VisionBacken
   two-minute first compile and 690 MB, and Gemma 4 E4B already uses 7.7 of the 3070's 8 GB. A
   "pictures on the NPU" choice could make sense on a GPU with more memory, measured first.
 
+## MedGemma 2 E4B, Qwen 3.5 and the image generators (2026-12-07)
+
+More models tried on the NPU, all with scratch console programs; none is offered on it: so far
+only Gemma 4 E2B and E4B gain from it on this card.
+
+- **Qwen3.5 4B and 2B** (`litert-community`'s `Qwen3.5-4B_mixed_int4.litertlm`,
+  `Qwen3.5-2B_int8.litertlm`), with NVIDIA's `qwen3_5` policy (`NvidiaTensorRt.Configure(...,
+  "qwen3_5")`), against WebGPU and the CPU: the same ~120-word answer, second run, LiteRT-LM's
+  benchmark figures; all six answers sensible and nearly the same.
+
+  | Model | Backend | Load | Decode | Whole answer | Peak GPU memory |
+  |---|---|---:|---:|---:|---:|
+  | Qwen3.5 4B | NPU (`qwen3_5`) | 122 s | 2.2 tok/s | 64.0 s | 2.4 GB |
+  | | WebGPU | 152 s | 37.4 tok/s | 4.4 s | 6.6 GB |
+  | | CPU | 33 s | 5.0 tok/s | 31.6 s | - |
+  | Qwen3.5 2B | NPU (`qwen3_5`) | 52 s | 3.9 tok/s | 36.2 s | 2.1 GB |
+  | | WebGPU | 155 s | 50.2 tok/s | 2.5 s | 4.7 GB |
+  | | CPU | 16 s | 8.4 tok/s | 20.2 s | - |
+
+  The plugin took over 99% of the operations but cut every signature into 73-206 partitions (4B:
+  98 for decode, 206 for each prefill; 2B: 73-74), so every token crosses between the GPU and the
+  CPU dozens of times; the 4B also has 243 `tfl.fully_connected` it can't take (its 4-bit layers,
+  likely). NVIDIA's policy expects each signature as one island, as Gemma 4's decode is; these
+  files are much larger graphs (34,373 operations in the 4B's decode signature against 2,068 for
+  Gemma 4 E2B's), so not the export NVIDIA tuned it for (its benchmark ran a Qwen 3.8 27B). Use
+  WebGPU for them: 6x (2B) and 7.5x (4B) the CPU's decoding here (the demo offers Qwen3.5 2B on the CPU only on Windows).
+
+- **MedGemma 2 E4B** (`MedGemma2E4B`, a `Gemma4`, so `Init(backend: "npu")` takes this path)
+  answered right ("two red apples in a wooden bowl on a wooden table"; the sound sample transcribed
+  word for word as on the CPU) but slowly: 42 s to load, 123 s for the picture and 23.5 s for the
+  sound clip, warm (the CPU did both in under 2 minutes, WebGPU the picture in 31 s with the load).
+  NVIDIA's `gemma4` policy took its decode signature whole (2,188 of 2,188 operations) but cut each
+  prefill signature into 41 partitions (1,801 of 2,021), one of which fails to build at every load
+  (a matrix multiply whose inputs have 2 and 3 dimensions: "failed to compile partition 3/83"), and
+  the rest ran on the CPU: 91 MB of engines against 383 MB for Gemma 4 E4B, 3 GB of the GPU's
+  memory against 7.7. MedGemma's export differs from the Gemma 4 E4B NVIDIA tuned the policy for
+  (its decode signature has 2,188 operations against 2,068). Use WebGPU for it on Windows.
+- **Bonsai Image 4B** (LiteRT-LM's OmniEngine, through `omniextern`): OmniEngine sets both plugin
+  folders for `npu` (`omni/omni_registry.cc`), to `litert_dispatch_lib_dir` or the model's folder,
+  but `omniextern` passes no folder; the test copied the plugins next to the model for the run.
+  256×256, the same prompt and seed:
+
+  | Backend | Load | Picture | Result |
+  |---|---:|---:|---|
+  | WebGPU | 44.7 s | 3.8-4.1 s | right (a red lighthouse at sunset) |
+  | NPU, the default `safe` policy | 33 s | 47-49 s | the plugin took 0 of the text encoder's 2,063 operations and 80 of the transformer's 2,544: the CPU |
+  | NPU, `all` | 296 s (compiling) | 9.9-12.4 s | black |
+
+  With `all` it took nearly everything (2,503 of 2,544), but TensorRT reported build errors (a
+  convolution with a bfloat16 input and a 32-bit kernel), and the picture came out black. NVIDIA's
+  policies are for language models (`gemma4`, `qwen3_5`, besides `safe`, `compute` and `all`).
+  FLUX.2-klein is the same kind of model; Z-Image-Turbo (Emgu.LiteRT's `CompiledModel`) can't name
+  the plugin folders at all (`Environment` takes no options). The image generators stay on WebGPU.
+
 ## Shipping it (not done)
 
 - An app would ship `tensorrt_rtx_1_7.dll` (219 MB), CUDA 12's `cudart64_12.dll`, and the two
