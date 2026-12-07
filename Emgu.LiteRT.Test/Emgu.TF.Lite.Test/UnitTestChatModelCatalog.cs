@@ -91,10 +91,12 @@ public class UnitTestChatModelCatalog
             Assert.That(medGemma.ModelFile.Url, Does.Contain("medgemma-2-e4b-it"), platform.ToString());
             Assert.That(medGemma.Detail, Does.Contain("token"), platform.ToString());
             Assert.That(medGemma.CanUseTools && medGemma.AcceptsImages && medGemma.AcceptsAudio, Is.True, platform.ToString());
-            Assert.That(medGemma.Backends, Is.EqualTo(platform != ChatPlatform.Windows ? new[] { "cpu", "gpu" } : new[] { "cpu" }), platform.ToString());
+            // The GPU everywhere (Windows since 2026-12-07); never the NPU, even where TensorRT-RTX runs.
+            Assert.That(medGemma.Backends, Is.EqualTo(new[] { "cpu", "gpu" }), platform.ToString());
         }
         Assert.That(ChatModelCatalog.For(ChatPlatform.iOS, lowMemory: true).Any(m => m.Id == "MedGemma2E4B"), Is.False);
         Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst, gpuAvailable: false).Single(m => m.Id == "MedGemma2E4B").Backends, Is.EqualTo(new[] { "cpu" }));
+        Assert.That(ChatModelCatalog.For(ChatPlatform.Windows, npuAvailable: true).Single(m => m.Id == "MedGemma2E4B").Backends, Is.EqualTo(new[] { "cpu", "gpu" }));
     }
 
     // Once its file is on the device, MedGemma's line stops telling the user to accept the terms and add a token.

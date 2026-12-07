@@ -140,8 +140,8 @@ source bundle is not on this machine. The CPU-only build displays the GPU settin
 GPU executable is `Emgu.LiteRT.Example/Maui/bin/Debug/webgpu/net10.0-windows10.0.22621.0/win-x64/Maui.Demo.Lite.exe`.
 
 In Chat's model picker, choose an entry under **CPU models** or **GPU models**.
-The six verified GPU chat models have GPU entries when the GPU runtime is included (Qwen3.5 2B since
-2026-12-07; with NVIDIA's TensorRT-RTX, Gemma 4 E2B and E4B have NPU entries too: README.windows-tensorrt.md).
+The seven verified GPU chat models have GPU entries when the GPU runtime is included (Qwen3.5 2B and
+MedGemma 2 E4B since 2026-12-07; with NVIDIA's TensorRT-RTX, Gemma 4 E2B and E4B have NPU entries too: README.windows-tensorrt.md).
 Gemma 4 12B is available under CPU Models; its GPU text chat passed on the RTX 3070,
 but image inference returned corrupted special tokens, so it is not offered as a Windows GPU model.
 Windows defaults to CPU; the chosen backend is remembered per platform. Switching backend reloads
