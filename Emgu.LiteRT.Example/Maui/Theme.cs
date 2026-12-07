@@ -171,13 +171,16 @@ internal static class Theme
     /// <summary>
     /// A <see cref="Label.CharacterSpacing"/> of <paramref name="em"/> em (a fraction of the font size; negative tightens) for a label of
     /// <paramref name="fontSize"/>. Android's handler turns the spacing into em by dividing it by 12 whatever the font size, so a spacing
-    /// computed from the size (-size * 0.05) made the big titles run into each other there ("emgulitert"); the other platforms
-    /// take the spacing in device units.
+    /// computed from the size (-size * 0.05) made the big titles run into each other there ("emgulitert"). Windows' handler does the
+    /// same with 16 (WinUI's CharacterSpacing is in thousandths of an em: MAUI's ToEm multiplies by 0.0624 * 1000), so the hero
+    /// titles overlapped there too ("emgu" drawn as "eg"); iOS and Mac Catalyst take the spacing in points.
     /// </summary>
     public static double Tracking(double fontSize, double em)
     {
 #if ANDROID
         return em * 12;
+#elif WINDOWS
+        return em * 16;
 #else
         return em * fontSize;
 #endif
