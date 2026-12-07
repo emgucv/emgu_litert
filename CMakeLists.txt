@@ -730,21 +730,22 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   SET(EMGU_CUDART_NUGET_ID "Emgu.runtime.windows.cuda.rt")
   SET(EMGU_CUDART_NUGET_VERSION_RANGE "[12.8.100,13.0)")
   # Emgu CV's CUDA runtime package for CUDA 12.9 (Emgu CV publishes 12.8.100, not 12.9), built from the CUDA 12.9 toolkit
-  # when it is installed, and versioned as Emgu CV versions it: CUDA major.minor, then NPP's build number (NPP_VER_BUILD in
-  # npp.h: CUDA 13.2's 44 and 13.5's 93 give its published 13.2.44 and 13.5.93; CUDA 12.9's 87 gives 12.9.87). The NVIDIA
-  # package then depends on it.
+  # when it is installed, versioned as the CUDA runtime library itself: version.json's cuda_cudart (12.9.79 in CUDA 12.9
+  # Update 2, the toolkit's 12.9.2; cudart64_12.dll describes itself as "NVIDIA CUDA Runtime, Version 12.9.79"). Emgu CV
+  # versions its builds with NPP's build number instead (its 13.2.44 and 13.5.93), which says nothing about the runtime.
+  # The NVIDIA package then depends on it.
   SET(HAVE_WINDOWS_CUDART_12 OFF)
   SET(EMGU_CUDA_12_ROOT "$ENV{CUDA_PATH_V12_9}")
   IF(NOT EMGU_CUDA_12_ROOT)
     SET(EMGU_CUDA_12_ROOT "$ENV{ProgramW6432}/NVIDIA GPU Computing Toolkit/CUDA/v12.9")
   ENDIF()
   IF(WIN32 AND EXISTS "${EMGU_CUDA_12_ROOT}/bin/cudart64_12.dll" AND EXISTS "${EMGU_CUDA_12_ROOT}/bin/curand64_10.dll"
-     AND EXISTS "${EMGU_CUDA_12_ROOT}/include/npp.h" AND EXISTS "${EMGU_CUDA_12_ROOT}/LICENSE")
-    FILE(STRINGS "${EMGU_CUDA_12_ROOT}/include/npp.h" EMGU_NPP_BUILD_LINE REGEX "^#define[ \t]+NPP_VER_BUILD[ \t]")
-    STRING(REGEX MATCH "NPP_VER_BUILD[ \t]+([0-9]+)" EMGU_NPP_MATCH "${EMGU_NPP_BUILD_LINE}")
-    IF(CMAKE_MATCH_1)
+     AND EXISTS "${EMGU_CUDA_12_ROOT}/version.json" AND EXISTS "${EMGU_CUDA_12_ROOT}/LICENSE")
+    FILE(READ "${EMGU_CUDA_12_ROOT}/version.json" EMGU_CUDA_12_VERSION_JSON)
+    STRING(JSON EMGU_CUDART_LIBRARY_VERSION ERROR_VARIABLE EMGU_CUDART_JSON_ERROR GET "${EMGU_CUDA_12_VERSION_JSON}" cuda_cudart version)
+    IF(NOT EMGU_CUDART_JSON_ERROR AND EMGU_CUDART_LIBRARY_VERSION MATCHES "^12\\.9\\.[0-9]+$")
       SET(EMGU_CUDA_12_VERSION "12.9")
-      SET(EMGU_CUDART_VERSION "${EMGU_CUDA_12_VERSION}.${CMAKE_MATCH_1}")
+      SET(EMGU_CUDART_VERSION "${EMGU_CUDART_LIBRARY_VERSION}")
       SET(EMGU_CUDART_NUGET_VERSION_RANGE "[${EMGU_CUDART_VERSION},13.0)")
       FILE(TO_CMAKE_PATH "${EMGU_CUDA_12_ROOT}" EMGU_CUDA_12_ROOT_NUSPEC)
       SET(HAVE_WINDOWS_CUDART_12 ON)

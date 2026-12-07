@@ -332,7 +332,7 @@ signature whole (3,579 of 3,579 operations in one partition, and so on), and wit
 
 - **NuGet packages (2026-12-07, `docs/packaging.md`):** `Emgu.LiteRT.NVIDIA.runtime.windows` (the two
   plugins) depends on `Emgu.runtime.windows.tensorrt.rtx` (NVIDIA's `tensorrt_rtx_1_7.dll`, 1.7.1.116,
-  NVIDIA's license agreement) and Emgu CV's `Emgu.runtime.windows.cuda.rt` (`cudart64_12.dll`; 12.9.87, built here, else Emgu CV's published 12.8.100).
+  NVIDIA's license agreement) and Emgu CV's `Emgu.runtime.windows.cuda.rt` (`cudart64_12.dll`; 12.9.79, the CUDA runtime's version, built here, else Emgu CV's published 12.8.100).
   An app referencing only it, without the SDKs, ran Gemma 4 E2B on the NPU (`NvidiaTensorRt.Find` takes
   NVIDIA's DLLs from `runtimes\win-x64\native`). The demo still takes the plugins from `lib` and NVIDIA's
   DLLs from the installed SDKs.

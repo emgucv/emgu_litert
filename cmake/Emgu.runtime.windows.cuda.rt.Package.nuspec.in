@@ -2,7 +2,7 @@
 <package>
   <metadata>
     <!-- Emgu CV's package (the same id, title, description and files as its published versions, e.g. 12.8.100), versioned
-         as Emgu CV versions it: CUDA major.minor, then NPP's build number (NPP_VER_BUILD in npp.h). -->
+         as the CUDA runtime library: the toolkit's version.json, cuda_cudart (12.9.79 in CUDA 12.9 Update 2). -->
     <id>${EMGU_CUDART_NUGET_ID}</id>
     <title>Native x64 CUDA runtime</title>
     <version>${EMGU_CUDART_VERSION}</version>

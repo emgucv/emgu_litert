@@ -200,10 +200,10 @@ if ($NugetFlag -eq "nuget") {
     # (Emgu.runtime.windows.tensorrt.rtx), and LiteRT's NVIDIA plugins when bazel_build_litert.ps1 built them
     # (Emgu.LiteRT.NVIDIA.runtime.windows). The same conditions as CMake's HAVE_WINDOWS_TENSORRT_RTX and
     # HAVE_WINDOWS_LITERT_NVIDIA, so no undefined target is asked for.
-    # Emgu CV's CUDA runtime package for CUDA 12.9 (Emgu.runtime.windows.cuda.rt 12.9.<NPP build>), when the CUDA 12.9 toolkit
-    # is installed: CMake's HAVE_WINDOWS_CUDART_12.
+    # Emgu CV's CUDA runtime package for CUDA 12.9 (Emgu.runtime.windows.cuda.rt, versioned as the runtime: version.json's
+    # cuda_cudart, e.g. 12.9.79), when the CUDA 12.9 toolkit is installed: CMake's HAVE_WINDOWS_CUDART_12.
     $Cuda129 = if ($env:CUDA_PATH_V12_9) { $env:CUDA_PATH_V12_9 } else { Join-Path $env:ProgramW6432 'NVIDIA GPU Computing Toolkit\CUDA\v12.9' }
-    if ((Test-Path (Join-Path $Cuda129 'bin\cudart64_12.dll')) -and (Test-Path (Join-Path $Cuda129 'bin\curand64_10.dll')) -and (Test-Path (Join-Path $Cuda129 'include\npp.h')) -and (Test-Path (Join-Path $Cuda129 'LICENSE'))) {
+    if ((Test-Path (Join-Path $Cuda129 'bin\cudart64_12.dll')) -and (Test-Path (Join-Path $Cuda129 'bin\curand64_10.dll')) -and (Test-Path (Join-Path $Cuda129 'version.json')) -and (Test-Path (Join-Path $Cuda129 'LICENSE'))) {
         $CmakeBuildTarget2 += 'Emgu.runtime.windows.cuda.rt.nuget'
         $DoMoveNuget = $true
     }

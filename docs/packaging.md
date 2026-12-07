@@ -48,19 +48,21 @@ The NuGet packages, the native runtime packages and their add-ons, and versionin
   the SDK zip has none), a `build/net461` targets file for .NET Framework projects, and `_._` placeholders under
   `build/netstandard2.0` so modern .NET doesn't take it for a .NET Framework-only package (NU1701). 83 MB.
 - **`cudart64_12.dll`** comes from Emgu CV's **`Emgu.runtime.windows.cuda.rt`**. Emgu CV publishes it for CUDA 11.1 to 13.5 but
-  not 12.9, which the plugins are built with, so this repository builds **12.9.87** too (`EMGU_CUDART_VERSION`; the CUDA 12.9
+  not 12.9, which the plugins are built with, so this repository builds **12.9.79** too (`EMGU_CUDART_VERSION`; the CUDA 12.9
   toolkit, found through `CUDA_PATH_V12_9` or its default folder: `HAVE_WINDOWS_CUDART_12`): the same id, title, description and
   files as Emgu CV's published 12.8.100 (`cudart64_12.dll`, `curand64_10.dll`, NVIDIA's CUDA EULA as `CUDA_EULA.txt`, which
-  CMake copies from the toolkit's `LICENSE`: nuget can't rename an extensionless file in a nuspec), versioned as Emgu CV does:
-  CUDA major.minor, then NPP's build number (`NPP_VER_BUILD` in `npp.h`; CUDA 13.2's 44 and 13.5's 93 give its 13.2.44 and
-  13.5.93), plus the `net461` targets and `_._` placeholders. 66 MB. The NVIDIA package depends on `[12.9.87,13.0)` when it is
-  built, else on Emgu CV's published `[12.8.100,13.0)`, whose 12.8 runtime also ran the plugins (the CUDA runtime is compatible
-  within a major version).
+  CMake copies from the toolkit's `LICENSE`: nuget can't rename an extensionless file in a nuspec), plus the `net461` targets
+  and `_._` placeholders. 66 MB. It is versioned as the CUDA runtime library itself: the toolkit's `version.json`, `cuda_cudart`
+  (12.9.79 in CUDA 12.9 Update 2, whose toolkit is 12.9.2; `cudart64_12.dll` describes itself as "NVIDIA CUDA Runtime, Version
+  12.9.79"). Emgu CV versions its builds of this package with NPP's build number instead (`NPP_VER_BUILD` in `npp.h`: CUDA
+  13.2's 44 and 13.5's 93 give its 13.2.44 and 13.5.93; CUDA 12.9's would be 12.9.87), which says nothing about the runtime.
+  The NVIDIA package depends on `[12.9.79,13.0)` when it is built, else on Emgu CV's published `[12.8.100,13.0)`, whose 12.8
+  runtime also ran the plugins (the CUDA runtime is compatible within a major version).
 - `build_emgu_litert.ps1 -NugetFlag nuget` builds the CUDA runtime package when CUDA 12.9 is installed, and the other two when
   `TENSORRT_RTX_ROOT` names the SDK (and the plugins exist for the plugin package); CMake only defines their targets then
   (`HAVE_WINDOWS_CUDART_12`, `HAVE_WINDOWS_TENSORRT_RTX`, `HAVE_WINDOWS_LITERT_NVIDIA`).
 - Checked 2026-12-07: a new console app referencing only `Emgu.LiteRT.NVIDIA.runtime.windows` (the local packages and nuget.org),
-  with `TENSORRT_RTX_ROOT` unset, got every native file in `runtimes\win-x64\native`, `cudart64_12.dll` from 12.9.87;
+  with `TENSORRT_RTX_ROOT` unset, got every native file in `runtimes\win-x64\native`, `cudart64_12.dll` from 12.9.79;
   `NvidiaTensorRt.Find` took NVIDIA's DLLs from there, and Gemma 4 E2B answered on the NPU. With Emgu CV's published 12.8.100
   instead, it answered too.
 - NVIDIA's licenses: TensorRT-RTX's agreement and the CUDA EULA allow distributing their runtimes as incorporated into an
