@@ -29,6 +29,17 @@ IF(HAVE_WINDOWS_LITERT_GPU)
   add_subdirectory(Emgu.LiteRT.WebGPU.runtime.windows)
 ENDIF()
 
+# NVIDIA TensorRT-RTX (the "npu" backend): NVIDIA's runtime from TENSORRT_RTX_ROOT, and LiteRT's NVIDIA plugins.
+IF(HAVE_WINDOWS_CUDART_12)
+  add_subdirectory(Emgu.runtime.windows.cuda.rt)
+ENDIF()
+IF(HAVE_WINDOWS_TENSORRT_RTX)
+  add_subdirectory(Emgu.runtime.windows.tensorrt.rtx)
+ENDIF()
+IF(HAVE_WINDOWS_LITERT_NVIDIA)
+  add_subdirectory(Emgu.LiteRT.NVIDIA.runtime.windows)
+ENDIF()
+
 #IF ( HAVE_ANDROID_LITE )
 #  add_subdirectory(Emgu.LiteRT.runtime.xamarin.android)
 #ENDIF()

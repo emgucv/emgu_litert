@@ -139,6 +139,8 @@ if ($Devenv -eq $VS2026) { $CmakeConf = @("Visual Studio 18") + $BuildArch }
 $CmakeConfFlags = @()
 $CmakeConfFlags += "-DEMGU_WINDOWS_GPU_BUNDLE_DIR:PATH=$GpuBundleDirectory"
 if ($DocFlag -eq "doc") { $CmakeConfFlags += "-DEMGU_LITERT_DOCUMENTATION_BUILD:BOOL=TRUE" }
+# NVIDIA's TensorRT-RTX SDK for Emgu.runtime.windows.tensorrt.rtx: this run's TENSORRT_RTX_ROOT (empty: not built), not a cached older one.
+$CmakeConfFlags += "-DEMGU_TENSORRT_RTX_ROOT:PATH=$($env:TENSORRT_RTX_ROOT)"
 
 if (-not (Test-Path "b")) { New-Item -ItemType Directory -Path "b" | Out-Null }
 if (-not (Test-Path "package")) { New-Item -ItemType Directory -Path "package" | Out-Null }
@@ -193,6 +195,26 @@ if ($NugetFlag -eq "nuget") {
         # erroring on an undefined target.
         $CmakeBuildTarget2 += "Emgu.LiteRT.LM.runtime.windows.nuget"
         $DoMoveNuget = $true
+    }
+    # NVIDIA TensorRT-RTX (the "npu" backend): NVIDIA's runtime from the SDK in TENSORRT_RTX_ROOT
+    # (Emgu.runtime.windows.tensorrt.rtx), and LiteRT's NVIDIA plugins when bazel_build_litert.ps1 built them
+    # (Emgu.LiteRT.NVIDIA.runtime.windows). The same conditions as CMake's HAVE_WINDOWS_TENSORRT_RTX and
+    # HAVE_WINDOWS_LITERT_NVIDIA, so no undefined target is asked for.
+    # Emgu CV's CUDA runtime package for CUDA 12.9 (Emgu.runtime.windows.cuda.rt 12.9.<NPP build>), when the CUDA 12.9 toolkit
+    # is installed: CMake's HAVE_WINDOWS_CUDART_12.
+    $Cuda129 = if ($env:CUDA_PATH_V12_9) { $env:CUDA_PATH_V12_9 } else { Join-Path $env:ProgramW6432 'NVIDIA GPU Computing Toolkit\CUDA\v12.9' }
+    if ((Test-Path (Join-Path $Cuda129 'bin\cudart64_12.dll')) -and (Test-Path (Join-Path $Cuda129 'bin\curand64_10.dll')) -and (Test-Path (Join-Path $Cuda129 'include\npp.h')) -and (Test-Path (Join-Path $Cuda129 'LICENSE'))) {
+        $CmakeBuildTarget2 += 'Emgu.runtime.windows.cuda.rt.nuget'
+        $DoMoveNuget = $true
+    }
+    $TrtRoot = $env:TENSORRT_RTX_ROOT
+    if ($TrtRoot -and (Test-Path (Join-Path $TrtRoot 'include\NvInferVersion.h')) -and (Get-ChildItem (Join-Path $TrtRoot 'bin') -Filter 'tensorrt_rtx_*.dll' -ErrorAction SilentlyContinue)) {
+        $CmakeBuildTarget2 += 'Emgu.runtime.windows.tensorrt.rtx.nuget'
+        $DoMoveNuget = $true
+        # Relative to the build folder "b", where this runs.
+        if ($HasLitertLm -and (Test-Path '..\lib\runtimes\win-x64\nvidia\libLiteRtCompilerPlugin_Nvidia.so') -and (Test-Path '..\lib\runtimes\win-x64\nvidia\libLiteRtDispatch_Nvidia.so')) {
+            $CmakeBuildTarget2 += 'Emgu.LiteRT.NVIDIA.runtime.windows.nuget'
+        }
     }
 }
 

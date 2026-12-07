@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <!-- Emgu CV's package (the same id, title, description and files as its published versions, e.g. 12.8.100), versioned
+         as Emgu CV versions it: CUDA major.minor, then NPP's build number (NPP_VER_BUILD in npp.h). -->
+    <id>${EMGU_CUDART_NUGET_ID}</id>
+    <title>Native x64 CUDA runtime</title>
+    <version>${EMGU_CUDART_VERSION}</version>
+    <authors>${CPACK_PACKAGE_VENDOR}</authors>
+    <owners>${CPACK_PACKAGE_VENDOR}</owners>
+    <license type="file">CUDA_EULA.txt</license>
+    <icon>icon.png</icon>
+    <projectUrl>https://www.emgu.com/</projectUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <summary>This package provides the native CUDA runtime</summary>
+    <description>This package provides the native CUDA runtime</description>
+    <releaseNotes>This is the ${EMGU_CUDART_VERSION} release of CUDA runtime.</releaseNotes>
+    <readme>docs/README.md</readme>
+    <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved</copyright>
+    <tags>native emgu cuda</tags>
+  </metadata>
+  <files>
+    <file src="${EMGU_CUDA_12_ROOT_NUSPEC}/bin/cudart64_12.dll" target="runtimes/win-x64/native" />
+    <file src="${EMGU_CUDA_12_ROOT_NUSPEC}/bin/curand64_10.dll" target="runtimes/win-x64/native" />
+    <file src="Emgu.runtime.windows.cuda.rt.targets" target="build/net461/${EMGU_CUDART_NUGET_ID}.targets" />
+    <file src="Emgu.runtime.windows.cuda.rt.targets" target="buildTransitive/net461/${EMGU_CUDART_NUGET_ID}.targets" />
+    <!-- Modern .NET takes the native files from runtimes/ itself: the empty placeholders say so, without them NuGet would treat
+         the package as .NET Framework only (the build/net461 targets above), with a NU1701 warning. -->
+    <file src="_._" target="build/netstandard2.0/_._" />
+    <file src="_._" target="buildTransitive/netstandard2.0/_._" />
+    <!-- NVIDIA's CUDA EULA: the toolkit's LICENSE, copied here by CMake, as Emgu CV ships it. -->
+    <file src="CUDA_EULA.txt" target="" />
+    <file src="../../../miscellaneous/nuget_icon.png" target="icon.png" />
+    <file src="README.md" target="docs" />
+  </files>
+</package>

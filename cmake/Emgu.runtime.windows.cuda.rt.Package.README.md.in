@@ -1,0 +1,14 @@
+## About this package
+
+This package provides CUDA runtime v${EMGU_CUDART_VERSION} (CUDA ${EMGU_CUDA_12_VERSION}): `cudart64_12.dll` and `curand64_10.dll`, for Windows x64.
+
+This package provides the native CUDA runtime dependencies for EMGU software libraries (Emgu CV publishes the same package for its CUDA builds; Emgu LiteRT's `${EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID}` depends on it for NVIDIA TensorRT-RTX).
+
+NVIDIA's CUDA EULA applies (`CUDA_EULA.txt`): it lists the CUDA runtime as distributable with applications developed by you.
+
+## Publishing with `dotnet publish -r <rid>`
+
+This package ships its native binaries under the standard, portable `win-x64` RID only (CUDA is not supported on Windows x86 or arm64), so `dotnet publish -r win-x64` works without any extra configuration.
+
+For more information, please visit
+<https://www.emgu.com/>

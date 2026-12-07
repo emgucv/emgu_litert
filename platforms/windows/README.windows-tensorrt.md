@@ -328,14 +328,18 @@ signature whole (3,579 of 3,579 operations in one partition, and so on), and wit
   context (7.9 of 8 GB) and answered "17 times 23 is 391." in 44 s with thinking and the chat's ~4k
   tokens of instructions.
 
-## Shipping it (not done)
+## Shipping it
 
-- An app would ship `tensorrt_rtx_1_7.dll` (219 MB), CUDA 12's `cudart64_12.dll`, and the two
-  plugins: NVIDIA's license terms apply to the first two. An optional package like the WebGPU one
-  (`Emgu.LiteRT.WebGPU.runtime.windows`) would keep them out of the other packages; then
-  `NvidiaTensorRt.Find` would find them next to the app.
+- **NuGet packages (2026-12-07, `docs/packaging.md`):** `Emgu.LiteRT.NVIDIA.runtime.windows` (the two
+  plugins) depends on `Emgu.runtime.windows.tensorrt.rtx` (NVIDIA's `tensorrt_rtx_1_7.dll`, 1.7.1.116,
+  NVIDIA's license agreement) and Emgu CV's `Emgu.runtime.windows.cuda.rt` (`cudart64_12.dll`; 12.9.87, built here, else Emgu CV's published 12.8.100).
+  An app referencing only it, without the SDKs, ran Gemma 4 E2B on the NPU (`NvidiaTensorRt.Find` takes
+  NVIDIA's DLLs from `runtimes\win-x64\native`). The demo still takes the plugins from `lib` and NVIDIA's
+  DLLs from the installed SDKs.
 - The engine cache is per GPU, driver and TensorRT-RTX version, like the WebGPU caches: the first
   NPU load on a machine compiles for minutes, and the first reply after it is slow too. An app must
   release the engine before it exits, or every start loads slowly (above).
+- NVIDIA's licenses allow distributing their runtimes as incorporated into an application; read
+  them before shipping (`Emgu.runtime.windows.tensorrt.rtx`'s `LICENSE.txt`, the CUDA EULA).
 - The C API addition is Windows-only and not upstream: a LiteRT-LM update has to carry the patch
   forward (or drop it if LiteRT-LM adds the setting).

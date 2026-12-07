@@ -719,6 +719,62 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
     ENDIF()
     SET(HAVE_WINDOWS_LITERT_GPU ON)
   ENDIF()
+  # NVIDIA TensorRT-RTX (LiteRT-LM's "npu" backend on Windows, platforms/windows/README.windows-tensorrt.md):
+  # Emgu.LiteRT.NVIDIA.runtime.windows, LiteRT's NVIDIA plugins (lib/runtimes/win-x64/nvidia, built by bazel_build_litert.ps1),
+  # depends on Emgu.runtime.windows.tensorrt.rtx (NVIDIA's tensorrt_rtx_1_7.dll from the SDK in TENSORRT_RTX_ROOT, versioned as
+  # TensorRT-RTX, as Emgu CV's Emgu.runtime.windows.cuda.* packages are versioned as CUDA) and on Emgu CV's published
+  # Emgu.runtime.windows.cuda.rt for cudart64_12.dll (12.8.100 ran the plugins built with CUDA 12.9: the CUDA runtime is
+  # compatible within a major version). Each is built only when its files are there.
+  SET(EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.NVIDIA.runtime.windows")
+  SET(EMGU_TENSORRT_RTX_NUGET_ID "Emgu.runtime.windows.tensorrt.rtx")
+  SET(EMGU_CUDART_NUGET_ID "Emgu.runtime.windows.cuda.rt")
+  SET(EMGU_CUDART_NUGET_VERSION_RANGE "[12.8.100,13.0)")
+  # Emgu CV's CUDA runtime package for CUDA 12.9 (Emgu CV publishes 12.8.100, not 12.9), built from the CUDA 12.9 toolkit
+  # when it is installed, and versioned as Emgu CV versions it: CUDA major.minor, then NPP's build number (NPP_VER_BUILD in
+  # npp.h: CUDA 13.2's 44 and 13.5's 93 give its published 13.2.44 and 13.5.93; CUDA 12.9's 87 gives 12.9.87). The NVIDIA
+  # package then depends on it.
+  SET(HAVE_WINDOWS_CUDART_12 OFF)
+  SET(EMGU_CUDA_12_ROOT "$ENV{CUDA_PATH_V12_9}")
+  IF(NOT EMGU_CUDA_12_ROOT)
+    SET(EMGU_CUDA_12_ROOT "$ENV{ProgramW6432}/NVIDIA GPU Computing Toolkit/CUDA/v12.9")
+  ENDIF()
+  IF(WIN32 AND EXISTS "${EMGU_CUDA_12_ROOT}/bin/cudart64_12.dll" AND EXISTS "${EMGU_CUDA_12_ROOT}/bin/curand64_10.dll"
+     AND EXISTS "${EMGU_CUDA_12_ROOT}/include/npp.h" AND EXISTS "${EMGU_CUDA_12_ROOT}/LICENSE")
+    FILE(STRINGS "${EMGU_CUDA_12_ROOT}/include/npp.h" EMGU_NPP_BUILD_LINE REGEX "^#define[ \t]+NPP_VER_BUILD[ \t]")
+    STRING(REGEX MATCH "NPP_VER_BUILD[ \t]+([0-9]+)" EMGU_NPP_MATCH "${EMGU_NPP_BUILD_LINE}")
+    IF(CMAKE_MATCH_1)
+      SET(EMGU_CUDA_12_VERSION "12.9")
+      SET(EMGU_CUDART_VERSION "${EMGU_CUDA_12_VERSION}.${CMAKE_MATCH_1}")
+      SET(EMGU_CUDART_NUGET_VERSION_RANGE "[${EMGU_CUDART_VERSION},13.0)")
+      FILE(TO_CMAKE_PATH "${EMGU_CUDA_12_ROOT}" EMGU_CUDA_12_ROOT_NUSPEC)
+      SET(HAVE_WINDOWS_CUDART_12 ON)
+      MESSAGE(STATUS "CUDA ${EMGU_CUDA_12_VERSION} found in ${EMGU_CUDA_12_ROOT}: building ${EMGU_CUDART_NUGET_ID} ${EMGU_CUDART_VERSION}")
+    ENDIF()
+  ENDIF()
+  SET(EMGU_TENSORRT_RTX_ROOT "$ENV{TENSORRT_RTX_ROOT}" CACHE PATH "NVIDIA TensorRT for RTX SDK (the folder with bin, include and lib), for Emgu.runtime.windows.tensorrt.rtx")
+  SET(HAVE_WINDOWS_TENSORRT_RTX OFF)
+  IF(WIN32 AND EMGU_TENSORRT_RTX_ROOT AND EXISTS "${EMGU_TENSORRT_RTX_ROOT}/include/NvInferVersion.h")
+    FILE(STRINGS "${EMGU_TENSORRT_RTX_ROOT}/include/NvInferVersion.h" EMGU_TRT_RTX_VERSION_LINES REGEX "^#define TRT_(MAJOR|MINOR|PATCH|BUILD)_RTX ")
+    FOREACH(EMGU_TRT_PART MAJOR MINOR PATCH BUILD)
+      STRING(REGEX MATCH "TRT_${EMGU_TRT_PART}_RTX ([0-9]+)" EMGU_TRT_MATCH "${EMGU_TRT_RTX_VERSION_LINES}")
+      SET(EMGU_TRT_RTX_${EMGU_TRT_PART} "${CMAKE_MATCH_1}")
+    ENDFOREACH()
+    SET(EMGU_TENSORRT_RTX_VERSION "${EMGU_TRT_RTX_MAJOR}.${EMGU_TRT_RTX_MINOR}.${EMGU_TRT_RTX_PATCH}.${EMGU_TRT_RTX_BUILD}")
+    SET(EMGU_TENSORRT_RTX_DLL_SUFFIX "${EMGU_TRT_RTX_MAJOR}_${EMGU_TRT_RTX_MINOR}")
+    # The SDK this repository's plugins link: the build for CUDA 12 (cudart64_12.dll).
+    SET(EMGU_TENSORRT_RTX_CUDA_VERSION "12")
+    FILE(TO_CMAKE_PATH "${EMGU_TENSORRT_RTX_ROOT}" EMGU_TENSORRT_RTX_ROOT_NUSPEC)
+    IF(EXISTS "${EMGU_TENSORRT_RTX_ROOT}/bin/tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll")
+      SET(HAVE_WINDOWS_TENSORRT_RTX ON)
+      MESSAGE(STATUS "TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION} found in ${EMGU_TENSORRT_RTX_ROOT}: building ${EMGU_TENSORRT_RTX_NUGET_ID}")
+    ENDIF()
+  ENDIF()
+  SET(HAVE_WINDOWS_LITERT_NVIDIA OFF)
+  IF(HAVE_WINDOWS_TENSORRT_RTX AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/win-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so"
+     AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/win-x64/nvidia/libLiteRtDispatch_Nvidia.so")
+    SET(HAVE_WINDOWS_LITERT_NVIDIA ON)
+  ENDIF()
+
   SET(EMGU_LITERT_WINDOWS_NUGET_ID "${EMGU_LITERT_NUGET_ID}.runtime.windows")
   #IF ("${LICENSE_TYPE}" STREQUAL "Commercial")
   #  SET(EMGU_LITERT_WINDOWS_NUGET_ID "${EMGU_LITERT_WINDOWS_NUGET_ID}-CR")  
@@ -1714,6 +1770,21 @@ CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.runtime.windows.Pac
 IF(HAVE_WINDOWS_LITERT_GPU)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.windows/Package.nuspec)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.WebGPU.runtime.windows.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.WebGPU.runtime.windows/README.md)
+ENDIF()
+
+IF(HAVE_WINDOWS_CUDART_12)
+  # NVIDIA's CUDA EULA (the toolkit's LICENSE, no extension: nuget can't rename it in the nuspec), as Emgu CV ships it.
+  CONFIGURE_FILE("${EMGU_CUDA_12_ROOT}/LICENSE" ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.cuda.rt/CUDA_EULA.txt COPYONLY)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.windows.cuda.rt.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.cuda.rt/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.windows.cuda.rt.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.cuda.rt/README.md)
+ENDIF()
+IF(HAVE_WINDOWS_TENSORRT_RTX)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.windows.tensorrt.rtx.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.windows.tensorrt.rtx.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/README.md)
+ENDIF()
+IF(HAVE_WINDOWS_LITERT_NVIDIA)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.NVIDIA.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.windows/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.NVIDIA.runtime.windows.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.windows/README.md)
 ENDIF()
 
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.TF.Lite.runtime.windows/Package.nuspec)

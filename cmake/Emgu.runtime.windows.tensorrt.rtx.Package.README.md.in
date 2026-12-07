@@ -1,0 +1,16 @@
+## About this package
+
+This package provides NVIDIA TensorRT for RTX v${EMGU_TENSORRT_RTX_VERSION}: its runtime, `tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll`, built for CUDA ${EMGU_TENSORRT_RTX_CUDA_VERSION}, for Windows x64 on NVIDIA RTX GPUs (Turing and later; engines are built for Ampere and later by default).
+
+It is the native dependency of `${EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID}`, LiteRT's NVIDIA plugins, which run LiteRT-LM models (Gemma 4) on the "npu" backend through TensorRT-RTX. The CUDA 12 runtime it needs (`cudart64_12.dll`) comes from `${EMGU_CUDART_NUGET_ID}`.
+
+## License
+
+NVIDIA's Software License Agreement for TensorRT for RTX applies (`LICENSE.txt`, from <https://docs.nvidia.com/deeplearning/tensorrt-rtx/latest/reference/sla.html>). Among its terms: the runtime may be distributed only as incorporated into your application, which must have material functionality of its own, and only your application may use it. Read the agreement before you ship it.
+
+## Publishing with `dotnet publish -r <rid>`
+
+This package ships its native binary under the standard `win-x64` RID only (TensorRT-RTX is not available for Windows x86, and its arm64 build is a separate SDK), so `dotnet publish -r win-x64` works without any extra configuration.
+
+For more information, please visit
+<${EMGUTF_MAIN_WEB_URL}>

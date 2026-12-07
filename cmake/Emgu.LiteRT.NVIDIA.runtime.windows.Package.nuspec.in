@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>${EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID}</id>
+    <title>NVIDIA TensorRT-RTX (NPU) runtime of Emgu LiteRT for Windows x64</title>
+    <version>${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}</version>
+    <authors>${CPACK_PACKAGE_VENDOR}</authors>
+    <owners>${CPACK_PACKAGE_VENDOR}</owners>
+    <license type="file">${EMGU_LITERT_LICENSE_FILE}</license>
+    <projectUrl>${EMGUTF_MAIN_WEB_URL}</projectUrl>
+    <repository type="git" url="${GITHUB_REPO_URL}" />
+    <icon>icon.png</icon>
+    <requireLicenseAcceptance>true</requireLicenseAcceptance>
+    <summary>LiteRT's NVIDIA plugins: Gemma 4 on NVIDIA RTX GPUs through TensorRT-RTX, LiteRT-LM's "npu" backend</summary>
+    <description>Optional Windows x64 add-on for Emgu.LiteRT.LM: LiteRT's NVIDIA compiler plugin and dispatch library (libLiteRtCompilerPlugin_Nvidia.so, libLiteRtDispatch_Nvidia.so, built from LiteRT's source), which run LiteRT-LM models on NVIDIA RTX GPUs through TensorRT-RTX as the "npu" backend (Emgu.LiteRT.LM's NvidiaTensorRt; Gemma 4 E2B, E4B and 12B). Depends on NVIDIA's runtimes, ${EMGU_TENSORRT_RTX_NUGET_ID} (TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION}) and ${EMGU_CUDART_NUGET_ID} (CUDA 12), whose NVIDIA license agreements apply, and on the matching ${EMGU_LITERT_LM_WINDOWS_NUGET_ID}. Needs an NVIDIA display driver.</description>
+    <readme>docs/README.md</readme>
+    <dependencies>
+      <dependency id="${EMGU_LITERT_LM_WINDOWS_NUGET_ID}" version="[${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}]" />
+      <dependency id="${EMGU_TENSORRT_RTX_NUGET_ID}" version="[${EMGU_TENSORRT_RTX_VERSION}]" />
+      <dependency id="${EMGU_CUDART_NUGET_ID}" version="${EMGU_CUDART_NUGET_VERSION_RANGE}" />
+    </dependencies>
+    <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved.</copyright>
+    <tags>litert litert-lm emgu nvidia tensorrt tensorrt-rtx npu rtx windows</tags>
+  </metadata>
+  <files>
+    <file src="../../../lib/runtimes/win-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so" target="runtimes/win-x64/native" />
+    <file src="../../../lib/runtimes/win-x64/nvidia/libLiteRtDispatch_Nvidia.so" target="runtimes/win-x64/native" />
+    <file src="Emgu.LiteRT.NVIDIA.runtime.windows.targets" target="build/net461/${EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID}.targets" />
+    <file src="Emgu.LiteRT.NVIDIA.runtime.windows.targets" target="buildTransitive/net461/${EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID}.targets" />
+    <!-- Modern .NET takes the native file from runtimes/ itself: the empty placeholders say so, without them NuGet would treat
+         the package as .NET Framework only (the build/net461 targets above), with a NU1701 warning. -->
+    <file src="_._" target="build/netstandard2.0/_._" />
+    <file src="_._" target="buildTransitive/netstandard2.0/_._" />
+    <file src="../../../${EMGU_LITERT_LICENSE_FILE}" target="" />
+    <file src="../../../miscellaneous/nuget_icon.png" target="icon.png" />
+    <file src="README.md" target="docs" />
+  </files>
+</package>

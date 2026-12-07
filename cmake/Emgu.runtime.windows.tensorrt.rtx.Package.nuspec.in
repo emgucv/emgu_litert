@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>${EMGU_TENSORRT_RTX_NUGET_ID}</id>
+    <title>Native x64 NVIDIA TensorRT for RTX runtime</title>
+    <version>${EMGU_TENSORRT_RTX_VERSION}</version>
+    <authors>${CPACK_PACKAGE_VENDOR}</authors>
+    <owners>${CPACK_PACKAGE_VENDOR}</owners>
+    <license type="file">LICENSE.txt</license>
+    <projectUrl>${EMGUTF_MAIN_WEB_URL}</projectUrl>
+    <icon>icon.png</icon>
+    <requireLicenseAcceptance>true</requireLicenseAcceptance>
+    <summary>This package provides NVIDIA's TensorRT for RTX runtime (tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll)</summary>
+    <description>This package provides the native runtime of NVIDIA TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION} (tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll, built for CUDA ${EMGU_TENSORRT_RTX_CUDA_VERSION}), for Windows x64 applications on NVIDIA RTX GPUs. It is a dependency of ${EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID}, LiteRT's NVIDIA plugins. NVIDIA's license agreement (LICENSE.txt) applies: the runtime may be distributed only as incorporated into your application.</description>
+    <releaseNotes>This is the ${EMGU_TENSORRT_RTX_VERSION} release of NVIDIA TensorRT for RTX.</releaseNotes>
+    <readme>docs/README.md</readme>
+    <copyright>© NVIDIA Corporation. Packaged by ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}.</copyright>
+    <tags>native emgu nvidia tensorrt tensorrt-rtx rtx</tags>
+  </metadata>
+  <files>
+    <file src="${EMGU_TENSORRT_RTX_ROOT_NUSPEC}/bin/tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll" target="runtimes/win-x64/native" />
+    <file src="Emgu.runtime.windows.tensorrt.rtx.targets" target="build/net461/${EMGU_TENSORRT_RTX_NUGET_ID}.targets" />
+    <file src="Emgu.runtime.windows.tensorrt.rtx.targets" target="buildTransitive/net461/${EMGU_TENSORRT_RTX_NUGET_ID}.targets" />
+    <!-- Modern .NET takes the native file from runtimes/ itself: the empty placeholders say so, without them NuGet would treat
+         the package as .NET Framework only (the build/net461 targets above), with a NU1701 warning. -->
+    <file src="_._" target="build/netstandard2.0/_._" />
+    <file src="_._" target="buildTransitive/netstandard2.0/_._" />
+    <file src="LICENSE.txt" target="" />
+    <file src="../../../miscellaneous/nuget_icon.png" target="icon.png" />
+    <file src="README.md" target="docs" />
+  </files>
+</package>

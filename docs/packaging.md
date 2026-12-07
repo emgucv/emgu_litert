@@ -35,6 +35,38 @@ The NuGet packages, the native runtime packages and their add-ons, and versionin
 
 - There is no `tensorflow/` submodule — it was removed once the Windows CMake path was proven to work without it (LiteRT downloads the TF source it needs itself). The overall package version (`CPACK_PACKAGE_VERSION_*` in the top-level `CMakeLists.txt`, and `litertextern/tfliteextern/CMakeLists.txt`'s own version) is read from `litert/litert/version.bzl` (`LITERT_EXPERIMENTAL_VERSION`) via `cmake/modules/LitertVersion.cmake`, plus the git commit count. Exception: the TFLite-versioned packages (`Emgu.TF.Lite`, `Emgu.LiteRT.Tflite.Models`, `Emgu.TF.Lite.runtime.windows`) use the TFLite version, i.e. TensorFlow's `TF_VERSION` (`EMGU_TFLITE_PACKAGE_VERSION` = `<TF_VERSION>.<commit count>`, e.g. 2.22.0.N). Every native build writes a `tflite_version.txt` next to its libraries (the Bazel scripts from `$(bazel info output_base)/external/org_tensorflow/tensorflow/tf_version.bzl`, the CMake build from the TensorFlow it downloads), the same way as `tflite_with_xnnpack.txt`; the top-level `CMakeLists.txt` reads all of them under `lib/` (highest wins, with a warning if they differ - e.g. a CMake-built 2.21.0 next to Bazel-built 2.22.0) and falls back to the LiteRT version when there are none. The root `Directory.Build.props` (from `cmake/Directory.Build.props.in`, imported at the end of each project's own props) only sets `Version` when the project hasn't, so the Tflite projects' version isn't overridden. The MAUI runtime's `PackageReference` to `Emgu.TF.Lite.runtime.windows` uses that version too; `ProjectReference`s to the Tflite projects pick it up automatically.
 
+## NVIDIA TensorRT-RTX packages (Windows, the "npu" backend)
+
+- **`Emgu.LiteRT.NVIDIA.runtime.windows`** (`EMGU_LITERT_NVIDIA_WINDOWS_NUGET_ID`, versioned with the LiteRT-LM packages):
+  LiteRT's NVIDIA compiler plugin and dispatch library from `lib\runtimes\win-x64\nvidia` (`bazel_build_litert.ps1` builds them
+  when it finds CUDA 12.9 and `TENSORRT_RTX_ROOT`), in `runtimes/win-x64/native`. It depends on the matching
+  `Emgu.LiteRT.LM.runtime.windows` (whose patched `liblitert-lm.dll` can set the compiler plugin folder), and on NVIDIA's runtimes:
+- **`Emgu.runtime.windows.tensorrt.rtx`** (`EMGU_TENSORRT_RTX_NUGET_ID`): NVIDIA's `tensorrt_rtx_1_7.dll` from the SDK in
+  `TENSORRT_RTX_ROOT` (or `-DEMGU_TENSORRT_RTX_ROOT`), versioned as TensorRT-RTX (1.7.1.116, from `NvInferVersion.h`), named and
+  laid out like Emgu CV's `Emgu.runtime.windows.cuda.*` packages (versioned as CUDA): the DLL in `runtimes/win-x64/native`, NVIDIA's
+  license agreement as `LICENSE.txt` (`platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/LICENSE.txt`, saved from NVIDIA's page:
+  the SDK zip has none), a `build/net461` targets file for .NET Framework projects, and `_._` placeholders under
+  `build/netstandard2.0` so modern .NET doesn't take it for a .NET Framework-only package (NU1701). 83 MB.
+- **`cudart64_12.dll`** comes from Emgu CV's **`Emgu.runtime.windows.cuda.rt`**. Emgu CV publishes it for CUDA 11.1 to 13.5 but
+  not 12.9, which the plugins are built with, so this repository builds **12.9.87** too (`EMGU_CUDART_VERSION`; the CUDA 12.9
+  toolkit, found through `CUDA_PATH_V12_9` or its default folder: `HAVE_WINDOWS_CUDART_12`): the same id, title, description and
+  files as Emgu CV's published 12.8.100 (`cudart64_12.dll`, `curand64_10.dll`, NVIDIA's CUDA EULA as `CUDA_EULA.txt`, which
+  CMake copies from the toolkit's `LICENSE`: nuget can't rename an extensionless file in a nuspec), versioned as Emgu CV does:
+  CUDA major.minor, then NPP's build number (`NPP_VER_BUILD` in `npp.h`; CUDA 13.2's 44 and 13.5's 93 give its 13.2.44 and
+  13.5.93), plus the `net461` targets and `_._` placeholders. 66 MB. The NVIDIA package depends on `[12.9.87,13.0)` when it is
+  built, else on Emgu CV's published `[12.8.100,13.0)`, whose 12.8 runtime also ran the plugins (the CUDA runtime is compatible
+  within a major version).
+- `build_emgu_litert.ps1 -NugetFlag nuget` builds the CUDA runtime package when CUDA 12.9 is installed, and the other two when
+  `TENSORRT_RTX_ROOT` names the SDK (and the plugins exist for the plugin package); CMake only defines their targets then
+  (`HAVE_WINDOWS_CUDART_12`, `HAVE_WINDOWS_TENSORRT_RTX`, `HAVE_WINDOWS_LITERT_NVIDIA`).
+- Checked 2026-12-07: a new console app referencing only `Emgu.LiteRT.NVIDIA.runtime.windows` (the local packages and nuget.org),
+  with `TENSORRT_RTX_ROOT` unset, got every native file in `runtimes\win-x64\native`, `cudart64_12.dll` from 12.9.87;
+  `NvidiaTensorRt.Find` took NVIDIA's DLLs from there, and Gemma 4 E2B answered on the NPU. With Emgu CV's published 12.8.100
+  instead, it answered too.
+- NVIDIA's licenses: TensorRT-RTX's agreement and the CUDA EULA allow distributing their runtimes as incorporated into an
+  application with material functionality of its own (the CUDA EULA lists the CUDA runtime as redistributable); neither speaks
+  of packages for other developers. Emgu CV ships its CUDA packages the same way.
+
 ## GPU accelerator packages (OpenCL, Metal)
 
 - **Android, OpenCL.** LiteRT's OpenCL accelerator `libLiteRtOpenClAccelerator.so` is a LiteRT-LM prebuilt

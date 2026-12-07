@@ -82,6 +82,10 @@ Directory.Build.props
 /platforms/nuget/Emgu.LiteRT.Metal.runtime.macos/README.md
 /platforms/nuget/Emgu.LiteRT.LM.runtime.macos/README.md
 /platforms/nuget/Emgu.LiteRT.WebGPU.runtime.windows/README.md
+/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.windows/README.md
+/platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/README.md
+/platforms/nuget/Emgu.runtime.windows.cuda.rt/README.md
+/platforms/nuget/Emgu.runtime.windows.cuda.rt/CUDA_EULA.txt
 /platforms/nuget/Emgu.LiteRT.WebGPU.runtime.macos/README.md
 
 # NuGet packages produced by the build
