@@ -28,26 +28,33 @@ namespace CodingAgent
     {
         private const string Usage =
             "CodingAgent: a coding agent on a model that runs on this machine.\n\n" +
-            "  CodingAgent [--workspace <folder>] [--model 12b|e4b|e2b] [--backend gpu|cpu]\n" +
-            "              [--task \"<what to do>\"] [--check \"<command>\"] [--yes] [--max-steps <n>] [--verbose]\n\n" +
+            "  CodingAgent [--workspace <folder>] [--model 12b|e4b|e2b] [--backend npu|gpu|cpu]\n" +
+            "              [--task \"<what to do>\"] [--check \"<command>\"] [--yes] [--max-steps <n>] [--context <tokens>]\n" +
+            "              [--verbose]\n\n" +
             "  --workspace  the folder the agent works in (default: the current folder); it cannot read or change anything outside it\n" +
-            "  --model      Gemma 4 12B (default, strongest), E4B (about three times faster) or E2B (smallest)\n" +
-            "  --backend    gpu (default) or cpu\n" +
+            "  --model      Gemma 4 12B (strongest), E4B (about three times faster) or E2B (smallest); the default is E4B on the\n" +
+            "               NPU, 12B on the GPU or CPU\n" +
+            "  --backend    npu (NVIDIA's TensorRT-RTX on Windows with an RTX GPU; the default where it is available), gpu (the\n" +
+            "               default elsewhere) or cpu\n" +
             "  --task       do one task and exit (exit code 0 when done and the check passed); without it, type tasks at a prompt\n" +
             "  --check      a command (for example \"dotnet build\") run after each task; if it fails, the agent gets its output and tries again\n" +
             "  --yes        do not ask before changing files or running commands (use only in a folder you can restore)\n" +
             "  --max-steps  the most tool rounds in one task (default 20)\n" +
+            "  --context    the context window in tokens, 4096 to 32000 (default 32000 on the NPU, 8192 on the GPU or CPU)\n" +
             "  --verbose    show the native model logs on the error stream\n";
 
         private sealed class Settings
         {
-            public string Model = "12b";
-            public string Backend = "gpu";
+            // Null until chosen: ChooseDefaults picks them from what this machine has.
+            public string Model;
+            public string Backend;
             public string Workspace;
             public string Task;
             public string Check;
             public bool Yes;
             public int MaxSteps = 20;
+            // The context window in tokens (LanguageModel.MaxNumTokens); 0 until ChooseDefaults picks it.
+            public int Context;
             public bool Verbose;
             public bool Help;
         }
@@ -88,6 +95,8 @@ namespace CodingAgent
             }
 
             LiteRtLmInvoke.SetMinLogLevel(settings.Verbose ? LogSeverity.Info : LogSeverity.Error);
+            if (!ChooseDefaults(settings))
+                return 2;
             Console.CancelKeyPress += (s, e) =>
             {
                 lock (RunGate)
@@ -103,6 +112,7 @@ namespace CodingAgent
 
             using (LanguageModel model = CreateModel(settings.Model))
             {
+                model.MaxNumTokens = settings.Context;
                 await LoadModelAsync(model, settings).ConfigureAwait(false);
                 using (IChatClient client = model.AsIChatClient())
                 {
@@ -162,11 +172,15 @@ namespace CodingAgent
                         break;
                     case "--backend":
                         settings.Backend = Value().ToLowerInvariant();
-                        if (settings.Backend != "gpu" && settings.Backend != "cpu")
-                            throw new ArgumentException("--backend is gpu or cpu.");
+                        if (settings.Backend != "npu" && settings.Backend != "gpu" && settings.Backend != "cpu")
+                            throw new ArgumentException("--backend is npu, gpu or cpu.");
                         break;
                     case "--task": settings.Task = Value(); break;
                     case "--check": settings.Check = Value(); break;
+                    case "--context":
+                        if (!int.TryParse(Value(), out settings.Context) || settings.Context < 4096 || settings.Context > 32000)
+                            throw new ArgumentException("--context is a number of tokens from 4096 to 32000.");
+                        break;
                     case "--max-steps":
                         if (!int.TryParse(Value(), out settings.MaxSteps) || settings.MaxSteps < 1)
                             throw new ArgumentException("--max-steps needs a number of 1 or more.");
@@ -178,6 +192,36 @@ namespace CodingAgent
                 }
             }
             return settings;
+        }
+
+        // The backend: the NPU (NVIDIA's TensorRT-RTX) where it runs, else the GPU; the model: E4B on the NPU (12B decodes at
+        // only 7.5 tokens/s there on an 8 GB RTX 3070), 12B elsewhere. False, after saying why, when the NPU was asked for and
+        // can't run.
+        private static bool ChooseDefaults(Settings settings)
+        {
+            if (settings.Backend == null || settings.Backend == "npu")
+            {
+                NvidiaTensorRt.Installation npu = NvidiaTensorRt.Find();
+                if (settings.Backend == "npu" && !npu.IsAvailable)
+                {
+                    Console.Error.WriteLine("The NPU can't run here: " + npu.Problem + ".");
+                    return false;
+                }
+                if (settings.Backend == null)
+                {
+                    settings.Backend = npu.IsAvailable ? "npu" : "gpu";
+                    if (!npu.IsAvailable && settings.Verbose)
+                        Console.Error.WriteLine("Not on the NPU: " + npu.Problem + ".");
+                }
+            }
+            if (settings.Model == null)
+                settings.Model = settings.Backend == "npu" ? "e4b" : "12b";
+            // The window: 32k on the NPU, where a task's own tool results - which the harness doesn't compact - can then fill
+            // 25k tokens (an 8 GB RTX 3070: 0.6 GB more GPU memory than 8k, as fast once its engines are compiled; each window
+            // size compiles its own the first time, minutes); 8k elsewhere, where larger ones weren't measured.
+            if (settings.Context == 0)
+                settings.Context = settings.Backend == "npu" ? 32000 : 8192;
+            return true;
         }
 
         private static LanguageModel CreateModel(string name)
@@ -222,8 +266,8 @@ namespace CodingAgent
                     // Thinking costs a rebuild of the model's conversation here and the small models do fine without.
                     Reasoning = new ReasoningOptions { Effort = ReasoningEffort.None },
                 },
-                // The on-device window is 8k tokens: the harness compacts the tool results and the old turns to fit it.
-                MaxContextWindowTokens = 8192,
+                // The model's window (--context): the harness compacts the tool results and the old turns to fit it.
+                MaxContextWindowTokens = settings.Context,
                 MaxOutputTokens = 2048,
                 MaximumIterationsPerRequest = settings.MaxSteps,
                 // What the spike found: the todo and mode providers add a user message after every tool result, which makes the

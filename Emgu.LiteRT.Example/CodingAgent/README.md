@@ -2,7 +2,8 @@
 
 A coding agent in the console, on a model that runs on this machine. You give it a task ("fix the spelling mistake in README.md",
 "change `Calc.Add` to take three numbers and update its callers"); it looks at the project, reads files, changes them, runs the build
-and tells you what it did. The model is Gemma 4 (12B by default, E4B or E2B with `--model`) through LiteRT-LM; nothing leaves the machine.
+and tells you what it did. The model is Gemma 4 through LiteRT-LM: E4B on the NPU (NVIDIA's TensorRT-RTX) on Windows with an RTX GPU,
+12B on the GPU elsewhere, any of 12B, E4B and E2B with `--model`. Nothing leaves the machine.
 
 It is a console sibling of the [MAUI demo](../Maui/README.md): the same models and the same `Emgu.LiteRT.LM.Extensions.AI` chat
 client, with Microsoft Agent Framework's harness as the agent loop and this repo's code tools
@@ -21,18 +22,26 @@ dotnet run --project Emgu.LiteRT.Example/CodingAgent --no-build -- --workspace ~
 The first run downloads the model (6.9 GB for the 12B, 3.7 GB for the E4B) into the LiteRT-LM folder of the user's data folder.
 LiteRT-LM prints its own log lines on the error stream; `2>/dev/null` hides them (and `--verbose` shows more of them).
 
+On Windows the NPU is the default when NVIDIA's TensorRT-RTX can run (`NvidiaTensorRt.Find`): LiteRT's NVIDIA plugins, which the build
+copies into `nvidia\` when `bazel_build_litert.ps1` built them, `tensorrt_rtx_1_7.dll` from the SDK named by `TENSORRT_RTX_ROOT`,
+`cudart64_12.dll` from CUDA 12.9, and an NVIDIA driver (`platforms/windows/README.windows-tensorrt.md`). Otherwise it uses the GPU;
+`--verbose` says what was missing, and `--backend npu` fails with that reason instead of falling back. The first NPU load of a model
+compiles its TensorRT-RTX engines (minutes, cached next to the model and shared with the MAUI demo). Exit with `/exit`, not by closing the
+window: TensorRT-RTX saves its runtime cache only when the model is released, and loading takes much longer without it.
+
 Without `--task` it is interactive: type a task at the `>` prompt, `/exit` to quit, `/help` for the options; Ctrl+C stops the task
 in progress (twice, or at the prompt, ends the program). The agent remembers the earlier tasks of the session.
 
 | Option | |
 |---|---|
 | `--workspace <folder>` | the folder the agent works in (default: the current folder) |
-| `--model 12b\|e4b\|e2b` | Gemma 4 12B (default, the strongest), E4B (about two to three times faster) or E2B (the smallest) |
-| `--backend gpu\|cpu` | the GPU (default) or the CPU |
+| `--model 12b\|e4b\|e2b` | Gemma 4 12B (the strongest), E4B (about two to three times faster) or E2B (the smallest); the default is E4B on the NPU, 12B on the GPU or CPU |
+| `--backend npu\|gpu\|cpu` | the NPU: NVIDIA's TensorRT-RTX, on Windows x64 with an RTX GPU (the default where it can run; see below), the GPU (the default elsewhere) or the CPU |
 | `--task "<text>"` | do one task and exit: exit code 0 when it finished (and the check passed), 1 when not |
 | `--check "<command>"` | run after each task, for example `dotnet build`; if it fails, the agent is given the output and tries again (twice at most) |
 | `--yes` | do not ask before changing files or running commands |
 | `--max-steps <n>` | the most tool rounds in one task (default 20) |
+| `--context <tokens>` | the context window, 4096 to 32000: 32000 by default on the NPU, 8192 on the GPU or CPU (see "The context window") |
 
 ## What the agent can do
 
@@ -78,13 +87,40 @@ rest of the session. Reading, listing and searching never ask. `--yes` approves 
 - `Program.cs` loads the model (`Gemma4_12B`, `Gemma4E4B` or `Gemma4E2B`, `model.AsIChatClient()`), builds the harness agent
   (`client.AsHarnessAgent(...)`, package `Microsoft.Agents.AI.Harness`) with the code tools and `CodeTools.Instructions`, and runs
   each task as a streamed request, answering the harness' approval requests at the console.
-- The window of the on-device models is 8k tokens: the harness' compaction is given that size (`MaxContextWindowTokens`).
+- The harness' compaction is given the model's window (`MaxContextWindowTokens`, `--context`). It shrinks earlier tasks' tool results
+  and turns, never the current task's, and without a tokenizer it estimates tokens as bytes / 4: so what one task reads has to fit in
+  the window by itself (see "The context window").
 - The harness' todo and agent-mode providers are off: they add a user message after every tool result, which made the chat client
   rebuild its conversation every other round (about 45 s with the 12B). Its file tools are not used (no `FileAccessStore`): its
   line-number edit tool damaged files in the spike, and the code tools replace it with an exact-text edit.
 - The chat client needed a fix for the harness to work at all: LiteRT-LM can fail its rewind check after a finished tool-call reply,
   and the client now returns the reply instead of failing (`docs/litert-lm.md`, "A finished tool-call reply fails LiteRT-LM's
   rewind check"). The whole story, with the numbers, is in `docs/agents.md`, "A coding agent on LiteRT-LM".
+
+## The context window
+
+Everything one task reads stays in the conversation until the task ends: the harness' compaction leaves the current task's tool results
+alone, and it counts code at about half its real token count (bytes / 4). `read_file` returns 200 lines at a time, about 4k tokens
+of indented C#. With an 8k window a task fails after reading about 400 lines ("Input token ids are too long... 9389 >= 8192"), with
+16k after about 800. That is why the NPU uses 32k: 32,000 tokens, the most Gemma 4 E4B's file supports (LiteRT-LM clamps a larger
+setting to it, and the harness must be given the window the engine really has).
+
+Measured on Windows, 2026-12-07: Gemma 4 E4B on the NPU, an 8 GB RTX 3070. The task was to list the methods that return a negative
+number in a generated 1,207-line `Values.cs` with five of them, about 25k tokens.
+
+| Window | Result | Time (loading included) | Peak GPU memory |
+|---|---|---|---|
+| 8k | failed after 2 reads: the window was full | 14 s | 5.8 GB |
+| 16k | failed after 4 reads: the window was full | 262 s, most of it compiling the 16k engines | 5.9 GB |
+| 32k | read all 6 chunks, but found 1 of the 5 methods, with the wrong name (`Value1108` for `Value1104`'s -40) | 26 s (261 s the first time, compiling) | 6.4 GB |
+
+- The small task above (add `Subtract` and `Multiply`, `dotnet build` passes) took 19 s with either window. A bigger window costs
+  nothing until it is used.
+- Each window size compiles its own TensorRT-RTX engines the first time (3-4 minutes, about 400 MB beside the model).
+- A bigger window lets a task read more, but it doesn't make the model read it well. E4B missed four of five near-identical lines
+  across 25k tokens, the same way on a second run (decoding is deterministic). Point it at the part of a file that matters (`search_files`,
+  line ranges) rather than having it read a large file whole.
+- The GPU and the CPU keep 8k: larger windows weren't measured there, and the CPU gets slow on long conversations (`LanguageModel.MaxNumTokens`).
 
 ## What to expect
 
@@ -104,8 +140,9 @@ Things to know:
   change across many files.
 - The first version of `read_file` showed line numbers the E4B copied into its edits, so it failed the third task (377 s, 15 retries); the tool
   now accepts that and says so, and the descriptions tell the model not to copy them. Expect other mistakes of the same kind with other prompts.
-- Only tried on macOS. The Windows and Linux paths (`cmd` and `sh` for commands, the natives of `Emgu.LiteRT.Runtime/Windows` and `/Ubuntu`)
-  are written but not run.
+- On Windows, E4B on the NPU (an 8 GB RTX 3070, 2026-12-07, the default with no options, engines already compiled) added `Subtract`
+  and `Multiply` to a one-class C# library and passed `--check "dotnet build"`: 19 s for the whole run, loading included. One small
+  task, one run. The Linux path (`sh` for commands, the natives of `Emgu.LiteRT.Runtime/Ubuntu`) is written but not run.
 - The GPU needs memory: with the 12B loaded, close other large GPU programs (an Android emulator holds about 6 GB of a 16 GB Mac).
 
 ## Tests

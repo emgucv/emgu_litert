@@ -33,6 +33,13 @@
   </ItemGroup>
 
   <Import Project="..\..\Emgu.LiteRT.Runtime\Windows\Emgu.TF.Lite.Runtime.Windows.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('windows'))" />
+  <!-- Windows: NVIDIA's TensorRT-RTX plugins, when bazel_build_litert.ps1 built them (CUDA 12.9 and TENSORRT_RTX_ROOT found),
+       into the nvidia\ folder: the agent then runs on the NPU by default (NvidiaTensorRt). NVIDIA's tensorrt_rtx_1_7.dll and
+       cudart64_12.dll are loaded from the SDKs (TENSORRT_RTX_ROOT, CUDA 12.9), as in the MAUI demo. -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('windows')) And '$(EnableNvidiaTensorRt)' != 'false'">
+    <Content Include="..\..\lib\runtimes\win-x64\nvidia\*.so" Link="nvidia\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Import Project="..\..\Emgu.LiteRT.Runtime\Mac\Emgu.TF.Lite.Runtime.Mac.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('osx'))" />
   <Import Project="..\..\Emgu.LiteRT.Runtime\Ubuntu\Emgu.TF.Lite.Runtime.Ubuntu.projitems" Label="Shared" Condition="$([MSBuild]::IsOSPlatform('linux'))" />
   <!-- The Debian (linux-arm/linux-arm64) natives, only when they have been built: the shared project warns otherwise. -->
