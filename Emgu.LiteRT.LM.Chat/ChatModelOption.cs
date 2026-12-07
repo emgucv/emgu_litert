@@ -171,7 +171,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// </summary>
         public int MaxContextWindow { get; set; }
 
-        /// <summary>The LiteRT-LM backends the model runs on, "cpu" and/or "gpu" (the first is the default); "cpu" alone by default.</summary>
+        /// <summary>The LiteRT-LM backends the model runs on, "cpu", "gpu" and/or "npu" (NVIDIA's TensorRT-RTX on Windows; the first is the default); "cpu" alone by default.</summary>
         public IList<string> Backends { get; } = new List<string> { "cpu" };
     }
 }

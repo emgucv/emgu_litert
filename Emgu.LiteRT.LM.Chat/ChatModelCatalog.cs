@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using Emgu.LiteRT.LM;
 using Emgu.LiteRT.LM.Models;
 using Emgu.LiteRT.Util;
 
@@ -52,7 +53,11 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="highMemory">True on an iPad with 12 GB or more: Gemma 4 12B (6.9 GB) is offered there too (FEATURES.md, "Check homework and Gemma 4 12B on the iPad")</param>
         /// <param name="gpuAvailable">False when the app has no GPU accelerator (a Windows build without the WebGPU bundle,
         /// <c>ChatDevicePlatform.GpuAvailable</c>): no model is offered on the GPU, where it could only fail to load</param>
-        public static IList<ChatModelOption> For(ChatPlatform platform, bool lowMemory = false, bool highMemory = false, bool gpuAvailable = true)
+        /// <param name="npuAvailable">True on Windows when NVIDIA's TensorRT-RTX can run (<see cref="NvidiaTensorRt.Find"/>:
+        /// the plugins, NVIDIA's DLLs, an NVIDIA driver; <c>ChatDevicePlatform.NpuAvailable</c>): Gemma 4 E2B and E4B are
+        /// offered on the "npu" backend too (Gemma4's TensorRT-RTX set-up; NVIDIA's partition policy is for Gemma 4)</param>
+        public static IList<ChatModelOption> For(ChatPlatform platform, bool lowMemory = false, bool highMemory = false, bool gpuAvailable = true,
+            bool npuAvailable = false)
         {
             bool android = platform == ChatPlatform.Android, ios = platform == ChatPlatform.iOS, mac = platform == ChatPlatform.MacCatalyst,
                 windows = platform == ChatPlatform.Windows;
@@ -103,6 +108,12 @@ namespace Emgu.LiteRT.LM.Chat
             if (!gpuAvailable)
                 foreach (ChatModelOption model in models)
                     model.Backends.Remove("gpu");
+            // NVIDIA's TensorRT-RTX (platforms/windows/README.windows-tensorrt.md): on an RTX 3070 E2B decoded 3.5-4x faster than
+            // on WebGPU. The first load compiles the model's engines, minutes; then they load in seconds.
+            if (windows && npuAvailable)
+                foreach (ChatModelOption model in models)
+                    if (model.Id == "Gemma4E2B" || model.Id == "Gemma4E4B")
+                        model.Backends.Add("npu");
             // Little memory (an iPhone 12: 4 GB, ~2.2 GB for the app; 2026-11-09, a ~1500-token first prompt): Qwen3.5 4B on the
             // CPU loaded with 811 MB left and was killed reading the prompt; Gemma 4 E4B on the CPU read it (335 MB left) but
             // was killed encoding a picture, while on the GPU with SmallPrefillOnly it read it in 21 s (1431 MB left) and

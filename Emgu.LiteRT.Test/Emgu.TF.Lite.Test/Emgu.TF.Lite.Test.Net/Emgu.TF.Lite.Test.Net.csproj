@@ -142,6 +142,9 @@
     <Content Include="..\TestData\yolox_reference.json" Link="yolox_reference.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\Emgu.LiteRT.Example\Maui\Resources\Raw\dog416.png" Link="dog416.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\Emgu.LiteRT.Example\Maui\Resources\Raw\space_shuttle.jpg" Link="space_shuttle.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <!-- NVIDIA's TensorRT-RTX plugins, when bazel_build_litert.ps1 built them (CUDA 12.9 and TENSORRT_RTX_ROOT found), for
+         TestGemma4E2BChatNpu: into nvidia\, where NvidiaTensorRt.Find looks. NVIDIA's own DLLs are loaded from the SDKs. -->
+    <Content Include="..\..\..\lib\runtimes\win-x64\nvidia\*.so" Condition="$([MSBuild]::IsOSPlatform('windows'))" Link="nvidia\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Image and audio test inputs for the Gemma 4 E2B tests, from the LiteRT-LM submodule (apple.png is a JPEG). -->
     <Content Include="..\..\..\LiteRT-LM\support\preprocessor\testdata\apple.png" Link="apple.jpg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -46,8 +46,10 @@
     platforms\windows\litert_lm_patches\*.patch; the submodule is not edited. Two of the patches only make LiteRT-LM v0.20.1 compile
     with MSVC (ml-drift-msvc-narrowing, engine-fd-msvc; without them the build fails, see docs\native-builds.md). The other makes LiteRT-LM never read the words of
     a BitmapLogitMask that the prebuilt libGemmaModelConstraintProvider.dll made (its std::vector is laid out differently from
-    the MSVC STL's: thinking with tools ended the process with a std::length_error); see docs\litert-lm.md. This switch builds
-    from the pristine submodule instead (then LiteRtLmChatClient.EnableConstrainedDecodingWithThinking must be off).
+    the MSVC STL's: thinking with tools ended the process with a std::length_error); see docs\litert-lm.md. compiler-lib-dir
+    adds litert_lm_engine_settings_set_litert_compiler_lib_dir to the C API, which the NPU backend (NVIDIA TensorRT-RTX,
+    NvidiaTensorRt) needs; see platforms\windows\README.windows-tensorrt.md. This switch builds from the pristine submodule
+    instead (then LiteRtLmChatClient.EnableConstrainedDecodingWithThinking must be off, and the NPU isn't available).
 
 .PARAMETER StaticTfliteextern
     Build tfliteextern.dll the old way, with its own copy of the TFLite runtime (5 MB). By default (x64) it is a thin wrapper

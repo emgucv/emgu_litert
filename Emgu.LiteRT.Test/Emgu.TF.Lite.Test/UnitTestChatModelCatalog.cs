@@ -50,6 +50,20 @@ public class UnitTestChatModelCatalog
     }
 
     [Test]
+    public void TheNpuIsOfferedForGemma4OnWindowsOnly()
+    {
+        // NVIDIA TensorRT-RTX: E2B and E4B (NVIDIA's partition policy is Gemma 4's), after the CPU and the GPU.
+        IList<ChatModelOption> windows = ChatModelCatalog.For(ChatPlatform.Windows, npuAvailable: true);
+        Assert.That(windows.Where(m => m.Backends.Contains("npu")).Select(m => m.Id), Is.EqualTo(new[] { "Gemma4E2B", "Gemma4E4B" }));
+        Assert.That(windows.Single(m => m.Id == "Gemma4E2B").Backends, Is.EqualTo(new[] { "cpu", "gpu", "npu" }));
+        Assert.That(ChatModelCatalog.For(ChatPlatform.Windows, gpuAvailable: false, npuAvailable: true).Single(m => m.Id == "Gemma4E2B").Backends,
+            Is.EqualTo(new[] { "cpu", "npu" }));
+        Assert.That(ChatModelCatalog.For(ChatPlatform.Windows).Any(m => m.Backends.Contains("npu")), Is.False, "not unless TensorRT-RTX was found");
+        foreach (ChatPlatform platform in new[] { ChatPlatform.Android, ChatPlatform.iOS, ChatPlatform.MacCatalyst })
+            Assert.That(ChatModelCatalog.For(platform, npuAvailable: true).Any(m => m.Backends.Contains("npu")), Is.False, platform.ToString());
+    }
+
+    [Test]
     public void ALowMemoryDeviceGetsOnlyWhatFitsAnIPhone12()
     {
         IList<ChatModelOption> small = ChatModelCatalog.For(ChatPlatform.iOS, lowMemory: true);

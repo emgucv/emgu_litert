@@ -258,6 +258,25 @@ namespace Emgu.TF.Lite.Test
         }
 
         [Test]
+        public async Task CountsAndDeletesAModelsTensorRtEngineFolder()
+        {
+            // NVIDIA TensorRT-RTX engines (the "npu" backend on Windows) are a folder next to the model, named after it.
+            FileWithSize(Path.Combine(_models, "npu-model.litertlm"), 100);
+            FileWithSize(Path.Combine(_models, "npu-model_tensorrt_rtx", "aot", "tensorrt_aot_v2_1.bin"), 50);
+            FileWithSize(Path.Combine(_models, "npu-model_tensorrt_rtx", "runtime", "cache.bin"), 25);
+            // Another model's folder stays.
+            FileWithSize(Path.Combine(_models, "other_tensorrt_rtx", "aot", "keep.bin"), 10);
+            Assert.That(StorageFiles.ModelCacheFolders(Path.Combine(_models, "npu-model.litertlm")),
+                Is.EqualTo(new[] { Path.Combine(_models, "npu-model_tensorrt_rtx") }));
+            StorageEntry entry = (await _catalog.ReadAsync()).Entries.Single(e => e.Key == "npu-model.litertlm");
+            Assert.That(entry.Bytes, Is.EqualTo(175));
+            await _catalog.DeleteAsync(entry);
+            Assert.That(File.Exists(Path.Combine(_models, "npu-model.litertlm")), Is.False);
+            Assert.That(Directory.Exists(Path.Combine(_models, "npu-model_tensorrt_rtx")), Is.False);
+            Assert.That(File.Exists(Path.Combine(_models, "other_tensorrt_rtx", "aot", "keep.bin")), Is.True);
+        }
+
+        [Test]
         public void DeletesInsideALinkedRootButNotThroughLinksInsideIt()
         {
             // A models folder moved to another disk: the root is a link, and deleting inside it works.

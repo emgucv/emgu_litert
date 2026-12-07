@@ -1328,6 +1328,50 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
+        // Gemma 4 E2B on the NPU: NVIDIA's TensorRT-RTX on Windows (NvidiaTensorRt), skipped without an RTX GPU, the plugins
+        // (bazel_build_litert.ps1 with CUDA 12.9 and TENSORRT_RTX_ROOT) or NVIDIA's DLLs. The first run compiles the engines
+        // (about 3 minutes on an RTX 3070) into the folder next to the model; later runs load them in seconds.
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestGemma4E2BChatNpu()
+        {
+            RequireLiteRtLm();
+            NvidiaTensorRt.Installation trt = NvidiaTensorRt.Find();
+            if (!trt.IsAvailable)
+                Skip("NVIDIA TensorRT-RTX isn't available: " + trt.Problem);
+            Console.WriteLine("TensorRT-RTX plugins: {0}; {1}; {2}", trt.PluginFolder, trt.TensorRtLibrary, trt.CudaRuntime);
+            String cacheFolder;
+
+            using (Gemma4E2B model = new Gemma4E2B())
+            {
+                System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+                await model.Init(backend: "npu");
+                cacheFolder = Gemma4.TensorRtCacheFolder(model.ModelPath);
+                Console.WriteLine("NPU engine loaded in {0:F1} s (engines in {1})", watch.Elapsed.TotalSeconds, cacheFolder);
+                using (Chat chat = model.CreateChat("You are a helpful assistant. Answer in one short sentence."))
+                {
+                    chat.MaxOutputTokens = 64;
+                    ChatReply first = chat.Send("What is the capital of France?");
+                    ChatReply second = chat.Send("And of Germany?");
+                    Console.WriteLine("NPU replies: {0} | {1}", first.Text, second.Text);
+                    if (!first.Text.Contains("Paris"))
+                        throw new Exception("The NPU reply doesn't name Paris: " + first.Text);
+                    if (!second.Text.Contains("Berlin"))
+                        throw new Exception("The second NPU reply doesn't use the history: " + second.Text);
+                }
+            }
+            // The engines were compiled for TensorRT-RTX: an empty folder would mean the model quietly ran on the CPU.
+            String aot = System.IO.Path.Combine(cacheFolder, "aot");
+            if (!System.IO.Directory.Exists(aot) || System.IO.Directory.GetFiles(aot, "tensorrt_aot_*").Length == 0)
+                throw new Exception("No TensorRT-RTX engines in " + aot + ": the model didn't run on TensorRT-RTX");
+        }
+
         // Emgu.LiteRT.LM.Chat's ChatConversation over LiteRtLmChatClient: a fact is recalled in the next message, the
         // conversation is compacted by a summary the model writes, and the fact is recalled from the summary.
 #if !TEST_MODELS

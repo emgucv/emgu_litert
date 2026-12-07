@@ -27,7 +27,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>The model chosen, or null before the page is built.</summary>
         public ChatModelOption SelectedModel => _model;
 
-        /// <summary>The LiteRT-LM backend the model runs on: "cpu" or "gpu".</summary>
+        /// <summary>The LiteRT-LM backend the model runs on: "cpu", "gpu" or "npu" (NVIDIA's TensorRT-RTX on Windows).</summary>
         public string SelectedBackend => _backend;
 
         /// <summary>The model's instance on the device (loaded or loading), or null for a remote model.</summary>
@@ -45,16 +45,26 @@ namespace Emgu.LiteRT.LM.Maui
         // "Use the GPU" is kept per platform (the key the Emgu LiteRT demo has always used: "use_gpu_Android", "use_gpu_MacCatalyst"...).
         private static string GpuKey => "use_gpu_" + DeviceInfo.Current.Platform;
 
+        // "Use the NPU" (NVIDIA's TensorRT-RTX, Windows), beside it: off by default.
+        private static string NpuKey => "use_npu_" + DeviceInfo.Current.Platform;
+
         private static bool OnPhone => DeviceInfo.Current.Platform == DevicePlatform.Android || DeviceInfo.Current.Platform == DevicePlatform.iOS;
 
         private void SelectInitialModel()
         {
             string saved = _options.Settings.Get<string>("model", null);
             ChatModelOption option = _options.Models.FirstOrDefault(m => m.Id == saved) ?? _options.Models[0];
-            // The GPU by default where it was verified (not on Windows), as the demo.
-            bool gpu = _options.Settings.Get(GpuKey, DeviceInfo.Current.Platform != DevicePlatform.WinUI);
-            string backend = option.Backends.Count > 1 && gpu ? "gpu" : option.Backends.FirstOrDefault() ?? "cpu";
-            SelectModel(option, backend);
+            SelectModel(option, ChatModelLoader.PreferredBackend(_options.Settings, option));
+        }
+
+        // The backend chosen, remembered for the next start: the GPU and the NPU each have a setting.
+        private void RememberBackend(ChatModelOption option, string backend)
+        {
+            if (option.Backends.Count < 2)
+                return;
+            _options.Settings.Set(GpuKey, backend == "gpu");
+            if (option.Backends.Contains("npu"))
+                _options.Settings.Set(NpuKey, backend == "npu");
         }
 
         /// <summary>
@@ -148,8 +158,7 @@ namespace Emgu.LiteRT.LM.Maui
                 _ = Task.Run(() => previous.Dispose());
             UpdateModelButton();
             _options.Settings.Set("model", option.Id);
-            if (option.Backends.Count > 1)
-                _options.Settings.Set(GpuKey, backend == "gpu");
+            RememberBackend(option, backend);
             UpdateChips();
             RefreshModelList();
             UpdateContextSection();
@@ -197,8 +206,7 @@ namespace Emgu.LiteRT.LM.Maui
                     catch (Exception) { }
                 }
                 _backend = Backend(option, backend ?? _backend);
-                if (option.Backends.Count > 1)
-                    _options.Settings.Set(GpuKey, _backend == "gpu");
+                RememberBackend(option, _backend);
                 _client.Reset();
                 LanguageModel previous = _modelInstance;
                 _modelInstance = NewInstance(option);
@@ -308,18 +316,19 @@ namespace Emgu.LiteRT.LM.Maui
             };
         }
 
-        // Loading on the GPU failed while creating the engine: offer the CPU (the chat goes on). Other failures show on the card.
+        // Loading on the GPU or the NPU failed while creating the engine: offer the CPU (the chat goes on). Other failures show on the card.
         private async void OnModelLoadFailed(object sender, EventArgs e)
         {
             ModelLoadState state = _chatView.LoadState;
-            if (state == null || _backend != "gpu" || _gpuUnavailable || state.FailedStage != ModelLoadStage.LoadingEngine)
+            if (state == null || (_backend != "gpu" && _backend != "npu") || _gpuUnavailable || state.FailedStage != ModelLoadStage.LoadingEngine)
                 return;
-            bool useCpu = await DisplayAlertAsync("GPU model could not load", state.Error + "\n\nRun this model on CPU instead?", "Run on CPU", "Cancel");
+            string which = _backend.ToUpperInvariant();
+            bool useCpu = await DisplayAlertAsync(which + " model could not load", state.Error + "\n\nRun this model on CPU instead?", "Run on CPU", "Cancel");
             if (!useCpu)
                 return;
             _gpuUnavailable = true;
             await ReloadModelAsync("cpu");
-            SetStatus("The GPU isn't available on this device - using the CPU.");
+            SetStatus("The " + which + " isn't available on this device - using the CPU.");
         }
 
         private async void OnModelButtonTapped()

@@ -23,6 +23,7 @@ namespace Emgu.LiteRT.LM
         private int _maxVisionTokensPerImage;
         private String _cacheDir;
         private String _litertDispatchLibDir;
+        private String _litertCompilerLibDir;
         private ActivationDataType _activationDataType;
         private int _prefillChunkSize;
         private bool _enableYnnpack;
@@ -184,6 +185,28 @@ namespace Emgu.LiteRT.LM
         {
             get { return _litertDispatchLibDir; }
             set { LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_engine_settings_set_litert_dispatch_lib_dir(_ptr, LiteRtLmInvoke.ToUtf8(value)), "litert_lm_engine_settings_set_litert_dispatch_lib_dir"); _litertDispatchLibDir = value; }
+        }
+
+        /// <summary>
+        /// The folder of the LiteRT compiler plugins, for the NPU backend: LiteRT compiles a model that carries no
+        /// ahead-of-time NPU code for the NPU with the plugin it finds there (e.g. NVIDIA's TensorRT-RTX plugin,
+        /// <see cref="NvidiaTensorRt"/>); without it such a model runs on the CPU.
+        /// </summary>
+        /// <remarks>
+        /// Not in LiteRT-LM's C API: the Windows build adds it (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).
+        /// Setting it with another liblitert-lm throws NotSupportedException; <see cref="LiteRtLmInvoke.SupportsCompilerLibDir"/>
+        /// tells beforehand.
+        /// </remarks>
+        public String LitertCompilerLibDir
+        {
+            get { return _litertCompilerLibDir; }
+            set
+            {
+                if (!LiteRtLmInvoke.SupportsCompilerLibDir)
+                    throw new NotSupportedException("This liblitert-lm can't set the compiler plugin folder: only the Windows build adds that to LiteRT-LM's C API (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).");
+                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_engine_settings_set_litert_compiler_lib_dir(_ptr, LiteRtLmInvoke.ToUtf8(value)), "litert_lm_engine_settings_set_litert_compiler_lib_dir");
+                _litertCompilerLibDir = value;
+            }
         }
 
         /// <summary>
@@ -488,6 +511,10 @@ namespace Emgu.LiteRT.LM
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_litert_dispatch_lib_dir(IntPtr settings, byte[] libDir);
+
+        // Emgu's Windows build only (platforms/windows/litert_lm_patches/compiler-lib-dir.patch): see SupportsCompilerLibDir.
+        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
+        internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_litert_compiler_lib_dir(IntPtr settings, byte[] libDir);
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_activation_data_type(IntPtr settings, ActivationDataType activationDataType);

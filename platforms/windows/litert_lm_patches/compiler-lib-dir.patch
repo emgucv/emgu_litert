@@ -1,0 +1,50 @@
+diff --git a/c/engine.cc b/c/engine.cc
+--- a/c/engine.cc
++++ b/c/engine.cc
+@@ -828,6 +828,18 @@ LiteRtLmStatusCode litert_lm_engine_settings_set_litert_dispatch_lib_dir(
+   return kLiteRtLmStatusOk;
+ }
+ 
++// Emgu (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).
++LiteRtLmStatusCode litert_lm_engine_settings_set_litert_compiler_lib_dir(
++    LiteRtLmEngineSettings* settings, const char* lib_dir) {
++  if (!IsValidEngineSettings(settings)) {
++    return kLiteRtLmStatusInvalidArgument;
++  }
++  LITERT_LM_C_RETURN_IF_NULL(lib_dir);
++  settings->settings->GetMutableMainExecutorSettings().SetLitertCompilerLibDir(
++      lib_dir);
++  return kLiteRtLmStatusOk;
++}
++
+ LiteRtLmStatusCode litert_lm_engine_settings_set_selected_signatures(
+     LiteRtLmEngineSettings* settings, const char* const* signatures,
+     size_t num_signatures) {
+diff --git a/c/engine.h b/c/engine.h
+--- a/c/engine.h
++++ b/c/engine.h
+@@ -1023,6 +1023,24 @@ LITERT_LM_C_API_EXPORT
+ LiteRtLmStatusCode litert_lm_engine_settings_set_litert_dispatch_lib_dir(
+     LiteRtLmEngineSettings* settings, const char* lib_dir);
+ 
++// Sets the LiteRT compiler plugin directory for the NPU backend: LiteRT then
++// compiles a model without ahead-of-time NPU bytecode for the NPU with the
++// compiler plugin found there (just-in-time; for example NVIDIA's TensorRT-RTX
++// plugin, libLiteRtCompilerPlugin_Nvidia). Without it such a model runs on the
++// CPU. The same setting as the CLI's --litert_compiler_lib_dir.
++//
++// @param settings The engine settings.
++// @param lib_dir The compiler plugin directory.
++// @return kLiteRtLmStatusOk on success, or kLiteRtLmStatusInvalidArgument if
++//   `settings` or `lib_dir` is NULL.
++//
++// Emgu (platforms/windows/litert_lm_patches/compiler-lib-dir.patch): not in
++// LiteRT-LM's C API (v0.20.1, nor its 0.21.0 nightlies); the Windows build
++// only.
++LITERT_LM_C_API_EXPORT
++LiteRtLmStatusCode litert_lm_engine_settings_set_litert_compiler_lib_dir(
++    LiteRtLmEngineSettings* settings, const char* lib_dir);
++
+ // Restricts the main executor to the given model signatures, for example
+ // {"prefill_1024", "decode"}. Only the selected signatures are compiled for
+ // the backend and used for inference. To run complete token generation, keep

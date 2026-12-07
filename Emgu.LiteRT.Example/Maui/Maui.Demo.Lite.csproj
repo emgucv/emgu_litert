@@ -188,6 +188,14 @@
 
 	<Import Condition="'$(EmguTargetPlatform)' == 'windows'" Project="..\..\Emgu.LiteRT.Runtime\Windows\Emgu.TF.Lite.Runtime.Windows.projitems" Label="Shared" />
 
+	<!-- Windows: NVIDIA's TensorRT-RTX plugins, when bazel_build_litert.ps1 built them (CUDA 12.9 and TENSORRT_RTX_ROOT
+	     found), into the app's nvidia\ folder: Gemma 4 is then offered on the NPU (NvidiaTensorRt). NVIDIA's own
+	     tensorrt_rtx_1_7.dll and cudart64_12.dll aren't copied (NVIDIA's license; 219 MB): the app loads them from the SDKs
+	     (TENSORRT_RTX_ROOT, CUDA 12.9), so this is for a machine with both installed. -p:EnableNvidiaTensorRt=false leaves it out. -->
+	<ItemGroup Condition="'$(EmguTargetPlatform)' == 'windows' And '$(EnableNvidiaTensorRt)' != 'false'">
+		<Content Include="..\..\lib\runtimes\win-x64\nvidia\*.so" Link="nvidia\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<!-- Mac Catalyst: the Metal add-on (Emgu.LiteRT.Metal.runtime.maui.macos) references the LiteRT-LM add-on, which
 	     this project references too, so liblitert-lm.dylib, libLiteRt.dylib and libGemmaModelConstraintProvider.dylib
 	     reach the app twice, and the SDK's install_name_tool runs on each copy at once - a clean build failed with

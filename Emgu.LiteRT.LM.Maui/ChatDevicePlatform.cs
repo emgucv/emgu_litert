@@ -63,12 +63,25 @@ namespace Emgu.LiteRT.LM.Maui
 #endif
 
         /// <summary>
+        /// True on Windows when NVIDIA's TensorRT-RTX can run Gemma 4 on the "npu" backend (<see cref="NvidiaTensorRt.Find"/>:
+        /// LiteRT's NVIDIA plugins in the app, NVIDIA's tensorrt_rtx_1_7.dll and cudart64_12.dll next to it or in the SDKs'
+        /// folders, an NVIDIA driver, and a liblitert-lm that can set the compiler plugin folder). Found once; loads them.
+        /// </summary>
+        public static bool NpuAvailable =>
+#if WINDOWS
+            LiteRtLmInvoke.IsAvailable && NvidiaTensorRt.Find().IsAvailable;
+#else
+            false;
+#endif
+
+        /// <summary>
         /// The catalog's models (<see cref="ChatModelCatalog.For"/>) this app can run: none when LiteRT-LM isn't in the app
         /// (<see cref="LiteRtLmInvoke.IsAvailable"/>; e.g. an iOS build from an Intel Mac, where LiteRT-LM can't be built), so
-        /// the app offers only its remote models; on the CPU only without a GPU accelerator (<see cref="GpuAvailable"/>). On a
-        /// <see cref="LowMemory"/> device, Gemma 4 prefills in small pieces.
+        /// the app offers only its remote models; on the CPU only without a GPU accelerator (<see cref="GpuAvailable"/>); Gemma 4
+        /// on the NPU too where NVIDIA's TensorRT-RTX runs (<see cref="NpuAvailable"/>). On a <see cref="LowMemory"/> device,
+        /// Gemma 4 prefills in small pieces.
         /// </summary>
         public static IList<ChatModelOption> AvailableModels() =>
-            LiteRtLmInvoke.IsAvailable ? ChatModelCatalog.For(Current, LowMemory, HighMemory, GpuAvailable) : new List<ChatModelOption>();
+            LiteRtLmInvoke.IsAvailable ? ChatModelCatalog.For(Current, LowMemory, HighMemory, GpuAvailable, NpuAvailable) : new List<ChatModelOption>();
     }
 }

@@ -10,7 +10,7 @@ namespace Emgu.LiteRT.LM.Maui;
 
 /// <summary>What <see cref="ChatModelLoader.LoadAsync"/> loaded: the model and its backend, or why not.</summary>
 /// <param name="Model">The loaded model, or null</param>
-/// <param name="Backend">Its backend ("gpu", "cpu"), or null</param>
+/// <param name="Backend">Its backend ("gpu", "npu", "cpu"), or null</param>
 /// <param name="Error">Why it didn't load, or null</param>
 public sealed record ChatModelLoad(LanguageModel Model, string Backend, string Error);
 
@@ -20,13 +20,18 @@ public sealed record ChatModelLoad(LanguageModel Model, string Backend, string E
 /// </summary>
 public static class ChatModelLoader
 {
-    /// <summary>The backend the chat would use for a model: its GPU when the "use_gpu_&lt;platform&gt;" setting is on (by default, except on Windows).</summary>
+    /// <summary>
+    /// The backend the chat would use for a model: its NPU when it has one and the "use_npu_&lt;platform&gt;" setting is on
+    /// (off by default), else its GPU when the "use_gpu_&lt;platform&gt;" setting is on (by default, except on Windows).
+    /// </summary>
     /// <param name="settings">The chat's settings</param>
     /// <param name="option">The model</param>
     public static string PreferredBackend(IChatPageSettings settings, ChatModelOption option)
     {
+        if (option.Backends.Contains("npu") && settings.Get("use_npu_" + DeviceInfo.Current.Platform, false))
+            return "npu";
         bool gpu = settings.Get("use_gpu_" + DeviceInfo.Current.Platform, DeviceInfo.Current.Platform != DevicePlatform.WinUI);
-        return option.Backends.Count > 1 && gpu ? "gpu" : option.Backends.FirstOrDefault() ?? "cpu";
+        return option.Backends.Count > 1 && gpu && option.Backends.Contains("gpu") ? "gpu" : option.Backends.FirstOrDefault() ?? "cpu";
     }
 
     /// <summary>The context window the chat would give a model (its "context_tokens" setting, <see cref="ChatContextWindow.Choose"/>).</summary>
@@ -44,7 +49,7 @@ public static class ChatModelLoader
     }
 
     /// <summary>
-    /// Load a model on a backend, and on the CPU if the GPU fails.
+    /// Load a model on a backend, and on the CPU if the GPU or the NPU fails.
     /// </summary>
     /// <param name="option">The model</param>
     /// <param name="backend">The backend to try first</param>
@@ -59,7 +64,7 @@ public static class ChatModelLoader
         CancellationToken cancellationToken)
     {
         string error = null;
-        foreach (string tryBackend in backend == "gpu" ? new[] { "gpu", "cpu" } : new[] { backend })
+        foreach (string tryBackend in backend == "gpu" || backend == "npu" ? new[] { backend, "cpu" } : new[] { backend })
         {
             cancellationToken.ThrowIfCancellationRequested();
             LanguageModel model = option.Create();

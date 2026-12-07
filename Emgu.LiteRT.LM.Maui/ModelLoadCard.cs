@@ -129,7 +129,9 @@ namespace Emgu.LiteRT.LM.Maui
                         status = "Checking the download...";
                         break;
                     case ModelLoadStage.LoadingEngine:
-                        status = "Loading the model...";
+                        status = state.Backend == "npu" && !TensorRtEnginesCompiled(state)
+                            ? "Compiling the model for the NPU (NVIDIA TensorRT-RTX)... The first time takes a few minutes; then it loads in seconds."
+                            : "Loading the model...";
                         break;
                     default:
                         status = "Checking the model file...";
@@ -169,6 +171,20 @@ namespace Emgu.LiteRT.LM.Maui
             }
             if (_dismiss != null)
                 _dismiss.IsVisible = offerDownload;
+        }
+
+        // True if the model's TensorRT-RTX engines are there already (Gemma4.TensorRtCacheFolder): the NPU load is then quick.
+        private static bool TensorRtEnginesCompiled(ModelLoadState state)
+        {
+            try
+            {
+                string aot = System.IO.Path.Combine(Emgu.LiteRT.LM.Models.Gemma4.TensorRtCacheFolder(state.ModelFile.LocalFile), "aot");
+                return System.IO.Directory.Exists(aot) && System.IO.Directory.EnumerateFiles(aot, "tensorrt_aot_*").Any();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private static bool OnWiFi()

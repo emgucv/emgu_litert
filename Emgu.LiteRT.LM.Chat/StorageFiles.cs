@@ -45,6 +45,18 @@ namespace Emgu.LiteRT.LM.Chat
             }).Where(file => (File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0).ToList();
         }
 
+        /// <summary>
+        /// A model's cache folders next to it: its NVIDIA TensorRT-RTX engines ("&lt;model name&gt;_tensorrt_rtx", Gemma4.TensorRtCacheFolder;
+        /// 220 MB for Gemma 4 E2B, 390 MB for E4B), when there; not links.
+        /// </summary>
+        /// <param name="model">The model file</param>
+        public static List<string> ModelCacheFolders(string model)
+        {
+            string folder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(model)), Path.GetFileNameWithoutExtension(model) + "_tensorrt_rtx");
+            return Directory.Exists(folder) && (File.GetAttributes(folder) & FileAttributes.ReparsePoint) == 0
+                ? new List<string> { folder } : new List<string>();
+        }
+
         /// <summary>The size of a file, or of a folder's contents; 0 for a link or nothing there.</summary>
         /// <param name="path">The file or folder</param>
         public static long Size(string path)
@@ -73,6 +85,8 @@ namespace Emgu.LiteRT.LM.Chat
                 if (!IsWithin(modelRoot, file)) throw new InvalidOperationException("Invalid model cache path.");
                 File.Delete(file);
             }
+            foreach (string folder in ModelCacheFolders(model))
+                DeleteDirectory(modelRoot, folder);
         }
 
         /// <summary>Delete a temporary file of the app's own (a picker's copy in the cache); nothing outside the cache root.</summary>

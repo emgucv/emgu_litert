@@ -263,14 +263,14 @@ namespace Emgu.LiteRT.LM.Chat
             {
                 ValidateModelName(model.File);
                 List<string> files = StorageFiles.ModelFiles(Path.Combine(ModelRoot, model.File));
-                long bytes = files.Sum(StorageFiles.Size);
+                long bytes = files.Sum(StorageFiles.Size) + StorageFiles.ModelCacheFolders(Path.Combine(ModelRoot, model.File)).Sum(StorageFiles.Size);
                 result.Entries.Add(new StorageEntry
                 {
                     Kind = model.IsSearch ? StorageKind.SearchModel : StorageKind.ChatModel,
                     Key = model.File, Name = model.Name, Bytes = bytes,
                     CanDownload = model.IsSearch && _models.Any(m => m.File == model.File && m.Download != null)
                         && !File.Exists(Path.Combine(ModelRoot, model.File)),
-                    Detail = "Model, partial downloads, and its CPU/GPU caches. Download again to use after deletion."
+                    Detail = "Model, partial downloads, and its CPU/GPU/NPU caches. Download again to use after deletion."
                 });
             }
             foreach (StorageModel model in _models.Where(m => m.HasOwnRow))

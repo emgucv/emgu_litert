@@ -5,12 +5,13 @@ operations into TensorRT-RTX engines and a dispatch library that runs them on an
 CUDA. LiteRT-LM reaches it as its `npu` backend. The pinned sources (LiteRT-LM v0.20.1, LiteRT
 `28e1e805`) already have it: nothing in the submodules needs changing.
 
-**Status (2026-12-06): built and measured, not usable from Emgu.LiteRT.LM yet.** LiteRT-LM's
-command-line tool runs Gemma 4 E2B on it, 3.5-4x faster than WebGPU at decoding (below). The C API
-of v0.20.1 can set the dispatch folder (`litert_lm_engine_settings_set_litert_dispatch_lib_dir`)
-but not the compiler-plugin folder, and without that folder LiteRT doesn't compile the model for the
-GPU: the run silently stays on the CPU. So the wrapper needs a later LiteRT-LM, or a patch to the
-patched tree `p`, before an app can use it. No package ships the plugins yet.
+**Status (2026-12-07): Gemma 4 E2B and E4B run on it from Emgu.LiteRT.LM and the Windows chat demo
+("· NPU"); no package ships the plugins yet.** LiteRT-LM's command-line tool runs Gemma 4 E2B on it
+3.5-4x faster than WebGPU at decoding (below). LiteRT-LM's C API (v0.20.1, and its 0.21.0 nightlies)
+can set the dispatch folder but not the compiler-plugin folder, and without that folder LiteRT
+doesn't compile the model for the GPU: the run silently stays on the CPU. The Windows build adds it
+(`litert_lm_patches/compiler-lib-dir.patch`: `litert_lm_engine_settings_set_litert_compiler_lib_dir`),
+see [In Emgu.LiteRT.LM](#in-emgulitertlm).
 
 ## Requirements
 
@@ -126,12 +127,57 @@ work (a first attempt, while another LLM held 6.8 GB of the GPU's memory, was di
 - The tool runs WebGPU with 16-bit activations; Emgu.LiteRT.LM runs Gemma on the Windows GPU with
   32-bit ones (16-bit went wrong in long chats), so the demo's WebGPU is somewhat slower than this.
 
+## In Emgu.LiteRT.LM
+
+- **The C API addition**: `platforms/windows/litert_lm_patches/compiler-lib-dir.patch` adds
+  `litert_lm_engine_settings_set_litert_compiler_lib_dir` to `c/engine.h`/`engine.cc` (the setting
+  the CLI's `--litert_compiler_lib_dir` sets), in the patched tree `p` only, so only the Windows
+  `liblitert-lm.dll` has it. `EngineSettings.LitertCompilerLibDir` sets it;
+  `LiteRtLmInvoke.SupportsCompilerLibDir` says whether the loaded library has it (setting it with
+  another one throws `NotSupportedException`).
+- **`NvidiaTensorRt`** (`Emgu.LiteRT.LM`): `Find()` looks for the two plugins (in the app's folder,
+  `nvidia\`, `runtimes\win-x64\native` or `runtimes\win-x64\nvidia`), `tensorrt_rtx_1_7.dll` (next to
+  them or the app, or in `TENSORRT_RTX_ROOT\bin`) and `cudart64_12.dll` (also `CUDA_PATH_V12_9\bin`
+  and CUDA 12.9's default folder), checks for an NVIDIA driver (`nvcuda.dll`) and the C API
+  addition, and loads NVIDIA's two DLLs by their full paths, so the plugins' own loads find them;
+  `Installation.Problem` says what is missing. `Configure(settings, modelPath, cacheFolder)` sets
+  the plugin folders and NVIDIA's settings.
+- **NVIDIA's settings go through the C runtime.** The plugins read them with `std::getenv`, which
+  reads the C runtime's copy of the environment: variables .NET sets after the process started
+  (`Environment.SetEnvironmentVariable`) don't reach it. The plugins use the shared Windows C runtime
+  (`api-ms-win-crt-*`), so `Configure` sets them with ucrtbase's `_wputenv_s` too (process-wide: one
+  TensorRT-RTX model at a time).
+- **`Gemma4`** (`Init(backend: "npu")`): the NPU set-up, with its engines in
+  `Gemma4.TensorRtCacheFolder(model)`, a folder next to the model named after it
+  (`gemma-4-E2B-it_tensorrt_rtx`: `aot` 212 MB, `runtime` 8 MB; E4B: 383 MB of engines). CUDA's
+  kernel cache stays in NVIDIA's own folder (`%APPDATA%\NVIDIA\ComputeCache`): CUDA reads
+  `CUDA_CACHE_PATH` once per process, so a folder per model held every model's kernels after a
+  switch (seen in the demo, fixed).
+- **The chat** (`Emgu.LiteRT.LM.Chat`, `.Maui`): `ChatModelCatalog.For(..., npuAvailable)` offers
+  Gemma 4 E2B and E4B on `npu` too on Windows (NVIDIA's partition policy is Gemma 4's),
+  `ChatDevicePlatform.NpuAvailable` is `NvidiaTensorRt.Find().IsAvailable`; the choice is
+  remembered (`use_npu_<platform>`, off by default), a failed NPU load offers the CPU as a failed GPU
+  load does, the load card says when the first load is compiling, and the Storage page counts and
+  deletes the engine folder with the model (`StorageFiles.ModelCacheFolders`).
+- **The demo** copies the plugins from `lib\runtimes\win-x64\nvidia` into its `nvidia\` folder
+  (`-p:EnableNvidiaTensorRt=false` leaves them out), not NVIDIA's DLLs: it runs on a machine with
+  the SDKs installed (`TENSORRT_RTX_ROOT`, CUDA 12.9).
+- **Checked 2026-12-07** (RTX 3070): `TestGemma4E2BChatNpu` (skipped without TensorRT-RTX) compiled
+  the engines through the wrapper in 178 s, answered "Paris" then "Berlin", and loads in 2.9 s
+  afterwards. In the demo, Gemma 4 E2B · NPU loaded in seconds and answered (8.0 s for its first
+  reply with the chat's ~4k tokens of instructions and tools), including a calculator tool call
+  (48729 × 3917 = 190,871,493). Gemma 4 E4B · NPU compiled (the load card's "Compiling the model
+  for the NPU..."), loaded with the GPU's memory at 6.7-7.8 of 8 GB, and answered: the first reply
+  took 69 s (CUDA translating NVIDIA's kernels for the GPU, TensorRT-RTX filling its runtime cache),
+  the next ones about 8 and 4 s.
+
 ## Shipping it (not done)
 
-- The C API's missing compiler-plugin folder, above.
 - An app would ship `tensorrt_rtx_1_7.dll` (219 MB), CUDA 12's `cudart64_12.dll`, and the two
   plugins: NVIDIA's license terms apply to the first two. An optional package like the WebGPU one
-  (`Emgu.LiteRT.WebGPU.runtime.windows`) would keep them out of the other packages.
-- The engine cache (`LITERT_NVIDIA_TENSORRT_AOT_CACHE_DIR`, the runtime cache) is per GPU, driver
-  and TensorRT-RTX version, like the WebGPU caches: an app has to keep it somewhere writable and
-  expect a compile of several minutes on first use.
+  (`Emgu.LiteRT.WebGPU.runtime.windows`) would keep them out of the other packages; then
+  `NvidiaTensorRt.Find` would find them next to the app.
+- The engine cache is per GPU, driver and TensorRT-RTX version, like the WebGPU caches: the first
+  NPU load on a machine compiles for minutes, and the first reply after it is slow too.
+- The C API addition is Windows-only and not upstream: a LiteRT-LM update has to carry the patch
+  forward (or drop it if LiteRT-LM adds the setting).
