@@ -1419,12 +1419,12 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
-        private static async Task TestGemma4Chat(Gemma4 gemma)
+        private static async Task TestGemma4Chat(Gemma4 gemma, String backend = "cpu")
         {
             RequireLiteRtLm();
             using (Gemma4 model = gemma)
             {
-                await model.Init();
+                await model.Init(backend: backend);
                 using (Chat chat = model.CreateChat("You are a helpful assistant. Answer in one short sentence."))
                 {
                     chat.MaxOutputTokens = 64;
@@ -1537,6 +1537,72 @@ namespace Emgu.TF.Lite.Test
         public async Task TestGemma4E4BImageAndAudio()
         {
             await TestGemma4ImageAndAudio(new Gemma4E4B());
+        }
+
+        // Gemma 4 E4B and 12B on the GPU (the main model; the vision and audio encoders on their default CPU), as the chat
+        // offers them: skipped without a GPU accelerator plugin (on Windows: EMGU_LITERT_WEBGPU_DIR). On Windows' WebGPU 12B's
+        // picture came back as special tokens in October 2026 (GPU-MODEL-COMPATIBILITY.md), so it is offered on the CPU there.
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestGemma4E4BChatGpu()
+        {
+            RequireGpuPlugin();
+            await TestGemma4Chat(new Gemma4E4B(), "gpu");
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestGemma4E4BImageAndAudioGpu()
+        {
+            RequireGpuPlugin();
+            await TestGemma4ImageAndAudio(new Gemma4E4B(), "gpu");
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestGemma4_12BChatGpu()
+        {
+            RequireGpuPlugin();
+            await TestGemma4Chat(new Gemma4_12B(), "gpu");
+        }
+
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestGemma4_12BImageAndAudioGpu()
+        {
+            RequireGpuPlugin();
+            await TestGemma4ImageAndAudio(new Gemma4_12B(), "gpu");
+        }
+
+        private static void RequireGpuPlugin()
+        {
+            RequireLiteRtLm();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
         }
 
         // Spike for the question-by-question homework check: can Gemma 4 give a box for each question of a homework photo?
@@ -1672,12 +1738,12 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
-        private static async Task TestGemma4ImageAndAudio(Gemma4 gemma)
+        private static async Task TestGemma4ImageAndAudio(Gemma4 gemma, String backend = "cpu")
         {
             RequireLiteRtLm();
             using (Gemma4 model = gemma)
             {
-                await model.Init();
+                await model.Init(backend: backend);
                 if (!model.SupportsImages || !model.SupportsAudio)
                     throw new Exception("Gemma 4 should accept images and audio");
                 using (Chat chat = model.CreateChat())

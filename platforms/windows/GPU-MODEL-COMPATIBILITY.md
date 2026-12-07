@@ -25,6 +25,15 @@ Qwen3.5 4B below; it decoded 50 tokens/s against 8.4 on the CPU (README.windows-
 in the demo answered in 1.7 s after a 156 s first load (shader compilation). The picker offers it
 on the GPU on Windows since then (`ChatModelCatalog`).
 
+**Re-run 2026-12-07 on LiteRT-LM v0.20.1** (VS 2022 build, the same RTX 3070, the main model on the
+GPU and the encoders on the CPU, as the chat runs them; `UnitTestLiteRtLm`'s new GPU tests):
+`TestGemma4E4BChatGpu` and `TestGemma4E4BImageAndAudioGpu` passed (Paris, Berlin, the bigger city,
+"Apple", the sound sample transcribed; 6.8 GB of the GPU's memory at most);
+`TestGemma4_12BChatGpu` passed (7.6 GB), but `TestGemma4_12BImageAndAudioGpu` failed as in October:
+the picture's reply was special tokens (`<unused30><tool_response|>...<|tool_call>...`). So the
+update didn't fix it, and Gemma 4 12B stays on the CPU on Windows (a chat can take a picture at any
+time). The Mac runs its pictures on the GPU (Metal) correctly, so it isn't the file.
+
 Each passing run created an engine with `backend: "gpu"`, returned a greeting,
 then answered `2 + 3` with `5` in the same conversation. Logs confirmed WebGPU
 execution, and the passing runs had **zero Dawn validation errors**. Thinking
