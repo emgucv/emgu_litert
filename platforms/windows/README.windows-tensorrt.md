@@ -168,8 +168,18 @@ work (a first attempt, while another LLM held 6.8 GB of the GPU's memory, was di
   reply with the chat's ~4k tokens of instructions and tools), including a calculator tool call
   (48729 × 3917 = 190,871,493). Gemma 4 E4B · NPU compiled (the load card's "Compiling the model
   for the NPU..."), loaded with the GPU's memory at 6.7-7.8 of 8 GB, and answered: the first reply
-  took 69 s (CUDA translating NVIDIA's kernels for the GPU, TensorRT-RTX filling its runtime cache),
-  the next ones about 8 and 4 s.
+  took 69 s, the next ones about 8 and 4 s.
+- **Two caches make the later starts fast** (2026-12-07, E4B on the RTX 3070, the demo with the
+  WebGPU package too: CPU, GPU and NPU entries side by side):
+  - *CUDA's kernel cache* (NVIDIA's `%APPDATA%\NVIDIA\ComputeCache`): the slow first reply was CUDA
+    translating NVIDIA's kernels (built for compute capability 8.0/8.7/12.x) for the 3070's 8.6. Kept
+    there, the next start's first reply took 6.1 s instead of 65-69 s.
+  - *TensorRT-RTX's runtime cache* (`<engine folder>\runtime`): written when the engine is released,
+    and only then. The demo's process ended without releasing it when its window was closed, so it
+    stayed empty and E4B took about 105 s to load at every start. `ChatPage` now releases an idle
+    model when its window closes (`Window.Destroying`; the page's `Window` is only set after
+    `OnAppearing`, so it hooks again when it is set): the cache was written at the close (4 files,
+    10 MB) and the next start loaded E4B in 9 s.
 
 ## Shipping it (not done)
 
@@ -178,6 +188,7 @@ work (a first attempt, while another LLM held 6.8 GB of the GPU's memory, was di
   (`Emgu.LiteRT.WebGPU.runtime.windows`) would keep them out of the other packages; then
   `NvidiaTensorRt.Find` would find them next to the app.
 - The engine cache is per GPU, driver and TensorRT-RTX version, like the WebGPU caches: the first
-  NPU load on a machine compiles for minutes, and the first reply after it is slow too.
+  NPU load on a machine compiles for minutes, and the first reply after it is slow too. An app must
+  release the engine before it exits, or every start loads slowly (above).
 - The C API addition is Windows-only and not upstream: a LiteRT-LM update has to carry the patch
   forward (or drop it if LiteRT-LM adds the setting).

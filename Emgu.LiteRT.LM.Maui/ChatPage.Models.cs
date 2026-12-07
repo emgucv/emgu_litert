@@ -474,6 +474,56 @@ namespace Emgu.LiteRT.LM.Maui
             }
         }
 
+        private Window _closingWindow;
+
+        // The page's window closing (the app quits; on Windows and macOS the user closes the window): the page isn't navigated
+        // from, so ShutdownModelAsync doesn't run. An engine left to the process's end doesn't save what it saves when it is
+        // released: TensorRT-RTX's runtime cache (the "npu" backend, NvidiaTensorRt) stayed empty, and Gemma 4 E4B took ~105 s to
+        // load at each start; with the cache saved at the window's close, 9 s (2026-12-07, an RTX 3070).
+        private bool _watchingWindowProperty;
+
+        private void HookWindowClosing()
+        {
+            // The page's Window is set after OnAppearing for a page pushed in a Shell (null there on Windows, 2026-12-07):
+            // hook it again when it is set, and meanwhile the app's window when it has only one.
+            if (!_watchingWindowProperty)
+            {
+                _watchingWindowProperty = true;
+                PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == nameof(Window))
+                        HookWindowClosing();
+                };
+            }
+            Window window = Window ?? (Application.Current?.Windows.Count == 1 ? Application.Current.Windows[0] : null);
+            if (ReferenceEquals(window, _closingWindow))
+                return;
+            if (_closingWindow != null)
+                _closingWindow.Destroying -= OnWindowDestroying;
+            _closingWindow = window;
+            if (window != null)
+                window.Destroying += OnWindowDestroying;
+        }
+
+        // Release an idle model's engine before the process ends (at most 10 s). Not while it is loading or writing a reply:
+        // its native engine is in use then, and the process ending is safer than freeing it under its feet.
+        private void OnWindowDestroying(object sender, EventArgs e)
+        {
+            LanguageModel model = _modelInstance;
+            if (model == null || Conversation?.IsBusy == true || _chatView?.LoadState?.IsLoading == true)
+                return;
+            _modelInstance = null;
+            try
+            {
+                _client.Reset();
+                Task.Run(() => model.Dispose()).Wait(TimeSpan.FromSeconds(10));
+            }
+            catch (Exception)
+            {
+                // Quitting anyway.
+            }
+        }
+
         /// <summary>
         /// Free the model's engine for good (the page is closing): a load in progress is cancelled and waited for, a
         /// reply being written finishes first.

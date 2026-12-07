@@ -152,12 +152,18 @@ namespace Emgu.LiteRT.LM
         /// Set up engine settings with the NPU backend for TensorRT-RTX: the plugin folders, and NVIDIA's settings (as their own
         /// benchmark, litert/vendors/nvidia/benchmark: bf16 activations, the shared weight store) with the engine caches in
         /// <paramref name="cacheFolder"/> (one per model: 220 MB for Gemma 4 E2B, 390 MB for E4B; the first load compiles
-        /// the engines, minutes). The first reply after that is slow too (69 s for E4B on an RTX 3070, then 8 and 4 s): CUDA
-        /// translates NVIDIA's kernels for the GPU and TensorRT-RTX fills its runtime cache, both kept for the next start.
+        /// the engines, minutes). The first reply on a machine is slow too (65-69 s for E4B on an RTX 3070, then 4-8 s): CUDA
+        /// translates NVIDIA's kernels for the GPU, kept in NVIDIA's cache for every later start.
         /// </summary>
         /// <remarks>
-        /// CUDA's own kernel cache stays where NVIDIA's driver keeps it (%APPDATA%\NVIDIA\ComputeCache): CUDA reads
-        /// CUDA_CACHE_PATH once per process, so a folder per model would have held every model's kernels after a switch.
+        /// Release the engine (dispose the model) before the app exits: TensorRT-RTX saves its runtime cache then, and only
+        /// then. Without it Gemma 4 E4B took ~105 s to load at every start, with it 9 s (Emgu.LiteRT.LM.Maui's ChatPage
+        /// releases an idle model when its window closes).
+        /// </remarks>
+        /// <remarks>
+        /// CUDA's own kernel cache stays where NVIDIA's driver keeps it (%APPDATA%\NVIDIA\ComputeCache, shared by every CUDA
+        /// program): CUDA reads CUDA_CACHE_PATH once per process, so a folder per model would have held every model's kernels
+        /// after a switch.
         /// </remarks>
         /// <param name="settings">Engine settings created with the "npu" backend</param>
         /// <param name="modelPath">The model file (the plugin's cache lookup is keyed by it)</param>

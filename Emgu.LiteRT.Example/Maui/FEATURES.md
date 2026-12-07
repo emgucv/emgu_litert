@@ -371,7 +371,10 @@ is in [TODO.md](TODO.md); the GPU and add-on packages themselves are in [docs/pa
   remembered (`use_npu_<platform>`); a failed load offers the CPU; the first load shows "Compiling the model for the NPU"
   (about 3 minutes for E2B, the engines then kept next to the model and counted and deleted with it on the Storage page).
   On an RTX 3070 (8 GB): E2B loaded in seconds and answered with a tool call (8 s for the first reply with the chat's
-  instructions); E4B fit (6.7-7.8 GB of the GPU's memory), its first reply took 69 s, the next ones 8 and 4 s. Details in
+  instructions); E4B fit (6.7-7.8 GB of the GPU's memory), its first reply took 69 s, the next ones 8 and 4 s; the next start loaded
+  it in 9 s and answered in 6 s, once `ChatPage` released the model when the window closed (TensorRT-RTX saves its
+  runtime cache only then; before, ~105 s at every start). The list shows CPU, GPU and NPU entries together when the
+  WebGPU package is in too. Details in
   `platforms/windows/README.windows-tensorrt.md`.
 - `UnitTest1.TestLiteRtMobilenetGpu` (skipped without the Metal plugin) runs MobileNet through `CompiledModel` with
   `HwAccelerators.Gpu`: the same top class as the Interpreter, max abs diff 0.0015 on an M1.

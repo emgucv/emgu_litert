@@ -265,6 +265,7 @@ namespace Emgu.LiteRT.LM.Maui
                 SelectInitialModel();
             }
             StartKeyboardTracking();
+            HookWindowClosing();
             foreach (ChatFeature feature in _features)
                 feature.OnAppearing();
             ChatLaunch.OpenChatRequested -= OnOpenChatRequested;
