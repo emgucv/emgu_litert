@@ -51,11 +51,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File platforms/windows/bazel_buil
 - Output: `lib\runtimes\win-x64\nvidia\libLiteRtCompilerPlugin_Nvidia.so` and
   `libLiteRtDispatch_Nvidia.so` (about 99 MB each). They keep the `.so` names: LiteRT on Windows only
   finds plugins with that extension (`litert/core/dynamic_loading.cc`).
-- The step imports the MSVC 14.4x `vcvars64` environment and sets `BAZEL_VC`,
-  `BAZEL_VC_FULL_VERSION`, `CUDA_HOME` and `TENSORRT_RTX_ROOT` for itself only, and shuts down the
-  Bazel server of `t` first: a server keeps the environment it was started with and hands its PATH
-  to the build steps, so a server left by a run with another MSVC kept building with that one (how
-  VS 2026's 14.44, above, stayed in use after the script had switched to VS 2022's).
+- **One MSVC for the whole build.** When the plugins are built, their MSVC 14.4x toolset (VS 2022)
+  builds everything: the script sets `BAZEL_VC` and `BAZEL_VC_FULL_VERSION` and runs in that
+  toolset's `vcvars64` environment from the start, so `tfliteextern.dll`, `libLiteRt.dll` and
+  `liblitert-lm.dll` are built with it too, and the VS 2022 redist is copied. Without the plugins the
+  newest Visual Studio's own toolset builds everything, as before (VS 2026: 14.5x). The
+  plugin step only adds `CUDA_HOME`, `TENSORRT_RTX_ROOT` and their `bin` folders, for itself.
+- A Bazel server keeps the environment it was started with and hands its PATH to the build steps,
+  so a server left by a run with another MSVC kept building with that one (how VS 2026's 14.44,
+  above, stayed in use after the script had switched to VS 2022's). So the script records the MSVC
+  in each output base (`emgu-msvc.txt` in `o`/`q`) and restarts that server when it changed, and
+  always restarts `t`'s. Switching (setting or clearing `TENSORRT_RTX_ROOT`, `-NoTensorRt`) rebuilds
+  the C++ of every output base once.
+- Checked 2026-12-07: `bazel_build_litert.ps1 64 -Gpu` with `TENSORRT_RTX_ROOT` set rebuilt everything
+  with VS 2022's MSVC 14.44 in about 17 minutes (`o` 4, `q` 12, the plugins from `t`'s cache);
+  `dumpbin /headers` shows linker 14.44 for `tfliteextern.dll`, `libLiteRt.dll`, `liblitert-lm.dll`,
+  `libomniextern.dll`, the WebGPU accelerator and the NVIDIA plugins, and the VS 2022 runtime
+  (14.44.35211) is copied. With them (the WebGPU bundle refreshed by `bazel_build_windows_gpu.ps1
+  -SkipBuild`): the native tests (55 passed, 27 skipped), the model-free suite (950 passed),
+  `TestGemma4E2BChat` on the CPU and `TestGemma4E2BChatGpu` on WebGPU passed. The other case (no
+  plugins: VS 2026's 14.5x, as before the change) wasn't rebuilt to check.
 - Checked 2026-12-06: `bazel_build_litert.ps1 64` built both plugins with VS 2022's MSVC 14.44, and
   with them, from an empty engine cache, Gemma 4 E2B compiled its engines (193 s), put every
   operation on TensorRT-RTX and answered "Paris". Without `TENSORRT_RTX_ROOT`, with it pointing to
