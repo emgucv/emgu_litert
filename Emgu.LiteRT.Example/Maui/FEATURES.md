@@ -375,7 +375,8 @@ is in [TODO.md](TODO.md); the GPU and add-on packages themselves are in [docs/pa
   instructions); E4B fit (6.7-7.8 GB of the GPU's memory), its first reply took 69 s, the next ones 8 and 4 s; the next start loaded
   it in 9 s and answered in 6 s, once `ChatPage` released the model when the window closed (TensorRT-RTX saves its
   runtime cache only then; before, ~105 s at every start). The list shows CPU, GPU and NPU entries together when the
-  WebGPU package is in too. Details in
+  WebGPU package is in too. Speculative decoding (Gemma 4's MTP drafter) is on for the NPU: up to 2x faster on long,
+  predictable answers (E4B 234 against 116 tokens/s), about the same on short ones. Details in
   `platforms/windows/README.windows-tensorrt.md`.
 - `UnitTest1.TestLiteRtMobilenetGpu` (skipped without the Metal plugin) runs MobileNet through `CompiledModel` with
   `HwAccelerators.Gpu`: the same top class as the Interpreter, max abs diff 0.0015 on an M1.

@@ -72,6 +72,14 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>
+        /// True (the default) to decode with the model's MTP drafter on the "npu" backend (NVIDIA's TensorRT-RTX): it
+        /// drafts several tokens that the model then checks, so with Gemma 4's greedy decoding the text is the same. On an
+        /// RTX 3070 (NVIDIA's real 1K-token prompt, 256 tokens) E2B decoded 307 tokens/s instead of 226 and E4B 234 instead
+        /// of 116, 75-78% of the drafted tokens accepted. Set before Init.
+        /// </summary>
+        public bool SpeculativeDecodingOnNpu { get; set; } = true;
+
+        /// <summary>
         /// The folder of a model file's NVIDIA TensorRT-RTX engines (the "npu" backend on Windows): next to the model,
         /// named after it ("gemma-4-E2B-it_tensorrt_rtx"); 220 MB for E2B, 390 MB for E4B, compiled on the first NPU load.
         /// </summary>
@@ -99,6 +107,8 @@ namespace Emgu.LiteRT.LM.Models
                 try
                 {
                     NvidiaTensorRt.Configure(settings, modelPath, TensorRtCacheFolder(modelPath), "gemma4");
+                    if (SpeculativeDecodingOnNpu)
+                        settings.SpeculativeDecoding = SpeculativeDecodingMode.On;
                 }
                 catch
                 {

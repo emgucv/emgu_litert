@@ -181,6 +181,32 @@ work (a first attempt, while another LLM held 6.8 GB of the GPU's memory, was di
     `OnAppearing`, so it hooks again when it is set): the cache was written at the close (4 files,
     10 MB) and the next start loaded E4B in 9 s.
 
+## Speculative decoding on the NPU (2026-12-07)
+
+Gemma 4's files carry a small draft model (MTP): it guesses a few tokens, and the model checks them all
+in one step, keeping the right ones. With Gemma 4's greedy decoding the text is the same; only the
+speed changes, and how much depends on how often the guesses are right. NVIDIA's backend runs it
+("NVIDIA MTP GPU greedy sampling enabled for 4 rows"). `Gemma4.SpeculativeDecodingOnNpu` (true by
+default) sets `EngineSettings.SpeculativeDecoding = On` for the `npu` backend.
+
+| RTX 3070, the NPU, decode speed | Off | On | Gain | Drafts accepted |
+|---|---:|---:|---:|---:|
+| E2B, NVIDIA's real 1K-token prompt, 256 tokens (the CLI) | 226 tok/s | 307 tok/s | 1.36× | 75% |
+| E4B, the same (the CLI) | 116 tok/s | 234 tok/s | 2.0× | 78% |
+| E2B, the same prompt, 513 tokens (the wrapper) | 189 tok/s | 262 tok/s | 1.39× | 67% |
+| E4B, the same prompt, ~390 tokens (the wrapper) | 109 tok/s | 220 tok/s | 2.0× | 78% |
+| E2B, a short chat answer, 132 tokens (the wrapper) | 171 tok/s | 162 tok/s | 0.95× | ~30% |
+| E4B, a short chat answer, 126 tokens (the wrapper) | 116 tok/s | 127 tok/s | 1.1× | ~30% |
+
+- Long, predictable text (documents, code, summaries) gains most; a short free-form answer little
+  (E2B's 5% loss there is ~0.04 s on 130 tokens). Single runs: small differences are noise.
+- `Adaptive` ("only while it is measured to be faster") was no better: E2B's chat answer 149 tok/s,
+  E4B's 115; NVIDIA's prompt 258 and 208. So `On`.
+- The first load with it compiles the draft model's engines too (E2B: 10.6 s instead of 2.9, once).
+  In the demo E4B · NPU with it loaded in 7 s (8K context), the GPU's memory peaked at 6.5 GB, and it
+  wrote ~100 words in 8.3 s with thinking and the chat's ~4k tokens of instructions;
+  `TestGemma4E2BChatNpu` passed with it.
+
 ## Pictures and sound on the NPU (2026-12-07)
 
 Gemma 4's image and audio encoders have their own backends (`Gemma4.VisionBackend`,
