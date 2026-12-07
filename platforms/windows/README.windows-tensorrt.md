@@ -254,8 +254,8 @@ Gemma 4's image and audio encoders have their own backends (`Gemma4.VisionBacken
 
 ## MedGemma 2 E4B, Qwen 3.5 and the image generators (2026-12-07)
 
-More models tried on the NPU, all with scratch console programs; none is offered on it: so far
-only Gemma 4 E2B and E4B gain from it on this card.
+More models tried on the NPU, all with scratch console programs; none of these is offered on it: on
+this card only the Gemma 4 models gain from it (E2B, E4B and 12B, below).
 
 - **Qwen3.5 4B and 2B** (`litert-community`'s `Qwen3.5-4B_mixed_int4.litertlm`,
   `Qwen3.5-2B_int8.litertlm`), with NVIDIA's `qwen3_5` policy (`NvidiaTensorRt.Configure(...,
@@ -305,6 +305,28 @@ only Gemma 4 E2B and E4B gain from it on this card.
   policies are for language models (`gemma4`, `qwen3_5`, besides `safe`, `compute` and `all`).
   FLUX.2-klein is the same kind of model; Z-Image-Turbo (Emgu.LiteRT's `CompiledModel`) can't name
   the plugin folders at all (`Environment` takes no options). The image generators stay on WebGPU.
+
+## Gemma 4 12B on the NPU (2026-12-07)
+
+NVIDIA tuned its `gemma4` policy with a 12B (on a 16 GB RTX 5080). On the 8 GB RTX 3070 it took every
+signature whole (3,579 of 3,579 operations in one partition, and so on), and with speculative decoding
+59% of the drafts were accepted. The same ~140-token answer (scratch console programs):
+
+| Gemma 4 12B | Load | Decode | Whole answer | Pictures | Peak GPU memory |
+|---|---:|---:|---:|---|---:|
+| NPU | 182 s the first time (compiling), 7 s later | 7.5 tok/s | 22 s | right ("Two red apples covered in water droplets are in a wooden bowl on a table.", 23 s) | 7.9 GB |
+| CPU | 17 s | 2.5 tok/s | 67 s | right | - |
+| WebGPU | 15 s | 0.6 tok/s | 213 s | special tokens (`TestGemma4_12BImageAndAudioGpu`) | 7.6 GB |
+
+- The model doesn't fit in the card's memory, so part of it is in shared system memory (the driver's
+  fallback): hence 7.5 tok/s rather than E4B's 116-234, and WebGPU's 0.6. TensorRT-RTX copes with it far
+  better; a card with more memory should be much faster, one with less may fail to load it.
+- The sound sample: the 12B answered the clip's question instead of transcribing it, as it does on
+  the CPU (GPU-MODEL-COMPATIBILITY.md, October): the model, not the NPU.
+- So `ChatModelCatalog` offers "Gemma 4 12B · NPU" on Windows when TensorRT-RTX is found (beside its
+  CPU entry; no GPU entry there, for its pictures). In the demo it loaded in 22 s with the chat's 8K
+  context (7.9 of 8 GB) and answered "17 times 23 is 391." in 44 s with thinking and the chat's ~4k
+  tokens of instructions.
 
 ## Shipping it (not done)
 

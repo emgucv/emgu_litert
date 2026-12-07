@@ -114,9 +114,12 @@ namespace Emgu.LiteRT.LM.Chat
                     model.Backends.Remove("gpu");
             // NVIDIA's TensorRT-RTX (platforms/windows/README.windows-tensorrt.md): on an RTX 3070 E2B decoded 3.5-4x faster than
             // on WebGPU. The first load compiles the model's engines, minutes; then they load in seconds.
+            // Gemma 4 12B too (2026-12-07): on an RTX 3070 (8 GB) it decoded 7.5 tokens/s on the NPU against 2.5 on the CPU and
+            // 0.6 on WebGPU, and described a picture right where WebGPU wrote special tokens; it fills the card's memory (7.9 GB),
+            // so a card with less may fail to load it (the chat then offers the CPU).
             if (windows && npuAvailable)
                 foreach (ChatModelOption model in models)
-                    if (model.Id == "Gemma4E2B" || model.Id == "Gemma4E4B")
+                    if (model.Id == "Gemma4E2B" || model.Id == "Gemma4E4B" || model.Id == "Gemma4_12B")
                         model.Backends.Add("npu");
             // Little memory (an iPhone 12: 4 GB, ~2.2 GB for the app; 2026-11-09, a ~1500-token first prompt): Qwen3.5 4B on the
             // CPU loaded with 811 MB left and was killed reading the prompt; Gemma 4 E4B on the CPU read it (335 MB left) but

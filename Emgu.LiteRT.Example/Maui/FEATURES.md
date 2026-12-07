@@ -368,7 +368,8 @@ is in [TODO.md](TODO.md); the GPU and add-on packages themselves are in [docs/pa
 - The Catalyst demo keeps its models in `~/Library/Application Support/LiteRT-LM`, the same folder as the test runner (until 2026-12 it used `~/Documents/LiteRT-LM`, `LocalApplicationData` on Mac Catalyst, and macOS asked the user to let the app read their Documents folder; `DownloadableFile.DataFolder`).
 - Windows, the NPU (2026-12-07): with NVIDIA's TensorRT-RTX (`NvidiaTensorRt`; an RTX GPU, the plugins `bazel_build_litert.ps1`
   builds when it finds CUDA 12.9 and `TENSORRT_RTX_ROOT`, NVIDIA's DLLs from those SDKs), the model list offers "Gemma 4 E2B
-  · NPU" and "Gemma 4 E4B · NPU" (`ChatModelCatalog`'s `npuAvailable`, `ChatDevicePlatform.NpuAvailable`). The choice is
+  · NPU", "Gemma 4 E4B · NPU" and "Gemma 4 12B · NPU" (the 12B since 2026-12-07: 7.5 tokens/s on an 8 GB RTX 3070 against
+  2.5 on the CPU, pictures right; 44 s for a first chat reply) (`ChatModelCatalog`'s `npuAvailable`, `ChatDevicePlatform.NpuAvailable`). The choice is
   remembered (`use_npu_<platform>`); a failed load offers the CPU; the first load shows "Compiling the model for the NPU"
   (about 3 minutes for E2B, the engines then kept next to the model and counted and deleted with it on the Storage page).
   On an RTX 3070 (8 GB): E2B loaded in seconds and answered with a tool call (8 s for the first reply with the chat's

@@ -32,7 +32,9 @@ GPU and the encoders on the CPU, as the chat runs them; `UnitTestLiteRtLm`'s new
 `TestGemma4_12BChatGpu` passed (7.6 GB), but `TestGemma4_12BImageAndAudioGpu` failed as in October:
 the picture's reply was special tokens (`<unused30><tool_response|>...<|tool_call>...`). So the
 update didn't fix it, and Gemma 4 12B stays on the CPU on Windows (a chat can take a picture at any
-time). The Mac runs its pictures on the GPU (Metal) correctly, so it isn't the file.
+time). The Mac runs its pictures on the GPU (Metal) correctly, so it isn't the file. On NVIDIA's
+TensorRT-RTX (the NPU) the 12B's pictures are right, and it is offered there instead
+(README.windows-tensorrt.md, "Gemma 4 12B on the NPU").
 
 Each passing run created an engine with `backend: "gpu"`, returned a greeting,
 then answered `2 + 3` with `5` in the same conversation. Logs confirmed WebGPU
