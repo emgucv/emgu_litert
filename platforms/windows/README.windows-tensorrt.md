@@ -181,6 +181,29 @@ work (a first attempt, while another LLM held 6.8 GB of the GPU's memory, was di
     `OnAppearing`, so it hooks again when it is set): the cache was written at the close (4 files,
     10 MB) and the next start loaded E4B in 9 s.
 
+## Pictures and sound on the NPU (2026-12-07)
+
+Gemma 4's image and audio encoders have their own backends (`Gemma4.VisionBackend`,
+`AudioBackend`). Checked with Gemma 4 E2B, the main model on the NPU, LiteRT-LM's `apple.png` and
+`audio_sample.wav` (a scratch console program, RTX 3070):
+
+| Encoders | Picture | Audio clip |
+|---|---|---|
+| Both on the CPU (the demo's set-up) | 6.3 s, right ("two red apples ... in a wooden bowl") | 0.8 s, right |
+| Image encoder on the NPU | 4.0 s warm, the same answer; 110 s the first time (compiling) | 0.7 s (CPU) |
+| Audio encoder on the NPU | - | refused |
+
+- **The image encoder runs on it.** NVIDIA's plugin took 1,438 of its 1,477 operations in each of
+  its three signatures (`vision_70`, `vision_140`, `vision_280`), in 3 partitions each; Gemma 4's
+  partition policy left 11 to the CPU. It adds about 690 MB to the engine folder (three engines of
+  about 228 MB) and more of the GPU's memory, on top of the main model's.
+- **The audio encoder can't.** The model file limits it to the CPU, and LiteRT-LM refuses the
+  engine at once: "Audio backend constraint mismatch. Model requires one of [cpu] but Audio backend
+  is NPU".
+- **The demo keeps both encoders on the CPU** with the NPU: 2.3 s per picture don't pay for a
+  two-minute first compile and 690 MB, and Gemma 4 E4B already uses 7.7 of the 3070's 8 GB. A
+  "pictures on the NPU" choice could make sense on a GPU with more memory, measured first.
+
 ## Shipping it (not done)
 
 - An app would ship `tensorrt_rtx_1_7.dll` (219 MB), CUDA 12's `cudart64_12.dll`, and the two
