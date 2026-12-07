@@ -93,6 +93,33 @@ public class UnitTestReplyMarkdown
     }
 
     [Test]
+    public void BareWebAddressesAreLinks()
+    {
+        // The sentence's full stop stays outside the link (Gemma 4's reply in the demo).
+        var runs = ReplyMarkdown.ParseInline("The link to the YouTube video mentioned is: https://www.youtube.com/watch?v=bWHuvc7noG4.");
+        Assert.That(runs.Select(r => (r.Kind, r.Text)), Is.EqualTo(new[]
+        {
+            (ReplyRunKind.Text, "The link to the YouTube video mentioned is: "),
+            (ReplyRunKind.Link, "https://www.youtube.com/watch?v=bWHuvc7noG4"),
+            (ReplyRunKind.Text, "."),
+        }));
+        Assert.That(runs[1].Url, Is.EqualTo("https://www.youtube.com/watch?v=bWHuvc7noG4"));
+
+        // In brackets: the closing one isn't the address's, unless it opened one ("Foo_(bar)"); underscores stay in it.
+        var bracketed = ReplyMarkdown.ParseInline("(source: http://example.com/a_b_c) and https://en.wikipedia.org/wiki/Foo_(bar), <https://emgu.com/x>");
+        Assert.That(bracketed.Where(r => r.Kind == ReplyRunKind.Link).Select(r => r.Url), Is.EqualTo(new[]
+        {
+            "http://example.com/a_b_c", "https://en.wikipedia.org/wiki/Foo_(bar)", "https://emgu.com/x"
+        }));
+        Assert.That(string.Concat(bracketed.Select(r => r.Text)),
+            Is.EqualTo("(source: http://example.com/a_b_c) and https://en.wikipedia.org/wiki/Foo_(bar), https://emgu.com/x"));
+
+        // A Markdown link stays one link; an address in inline code stays code.
+        Assert.That(ReplyMarkdown.ParseInline("[site](https://emgu.com)").Single().Kind, Is.EqualTo(ReplyRunKind.Link));
+        Assert.That(ReplyMarkdown.ParseInline("`curl https://emgu.com`").Single().Kind, Is.EqualTo(ReplyRunKind.Code));
+    }
+
+    [Test]
     public void LeavesPricesSnakeCaseAndUnclosedMarkupAlone()
     {
         Assert.That(ReplyMarkdown.ParseInline("It costs $5 and $10.").Single().Kind, Is.EqualTo(ReplyRunKind.Text));

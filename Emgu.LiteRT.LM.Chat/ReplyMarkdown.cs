@@ -195,10 +195,12 @@ namespace Emgu.LiteRT.LM.Chat
         // Inline: `code`, **bold** / __bold__, [text](url), *italic* / _italic_ (underscores only at word boundaries, so
         // snake_case stays as it is), and maths: \(...\), $$...$$, \[...\] and $...$. A $ only starts maths when it is
         // followed by a non-space and closed by a $ that follows a non-space and isn't followed by a digit, so prices
-        // ("$5 and $10") stay as they are. Unclosed markup (e.g. while streaming) is shown as it is.
+        // ("$5 and $10") stay as they are. Bare web addresses (http:// or https://, or one in angle brackets) are links too: a
+        // model often writes "https://..." instead of [text](url). Unclosed markup (e.g. while streaming) is shown as it is.
         private static readonly Regex Inline = new Regex(
             @"`([^`\n]+)`|\*\*(.+?)\*\*|(?<![\w])__(.+?)__(?![\w])|\[([^\]\n]+)\]\(([^)\s]+)\)|(?<![\w*])\*(?!\s)([^*\n]+?)\*(?![\w*])|(?<![\w])_(?!\s)([^_\n]+?)_(?![\w])" +
-            @"|\\\((.+?)\\\)|\$\$([^\n]+?)\$\$|\\\[(.+?)\\\]|(?<![\\$\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\d$])");
+            @"|\\\((.+?)\\\)|\$\$([^\n]+?)\$\$|\\\[(.+?)\\\]|(?<![\\$\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\d$])" +
+            @"|<(https?://[^\s<>]+)>|(?<![\w/])(https?://[^\s<>""'`]+)", RegexOptions.IgnoreCase);
 
         // Just the maths alternatives of Inline, for text inside bold, italic or a link ("**Identify $a$ and $b$**"), and
         // for read-aloud.
@@ -431,6 +433,16 @@ namespace Emgu.LiteRT.LM.Chat
                 }
                 else if (m.Groups[4].Success)
                     runs.Add(new ReplyRun(ReplyRunKind.Link, WithMath(m.Groups[4].Value), m.Groups[5].Value));
+                else if (m.Groups[12].Success)
+                    runs.Add(new ReplyRun(ReplyRunKind.Link, m.Groups[12].Value, m.Groups[12].Value));
+                else if (m.Groups[13].Success)
+                {
+                    // A bare address: the punctuation that ends the sentence around it isn't part of it.
+                    string url = TrimUrlEnd(m.Groups[13].Value);
+                    runs.Add(new ReplyRun(ReplyRunKind.Link, url, url));
+                    if (url.Length < m.Groups[13].Length)
+                        runs.Add(new ReplyRun(ReplyRunKind.Text, m.Groups[13].Value.Substring(url.Length)));
+                }
                 else
                     runs.Add(new ReplyRun(ReplyRunKind.Italic, WithMath(m.Groups[6].Success ? m.Groups[6].Value : m.Groups[7].Value)));
                 position = m.Index + m.Length;
@@ -438,6 +450,31 @@ namespace Emgu.LiteRT.LM.Chat
             if (position < text.Length)
                 runs.Add(new ReplyRun(ReplyRunKind.Text, text.Substring(position)));
             return runs;
+        }
+
+        // A bare address without the punctuation after it ("see https://example.com/a." or "(https://example.com)"): trailing
+        // . , ; : ! ? * _ ~ and closing brackets that have no opening one in the address (Wikipedia's "Foo_(bar)" keeps its own).
+        private static string TrimUrlEnd(string url)
+        {
+            int end = url.Length;
+            while (end > 0)
+            {
+                char c = url[end - 1];
+                if (".,;:!?*_~".IndexOf(c) >= 0)
+                    end--;
+                else if (c == ')' || c == ']' || c == '}')
+                {
+                    char open = c == ')' ? '(' : c == ']' ? '[' : '{';
+                    string part = url.Substring(0, end);
+                    if (part.Count(x => x == c) > part.Count(x => x == open))
+                        end--;
+                    else
+                        break;
+                }
+                else
+                    break;
+            }
+            return url.Substring(0, end);
         }
 
         /// <summary>
