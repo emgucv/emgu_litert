@@ -171,7 +171,11 @@ public class UnitTestChatModelCatalog
         Assert.That(gemma.DownloadSize, Is.EqualTo(2600L << 20));
         Assert.That(android.Single(o => o.Id == "Qwen35_0_8B_VL").CanThink, Is.False);
         Assert.That(android.Single(o => o.Id == "Qwen35_2B").CanThink, Is.False);
-        Assert.That(ChatModelCatalog.For(ChatPlatform.Windows).Single(o => o.Id == "Qwen35_2B").Backends, Is.EqualTo(new[] { "cpu" }), "2B not verified on a GPU");
+        // Qwen3.5 2B on the GPU on Windows only (an RTX 3070's WebGPU: TestQwen35_2BChatGpu); a Galaxy S10's GPU was slower than its CPU.
+        Assert.That(ChatModelCatalog.For(ChatPlatform.Windows).Single(o => o.Id == "Qwen35_2B").Backends, Is.EqualTo(new[] { "cpu", "gpu" }));
+        Assert.That(ChatModelCatalog.For(ChatPlatform.Windows, gpuAvailable: false).Single(o => o.Id == "Qwen35_2B").Backends, Is.EqualTo(new[] { "cpu" }));
+        foreach (ChatPlatform platform in new[] { ChatPlatform.Android, ChatPlatform.iOS, ChatPlatform.MacCatalyst })
+            Assert.That(ChatModelCatalog.For(platform).Single(o => o.Id == "Qwen35_2B").Backends, Is.EqualTo(new[] { "cpu" }), platform.ToString());
         Assert.That(ChatModelCatalog.For(ChatPlatform.Android), Is.Not.SameAs(android), "each call makes new options");
     }
 

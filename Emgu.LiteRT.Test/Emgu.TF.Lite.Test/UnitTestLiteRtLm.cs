@@ -2481,6 +2481,42 @@ namespace Emgu.TF.Lite.Test
             }
         }
 
+        // Qwen3.5 2B on the GPU, two turns in one chat (Qwen3.5 4B's second reply came back empty on Windows' WebGPU with
+        // 16-bit activations: GPU-MODEL-COMPATIBILITY.md). Skipped without a GPU accelerator plugin (on Windows:
+        // EMGU_LITERT_WEBGPU_DIR).
+#if !TEST_MODELS
+#if VS_TEST
+        [Ignore()]
+#else
+        [Ignore("Ignore from test run by default.")]
+#endif
+#endif
+        [TestAttribute]
+        public async Task TestQwen35_2BChatGpu()
+        {
+            RequireLiteRtLm();
+            if (!UnitTest1.StageGpuPlugin())
+                Skip("No LiteRT GPU accelerator plugin next to libLiteRt (on Windows: set EMGU_LITERT_WEBGPU_DIR)");
+            using (Qwen35_2B model = new Qwen35_2B())
+            {
+                await model.Init(backend: "gpu");
+                using (Chat chat = model.CreateChat("You are a helpful assistant. Answer in one short sentence."))
+                {
+                    chat.MaxOutputTokens = 64;
+                    ChatReply first = chat.Send("My name is Kenji. What is 17 times 23?");
+                    ChatReply second = await chat.SendAsync("What is my name?");
+                    ChatReply third = await chat.SendAsync("And what is 7342 plus 1?");
+                    Console.WriteLine("GPU replies: {0} | {1} | {2}", first.Text, second.Text, third.Text);
+                    if (!first.Text.Contains("391"))
+                        throw new Exception("The first GPU reply is wrong: " + first.Text);
+                    if (!second.Text.Contains("Kenji"))
+                        throw new Exception("The second GPU reply doesn't use the history: " + second.Text);
+                    if (!third.Text.Replace(",", "").Contains("7343"))
+                        throw new Exception("The third GPU reply is wrong: " + third.Text);
+                }
+            }
+        }
+
         // Ternary-Bonsai-8B (2.6 GB download): a Qwen3-8B-class model in INT2.
 #if !TEST_MODELS
 #if VS_TEST

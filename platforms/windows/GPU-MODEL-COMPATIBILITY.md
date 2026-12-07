@@ -18,6 +18,13 @@ outside this verification.
 | Gemma 4 E4B | 8,192 | Passed | Image and audio | Float32, existing wrapper default |
 | Gemma 4 12B | 8,192 and 4,096 | Text chat passed; image reply corrupted, not accepted as GPU-compatible | Image failed; GPU audio not completed | Float32, existing wrapper default |
 
+**Added 2026-12-07: Qwen3.5 2B** (int8, `Qwen3.5-2B_int8.litertlm`), on the same RTX 3070 with
+LiteRT-LM v0.20.1's bundle: `TestQwen35_2BChatGpu` (three turns in one chat: 17 × 23 = 391, the
+name from the history, 7342 + 1 = 7343) passed with the default 16-bit activations, unlike
+Qwen3.5 4B below; it decoded 50 tokens/s against 8.4 on the CPU (README.windows-tensorrt.md), and
+in the demo answered in 1.7 s after a 156 s first load (shader compilation). The picker offers it
+on the GPU on Windows since then (`ChatModelCatalog`).
+
 Each passing run created an engine with `backend: "gpu"`, returned a greeting,
 then answered `2 + 3` with `5` in the same conversation. Logs confirmed WebGPU
 execution, and the passing runs had **zero Dawn validation errors**. Thinking

@@ -67,10 +67,12 @@ namespace Emgu.LiteRT.LM.Chat
                     "~350 MB download. Fast, and can think before answering.", gpu: windows),
                 Model("Qwen35_0_8B_VL", "Qwen3.5 0.8B", () => new Qwen35_0_8B_VL(), Qwen35_0_8B_VL.ModelFile, 1300,
                     "~1.3 GB download. Newer and still fast; understands images.", gpu: windows, images: true, canThink: false),
-                // The CPU only: on a Galaxy S10's GPU it took 250 s to load and 6 GB, and wrote slower (5.8-6.5 tokens/s against
-                // 7.2 on its CPU); its card verifies the GPU on Macs, iPhones and one Adreno phone, not Mali.
+                // The GPU on Windows only: on an RTX 3070 (WebGPU, 2026-12-07) it wrote 50 tokens/s against 8.4 on the CPU, and
+                // a three-turn chat was right with the default 16-bit activations (TestQwen35_2BChatGpu; Qwen3.5 4B needs 32-bit
+                // there). Elsewhere the CPU: on a Galaxy S10's GPU it took 250 s to load and 6 GB, and wrote slower (5.8-6.5
+                // tokens/s against 7.2 on its CPU); its card verifies the GPU on Macs, iPhones and one Adreno phone, not Mali.
                 Model("Qwen35_2B", "Qwen3.5 2B", () => new Qwen35_2B(), Qwen35_2B.ModelFile, 2100,
-                    "~2.1 GB download. Between 0.8B and 4B: better answers than 0.8B and faster than 4B. Text only.", gpu: false, canThink: false),
+                    "~2.1 GB download. Between 0.8B and 4B: better answers than 0.8B and faster than 4B. Text only.", gpu: windows, canThink: false),
                 // Its file can call tools since 2026-11-03 (Qwen35_4B.SupportsToolCalling), but not the chat's: the file is
                 // fixed at 4096 tokens, and the chat's instructions and tool groups take ~1.1-2.5k of them.
                 Model("Qwen35_4B", "Qwen3.5 4B", () => new Qwen35_4B(), Qwen35_4B.ModelFile, 2800,
