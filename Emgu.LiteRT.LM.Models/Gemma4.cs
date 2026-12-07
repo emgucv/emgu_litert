@@ -73,10 +73,15 @@ namespace Emgu.LiteRT.LM.Models
 
         /// <summary>
         /// True (the default) to decode with the model's MTP drafter on the "npu" backend (NVIDIA's TensorRT-RTX): it
-        /// drafts several tokens that the model then checks, so with Gemma 4's greedy decoding the text is the same. On an
+        /// drafts several tokens that the model then checks in one step, keeping the ones it would have chosen itself. On an
         /// RTX 3070 (NVIDIA's real 1K-token prompt, 256 tokens) E2B decoded 307 tokens/s instead of 226 and E4B 234 instead
-        /// of 116, 75-78% of the drafted tokens accepted. Set before Init.
+        /// of 116, 75-78% of the drafted tokens accepted; a short chat answer gained less (E4B 1.1x, E2B 0.95x). Set before Init.
         /// </summary>
+        /// <remarks>
+        /// The answer is not always word for word the same as without it: the batched check computes slightly differently
+        /// from single steps, so a near-tie between two tokens can go the other way (E4B wrote 390 tokens instead of 383 for
+        /// the same prompt). Not on the GPU: on WebGPU (RTX 3070) it made short chat answers ~20% slower (platforms/windows/README.windows-tensorrt.md).
+        /// </remarks>
         public bool SpeculativeDecodingOnNpu { get; set; } = true;
 
         /// <summary>

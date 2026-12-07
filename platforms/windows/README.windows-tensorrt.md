@@ -184,8 +184,11 @@ work (a first attempt, while another LLM held 6.8 GB of the GPU's memory, was di
 ## Speculative decoding on the NPU (2026-12-07)
 
 Gemma 4's files carry a small draft model (MTP): it guesses a few tokens, and the model checks them all
-in one step, keeping the right ones. With Gemma 4's greedy decoding the text is the same; only the
-speed changes, and how much depends on how often the guesses are right. NVIDIA's backend runs it
+in one step, keeping the ones it would have chosen itself. The gain depends on how often the guesses
+are right. The answer is not always word for word the same: the batched check computes slightly
+differently from single steps, so a near-tie can go the other way and the answer goes on from
+there (as valid, not identical: E4B on the NPU wrote 390 tokens instead of 383 for NVIDIA's prompt;
+on WebGPU E2B 555 instead of 347). NVIDIA's backend runs it
 ("NVIDIA MTP GPU greedy sampling enabled for 4 rows"). `Gemma4.SpeculativeDecodingOnNpu` (true by
 default) sets `EngineSettings.SpeculativeDecoding = On` for the `npu` backend.
 
@@ -206,6 +209,25 @@ default) sets `EngineSettings.SpeculativeDecoding = On` for the `npu` backend.
   In the demo E4B · NPU with it loaded in 7 s (8K context), the GPU's memory peaked at 6.5 GB, and it
   wrote ~100 words in 8.3 s with thinking and the chat's ~4k tokens of instructions;
   `TestGemma4E2BChatNpu` passed with it.
+
+### On the GPU (WebGPU) it doesn't pay for chat
+
+The same probe on the RTX 3070's WebGPU (`Gemma4`'s 32-bit activations; `EngineSettings.SpeculativeDecoding
+= On`, which `Gemma4` doesn't set for the GPU: LiteRT-LM's default is off):
+
+| WebGPU, decode speed, 2nd run | Off | On | Gain | Drafts accepted |
+|---|---:|---:|---:|---:|
+| E2B, a short chat answer | 57.1 tok/s | 46.5 tok/s | 0.81× | 27% |
+| E2B, NVIDIA's 1K-token prompt | 59.9 tok/s | 80.5 tok/s | 1.34× | 76% |
+| E4B, a short chat answer | 47.9 tok/s | 37.8 tok/s | 0.79× | 32% |
+| E4B, NVIDIA's 1K-token prompt | 44.3 tok/s | 58.3 tok/s | 1.32× | 78% |
+
+Checking the drafts costs relatively more on WebGPU than on TensorRT-RTX, so at ~30% acceptance short
+answers get ~20% slower; the GPU's memory barely changed (E4B ~6.9 GB either way). So it stays off on
+the GPU. Phones: Google reports up to 2.2× for Gemma 4 on phone GPUs ("Blazing fast on-device GenAI
+with LiteRT-LM"), not measured here; before turning it on there, measure a short chat answer and a
+long one, off and on (decode speed and the drafter's "Success rate" in the native log), on Android's
+OpenCL and iOS's Metal.
 
 ## Pictures and sound on the NPU (2026-12-07)
 
