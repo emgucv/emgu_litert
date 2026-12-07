@@ -224,10 +224,12 @@ The same probe on the RTX 3070's WebGPU (`Gemma4`'s 32-bit activations; `EngineS
 
 Checking the drafts costs relatively more on WebGPU than on TensorRT-RTX, so at ~30% acceptance short
 answers get ~20% slower; the GPU's memory barely changed (E4B ~6.9 GB either way). So it stays off on
-the GPU. Phones: Google reports up to 2.2× for Gemma 4 on phone GPUs ("Blazing fast on-device GenAI
-with LiteRT-LM"), not measured here; before turning it on there, measure a short chat answer and a
-long one, off and on (decode speed and the drafter's "Success rate" in the native log), on Android's
-OpenCL and iOS's Metal.
+the GPU. Phones (measured 2026-12-07 on the iPad Air M4, Metal, and the Pixel Fold, OpenCL; Google
+reports up to 2.2×): the same picture. Short chat answers mostly didn't gain (only E2B on the iPad,
+52.3 -> 59.0 tok/s, +13%); long, predictable text (NVIDIA's 1K-token prompt) gained 1.5-2× (E2B on
+both, E4B on the iPad: 18.2 -> 37.6), with 56-68% of the drafts accepted; E4B on the Fold swung
+between 4 and 9 tok/s from run to run, inconclusive. So it stays off on phone GPUs too. Details in
+`docs/litert-lm.md`.
 
 ## Pictures and sound on the NPU (2026-12-07)
 
