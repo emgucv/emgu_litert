@@ -80,8 +80,10 @@ calls the delay-loaded `webgpu_dawn.dll`), and a model on the GPU samples with i
 default. Only when it can't be created does LiteRT-LM log "GPU sampler unavailable.
 Falling back to CPU sampling". There is no separate sampler DLL to ship: Google's
 prebuilt `libLiteRtTopKWebGpuSampler.dll`, which the v0.18/v0.19 builds left out, is
-no longer needed. The C API has no setting to force CPU sampling, so the sampler's own
-share of the speed hasn't been measured.
+no longer needed. The C API has no setting to force CPU sampling; LiteRT-LM's command-line tool
+has one (`--sampler_backend=cpu`), and with it Gemma 4 E2B decoded as fast as with the GPU sampler
+on the RTX 3070 (57.8 against 58.2 tokens/s; [README.windows-tensorrt.md](README.windows-tensorrt.md),
+which also compares WebGPU with NVIDIA's TensorRT-RTX backend).
 
 The script's default output is isolated; it does not replace
 `lib/runtimes/win-x64/native`. Treat the bundle as the source-build candidate

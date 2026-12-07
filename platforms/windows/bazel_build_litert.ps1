@@ -54,7 +54,18 @@
     that imports libLiteRt.dll's TFLite C API, as on macOS and Android: the runtime is in libLiteRt.dll only.
 
 .PARAMETER TfliteexternOnly
-    Build only tfliteextern.dll and libLiteRt.dll: no liblitert-lm.dll, omniextern.dll or accelerator.
+    Build only tfliteextern.dll and libLiteRt.dll: no liblitert-lm.dll, omniextern.dll, accelerator or TensorRT-RTX plugins.
+
+.PARAMETER NoTensorRt
+    Don't build NVIDIA's TensorRT-RTX plugins even when CUDA 12.9 and the TensorRT-RTX SDK are found. By default (x64) the
+    script builds LiteRT's NVIDIA compiler plugin and dispatch library (libLiteRtCompilerPlugin_Nvidia.so,
+    libLiteRtDispatch_Nvidia.so; LiteRT on Windows only finds plugins named .so) into lib\runtimes\win-x64\nvidia when it
+    finds all of: CUDA 12.9 (CUDA_PATH_V12_9, else its default folder; the pinned LiteRT links cudart64_12.dll), the
+    TensorRT-RTX 1.7 SDK in TENSORRT_RTX_ROOT (NVIDIA's Windows x64 zip for CUDA 12.9; LiteRT links tensorrt_rtx_1_7.dll),
+    and an MSVC 14.4x toolset, preferably VS 2022's (CUDA 12.9's nvcc refuses MSVC 19.50 and later, i.e. VS 2026's default
+    14.5x, and VS 2026's copy of 14.44 crashed CUDA's cudafe++). They are built
+    in a mirror of the litert submodule ("r", next to "p", with its own output base "t"): the NVIDIA targets need LiteRT's
+    own WORKSPACE (@local_cuda, @local_tensorrt_rtx). See platforms\windows\README.windows-tensorrt.md.
 
 .PARAMETER DockerFlag
     Pass "docker" as the second positional argument to use the Bazel docker/remote executor.
@@ -72,7 +83,8 @@ param(
     [switch]$Gpu,
     [switch]$NoLiteRtLmPatches,
     [switch]$StaticTfliteextern,
-    [switch]$TfliteexternOnly
+    [switch]$TfliteexternOnly,
+    [switch]$NoTensorRt
 )
 # liblitert-lm.dll, omniextern.dll and the accelerator are built from a patched copy of the LiteRT-LM tree, unless -NoLiteRtLmPatches.
 $PatchLiteRtLm = -not $NoLiteRtLmPatches
@@ -476,6 +488,101 @@ if ($BuildLitertLm) {
         Write-Warning "dumpbin.exe not found: libomniextern.dll's forwarders were not checked against liblitert-lm.dll's exports"
     }
 }
+# NVIDIA's TensorRT-RTX plugins (LiteRT's litert/vendors/nvidia: the compiler plugin and the dispatch library), when CUDA 12.9,
+# the TensorRT-RTX 1.7 SDK (TENSORRT_RTX_ROOT) and an MSVC 14.4x toolset are all found; see -NoTensorRt above and
+# platforms\windows\README.windows-tensorrt.md. Skipped with a message, never an error, when one is missing.
+function Find-TensorRtBuildTools {
+    $cuda = if ($env:CUDA_PATH_V12_9) { $env:CUDA_PATH_V12_9 } else { Join-Path $ProgramFilesDir "NVIDIA GPU Computing Toolkit\CUDA\v12.9" }
+    if (-not ((Test-Path (Join-Path $cuda "bin\nvcc.exe")) -and (Test-Path (Join-Path $cuda "bin\cudart64_12.dll")))) {
+        return "CUDA 12.9 not found (CUDA_PATH_V12_9, or $cuda with bin\nvcc.exe and bin\cudart64_12.dll)"
+    }
+    $trt = $env:TENSORRT_RTX_ROOT
+    if (-not $trt) { return "TENSORRT_RTX_ROOT is not set (the folder of NVIDIA's TensorRT-RTX 1.7 SDK for CUDA 12.9)" }
+    $trtVersionHeader = Join-Path $trt "include\NvInferVersion.h"
+    if (-not ((Test-Path (Join-Path $trt "bin\tensorrt_rtx_1_7.dll")) -and (Test-Path (Join-Path $trt "lib\tensorrt_rtx_1_7.lib")) -and (Test-Path $trtVersionHeader))) {
+        return "TENSORRT_RTX_ROOT ($trt) is not a TensorRT-RTX 1.7 SDK (bin\tensorrt_rtx_1_7.dll, lib\tensorrt_rtx_1_7.lib, include\NvInferVersion.h)"
+    }
+    # nvcc 12.9 accepts MSVC up to 19.4x (toolset 14.4x). Preferably from a Visual Studio whose own toolset that is (VS 2022):
+    # VS 2026's copy of 14.44 (its "MSVC v143" component) made cudafe++ die with an access violation in Bazel's actions
+    # (2026-12-06; the same 14.44.35207, cl 19.44.35230, from VS 2022's folder compiled every kernel).
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    $installs = if (Test-Path $vswhere) { @(& $vswhere -all -products * -property installationPath) } else { @() }
+    $toolset = $installs | ForEach-Object {
+        $install = $_
+        $all = @(Get-ChildItem (Join-Path $install "VC\Tools\MSVC") -Directory -ErrorAction SilentlyContinue)
+        $native = -not ($all | Where-Object { $_.Name -match '^\d+\.\d+' -and [version]$_.Name -ge [version]"14.50" })
+        $all | Where-Object { $_.Name -like "14.4*" -and (Test-Path (Join-Path $install "VC\Auxiliary\Build\vcvars64.bat")) } |
+            ForEach-Object { [pscustomobject]@{ Install = $install; Version = [version]$_.Name; Name = $_.Name; Native = $native } }
+    } | Sort-Object @{ Expression = 'Native'; Descending = $true }, @{ Expression = 'Version'; Descending = $true } | Select-Object -First 1
+    if (-not $toolset) { return "no MSVC 14.4x toolset found (CUDA 12.9's nvcc refuses MSVC 19.50 and later): install Visual Studio 2022's C++ build tools" }
+    if (-not $toolset.Native) { Write-Warning "Using VS 2026's copy of MSVC $($toolset.Name) for the TensorRT-RTX plugins; with it CUDA 12.9's cudafe++ crashed (access violation) here. Visual Studio 2022's C++ build tools are known to work." }
+    return [pscustomobject]@{ Cuda = $cuda; TensorRt = $trt; VsInstall = $toolset.Install; MsvcVersion = $toolset.Name }
+}
+if ($Arch -eq "64" -and -not $TfliteexternOnly -and -not $NoTensorRt) {
+    $TrtTools = Find-TensorRtBuildTools
+    if ($TrtTools -is [string]) {
+        Write-Host "Skipping the TensorRT-RTX plugins: $TrtTools."
+    } else {
+        Write-Host "Building the TensorRT-RTX plugins: CUDA $($TrtTools.Cuda), TensorRT-RTX $($TrtTools.TensorRt), MSVC $($TrtTools.MsvcVersion) of $($TrtTools.VsInstall)"
+        # A mirror of the litert submodule (the submodule stays pristine; Bazel writes lock files into its workspace), with its
+        # own output base. /XJ /XD bazel-*: see the patched LiteRT-LM tree above; --symlink_prefix=/ makes no bazel-* links.
+        $TrtTree = Join-Path $LitertLmRoot "r"
+        $TrtOutputBase = Join-Path $LitertLmRoot "t"
+        robocopy (Join-Path $RepoRoot "litert") $TrtTree /MIR /XJ /XD .git "bazel-*" /XF .git /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy of litert to $TrtTree failed ($LASTEXITCODE)" }
+        # This step's environment only: the MSVC 14.4x vcvars (nvcc runs cl.exe from PATH), the SDKs, and Bazel's MSVC choice.
+        $SavedEnvironment = [Environment]::GetEnvironmentVariables('Process')
+        try {
+            $VcvarsVersion = ($TrtTools.MsvcVersion -split '\.')[0..1] -join '.'
+            $Vcvars = Join-Path $TrtTools.VsInstall "VC\Auxiliary\Build\vcvars64.bat"
+            & "$env:SystemRoot\System32\cmd.exe" /d /s /c "`"$Vcvars`" -vcvars_ver=$VcvarsVersion >nul && set" | ForEach-Object {
+                if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2]) }
+            }
+            if ($LASTEXITCODE -ne 0) { throw "$Vcvars -vcvars_ver=$VcvarsVersion failed" }
+            $env:BAZEL_VC = Join-Path $TrtTools.VsInstall "VC"
+            $env:BAZEL_VC_FULL_VERSION = $TrtTools.MsvcVersion
+            $env:CUDA_HOME = $TrtTools.Cuda
+            $env:CUDA_PATH = $TrtTools.Cuda
+            $env:TENSORRT_RTX_ROOT = $TrtTools.TensorRt
+            $env:PATH = (Join-Path $TrtTools.Cuda "bin") + ";" + (Join-Path $TrtTools.TensorRt "bin") + ";" + $env:PATH
+            $TrtTargets = @("//litert/vendors/nvidia/compiler:compiler_plugin_so", "//litert/vendors/nvidia/dispatch:dispatch_api_so")
+            # litert's own .bazelrc (build:windows) names C:/Program Files/Python312: use the Python found above instead.
+            $TrtBazelArgs = @("-c", "opt", "--config=windows", "--symlink_prefix=/", "--verbose_failures",
+                "--repo_env=BAZEL_LLVM=$(Join-Path $env:BAZEL_VC 'Tools\Llvm\x64')",
+                "--action_env=PYTHON_BIN_PATH=$PythonBinPath", "--python_path=$PythonBinPath")
+            if ($HermeticPythonVersion) { $TrtBazelArgs += "--repo_env=HERMETIC_PYTHON_VERSION=$HermeticPythonVersion" }
+            $TrtStartup = @("--output_base=$TrtOutputBase", "--output_user_root=$LitertLmOutputUserRootDir")
+            Push-Location $TrtTree
+            try {
+                # A Bazel server keeps the environment it was started with and gives it to the build steps (nvcc's PATH):
+                # one left by an earlier run with another MSVC would build with that one. NVIDIA's build.ps1 does the same.
+                & $BazelCommand @TrtStartup shutdown
+                & $BazelCommand @TrtStartup build @TrtBazelArgs @TrtTargets
+                if ($LASTEXITCODE -ne 0) { throw "Bazel failed to build the TensorRT-RTX plugins (exit code $LASTEXITCODE)" }
+                $TrtExecRoot = (& $BazelCommand @TrtStartup info @TrtBazelArgs execution_root | Select-Object -Last 1).Trim()
+                $TrtFiles = @(& $BazelCommand @TrtStartup cquery @TrtBazelArgs "set($($TrtTargets -join ' '))" --output=files) |
+                    Where-Object { $_.Trim() }
+            } finally { Pop-Location }
+        } finally {
+            # Back to the environment before the vcvars import, for the steps below.
+            foreach ($name in @([Environment]::GetEnvironmentVariables('Process').Keys)) {
+                if (-not $SavedEnvironment.Contains($name)) { [Environment]::SetEnvironmentVariable($name, $null) }
+            }
+            foreach ($entry in $SavedEnvironment.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value) }
+        }
+        # Their own folder, the one an app passes as the dispatch and compiler-plugin folder; not part of any package yet.
+        $NvidiaOutDir = "lib\runtimes\win-x64\nvidia"
+        if (-not (Test-Path $NvidiaOutDir)) { New-Item -ItemType Directory -Path $NvidiaOutDir -Force | Out-Null }
+        if ($TrtFiles.Count -ne 2) { throw "Expected the two TensorRT-RTX plugin files, Bazel reported: $($TrtFiles -join ', ')" }
+        foreach ($f in $TrtFiles) {
+            $Built = Join-Path $TrtExecRoot $f.Trim()
+            Copy-Item $Built $NvidiaOutDir -Force
+            Set-ItemProperty -LiteralPath (Join-Path $NvidiaOutDir (Split-Path $Built -Leaf)) -Name IsReadOnly -Value $false
+        }
+        Write-Host "TensorRT-RTX plugins copied to $NvidiaOutDir"
+    }
+}
+
 # Record the TFLite version - TensorFlow's TF_VERSION, from the TensorFlow source Bazel built against - next to the
 # dll. The top level CMakeLists.txt reads it to version the Emgu.TF.Lite, Emgu.LiteRT.Tflite.Models and Emgu.TF.Lite.runtime.windows nuget packages.
 $TfVersionBzl = Join-Path $OutputBaseDir "external\org_tensorflow\tensorflow\tf_version.bzl"

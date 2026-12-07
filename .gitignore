@@ -19,6 +19,9 @@ obj/
 /u/
 /p/
 /q/
+# bazel_build_litert.ps1's mirror of the litert submodule and its output base, for the TensorRT-RTX plugins
+/r/
+/t/
 # Patched copy of the LiteRT-LM tree used by the Debian Bazel build scripts
 /litert_lm_patched/
 # Source staging, downloads, and native outputs for the Windows GPU build script.
