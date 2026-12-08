@@ -227,6 +227,24 @@ public class UnitTestCodeTools
         Assert.That(CodeTools.SearchFiles(_sandbox, ""), Does.Contain("Give the text"));
     }
 
+    [Test]
+    public void SearchFilesStopsInATreeTooLargeAndSaysHowToNarrowIt()
+    {
+        // A repository with its build output once kept a search (and the model waiting) for hours: the file limit and the time
+        // limit end it with what was found and a hint.
+        for (int i = 0; i < 10; i++)
+            Write("f" + i + ".txt", i < 2 ? "needle\n" : "hay\n");
+        string some = CodeTools.SearchFiles(_sandbox, "needle", maxFiles: 5);
+        Assert.That(some, Does.Contain("f0.txt:1: needle"));
+        Assert.That(some, Does.Contain("stopped after 5 files"));
+        Assert.That(some, Does.Contain("file_pattern"));
+        string none = CodeTools.SearchFiles(_sandbox, "absent", maxFiles: 5);
+        Assert.That(none, Does.Contain("No line contains \"absent\" so far"));
+        Assert.That(none, Does.Contain("stopped after 5 files"));
+        Assert.That(CodeTools.SearchFiles(_sandbox, "needle", maxTime: TimeSpan.Zero), Does.Contain("stopped after 0 files"));
+        Assert.That(CodeTools.SearchFiles(_sandbox, "needle"), Does.Not.Contain("stopped"));
+    }
+
     // ---------- edit_file ----------
 
     [Test]

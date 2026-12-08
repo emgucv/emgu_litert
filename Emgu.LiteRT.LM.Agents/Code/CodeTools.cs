@@ -39,6 +39,15 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <summary>The most matches <c>search_files</c> returns.</summary>
         public const int MaxSearchMatches = 50;
 
+        /// <summary>
+        /// The most files one <c>search_files</c> looks at. A search of a large tree (a repository with its build output, Bazel's
+        /// cache and its submodules) otherwise runs for hours with the model waiting; past this it stops and says so.
+        /// </summary>
+        public const int MaxSearchFiles = 20000;
+
+        /// <summary>The longest one <c>search_files</c> runs before it stops and returns what it found.</summary>
+        public static readonly TimeSpan MaxSearchTime = TimeSpan.FromSeconds(20);
+
         /// <summary>The most entries <c>list_directory</c> returns.</summary>
         public const int MaxListEntries = 200;
 
@@ -206,7 +215,10 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="text">The text, matched without regard to case</param>
         /// <param name="path">The folder to search, empty for the workspace</param>
         /// <param name="filePattern">A file name pattern such as <c>*.cs</c>, or empty</param>
-        public static string SearchFiles(WorkspaceSandbox sandbox, string text, string path = "", string filePattern = "")
+        /// <param name="maxFiles">The most files to look at (<see cref="MaxSearchFiles"/>)</param>
+        /// <param name="maxTime">The longest to search (<see cref="MaxSearchTime"/>)</param>
+        public static string SearchFiles(WorkspaceSandbox sandbox, string text, string path = "", string filePattern = "",
+            int maxFiles = MaxSearchFiles, TimeSpan? maxTime = null)
         {
             if (string.IsNullOrEmpty(text))
                 return "Give the text to look for.";
@@ -219,9 +231,18 @@ namespace Emgu.LiteRT.LM.Agents.Code
                     return "There is no folder '" + (path ?? string.Empty).Trim() + "'." + NearbyHint(sandbox, start);
                 Regex name = string.IsNullOrWhiteSpace(filePattern) ? null : GlobToRegex(filePattern.Trim());
                 var matches = new List<string>();
-                int total = 0, filesRead = 0;
+                int total = 0, filesRead = 0, filesSeen = 0;
+                bool stopped = false;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                TimeSpan limit = maxTime ?? MaxSearchTime;
                 foreach (string file in EnumerateFiles(start))
                 {
+                    // Counted before the pattern, so a narrow pattern in a huge tree stops too.
+                    if (++filesSeen > maxFiles || clock.Elapsed > limit)
+                    {
+                        stopped = true;
+                        break;
+                    }
                     if (name != null && !name.IsMatch(Path.GetFileName(file)))
                         continue;
                     FileInfo info = new FileInfo(file);
@@ -240,11 +261,17 @@ namespace Emgu.LiteRT.LM.Agents.Code
                             matches.Add(sandbox.Relative(file) + ":" + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " + Shorten(lines[i].Trim(), 160));
                     }
                 }
+                string stoppedNote = "The search stopped after " + (filesSeen - 1) + " files: the folder is too large. " +
+                    "Search a smaller folder (path) or give a file_pattern such as \"*.cs\".";
                 if (total == 0)
-                    return "No line contains \"" + text + "\" (" + filesRead + " files searched). Try a shorter or different word.";
+                    return stopped
+                        ? "No line contains \"" + text + "\" so far. " + stoppedNote
+                        : "No line contains \"" + text + "\" (" + filesRead + " files searched). Try a shorter or different word.";
                 string result = string.Join("\n", matches);
                 if (total > matches.Count)
                     result += "\n... " + (total - matches.Count) + " more matches. Narrow it with a folder or file_pattern.";
+                if (stopped)
+                    result += "\n" + stoppedNote;
                 return result;
             }
             catch (WorkspacePathException ex)

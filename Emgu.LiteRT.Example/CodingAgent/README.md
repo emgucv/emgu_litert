@@ -52,7 +52,7 @@ to do next):
 |---|---|
 | `read_file` | a file's lines with numbers, by line range (about 200 lines at a time) |
 | `list_directory` | the files and folders in a folder |
-| `search_files` | the lines of the project's files that contain some text, with file and line (skips `.git`, `bin`, `obj`, `node_modules`) |
+| `search_files` | the lines of the project's files that contain some text, with file and line (skips `.git`, `bin`, `obj`, `node_modules`; stops after 20,000 files or 20 s and says to narrow it: a search of a whole repository with its build output once ran for hours) |
 | `edit_file` | replaces exact text with new text: it must match once (or `replace_all`), says which lines it found when it occurs several times, and names the closest lines when nothing matches. Keeps the file's line endings and byte-order mark and adds none. If the model copies `read_file`'s `6 |` line numbers into `old_text`, they are left out and it says so |
 | `write_file` | creates a file, or replaces one completely |
 | `run_command` | runs a command in the workspace (60 s by default, the end of the output is kept); the way it builds and tests |
