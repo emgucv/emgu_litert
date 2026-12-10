@@ -147,6 +147,7 @@ if (-not (Test-Path "package")) { New-Item -ItemType Directory -Path "package" |
 Set-Location "b"
 
 & $Cmake ".." "-G" @CmakeConf @CmakeConfFlags
+if ($LASTEXITCODE -ne 0) { throw "cmake configure of Emgu.LiteRT (b) failed ($LASTEXITCODE)" }
 
 # ALL_BUILD (which includes the Emgu.TF.Lite.Document custom target, marked ALL) is built in
 # its own separate cmake --build invocation below, rather than being bundled into one
@@ -220,10 +221,12 @@ if ($NugetFlag -eq "nuget") {
 
 Write-Host "BUILDING TARGET: ALL_BUILD"
 & $Cmake "--build" "." "--config" "Release" "--target" "ALL_BUILD"
+if ($LASTEXITCODE -ne 0) { throw "cmake --build --target ALL_BUILD failed ($LASTEXITCODE)" }
 
 if ($CmakeBuildTarget2.Count -gt 0) {
     Write-Host "BUILDING TARGETS: $($CmakeBuildTarget2 -join ' ')"
     & $Cmake "--build" "." "--config" "Release" "--target" @CmakeBuildTarget2
+    if ($LASTEXITCODE -ne 0) { throw "cmake --build --target $($CmakeBuildTarget2 -join ' ') failed ($LASTEXITCODE)" }
 }
 
 if ($DoMoveZip) { Copy-Item "*.zip" "..\package" -Force -ErrorAction SilentlyContinue }

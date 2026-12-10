@@ -130,6 +130,9 @@ $Cmake = "cmake.exe"
 if (Test-Path (Join-Path $VS2022Dir "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe")) {
     $Cmake = Join-Path $VS2022Dir "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
 }
+if (Test-Path (Join-Path $VS2026Dir "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe")) {
+    $Cmake = Join-Path $VS2026Dir "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
+}
 if (Test-Path (Join-Path $ProgramFilesX86 "CMake 2.8\bin\cmake.exe")) { $Cmake = Join-Path $ProgramFilesX86 "CMake 2.8\bin\cmake.exe" }
 if (Test-Path (Join-Path $ProgramFilesX86 "CMake\bin\cmake.exe")) { $Cmake = Join-Path $ProgramFilesX86 "CMake\bin\cmake.exe" }
 if (Test-Path (Join-Path $ProgramFilesDir "CMake\bin\cmake.exe")) { $Cmake = Join-Path $ProgramFilesDir "CMake\bin\cmake.exe" }
@@ -245,9 +248,11 @@ if ($CacheGenerator -and $CmakeConf.Count -gt 0 -and -not $CacheGenerator.Starts
 }
 
 & $Cmake ".." "-DCMAKE_BUILD_TYPE=Release" "-G" @CmakeConf @CmakeXnnFlags "-DPYTHON_EXECUTABLE=$PythonExecutable" "-DTFLITE_ENABLE_MMAP:BOOL=OFF" "-DTFLITE_ENABLE_NNAPI:BOOL=OFF" "-Dtensorflow_BUILD_PYTHON_BINDINGS:BOOL=OFF"
+if ($LASTEXITCODE -ne 0) { throw "cmake configure of tfliteextern ($BuildFolder) failed ($LASTEXITCODE)" }
 
 # build tfliteextern
 & $Devenv @BuildTypeArgs "tfliteextern.sln"
+if ($LASTEXITCODE -ne 0) { throw "$Devenv build of tfliteextern.sln failed ($LASTEXITCODE)" }
 
 Set-Location "..\..\.."
 
