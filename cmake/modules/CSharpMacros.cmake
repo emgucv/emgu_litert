@@ -285,13 +285,24 @@ MACRO(BUILD_DOTNET_PROJ target csproj_file extra_flags)
   #IF(APPLE)
   #  SET(MAC_FRESH_SHELL_PREFIX env -i zsh)
   #ENDIF()
-  
+
+  SET(_build_dotnet_proj_flags "${extra_flags}")
+  IF(EMGU_SIGN_FOUND AND WIN32)
+    # dotnet build parallelizes a multi-targeted project's TargetFrameworks (e.g.
+    # netstandard2.0, net11.0-ios, net11.0-maccatalyst) by default, so their
+    # PostBuildEvent signing steps call signtool.exe concurrently. The
+    # hardware-backed signing token can't service concurrent SignerSign() calls
+    # and fails with "An unexpected internal error has occurred" (0x8010006e) on
+    # whichever framework loses the race.
+    SET(_build_dotnet_proj_flags "${_build_dotnet_proj_flags} /p:BuildInParallel=false")
+  ENDIF()
+
   IF (DOTNET_EXECUTABLE)
     ADD_CUSTOM_COMMAND (
       TARGET ${target}
       #COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" workload restore "${csproj_file}"
-      COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" build -c ${DEFAULT_CS_CONFIG} ${extra_flags} "${csproj_file}"
-      COMMENT "Building ${target} with command: ${MAC_FRESH_SHELL_PREFIX} \"${DOTNET_EXECUTABLE}\" build -c ${DEFAULT_CS_CONFIG} ${extra_flags} \"${csproj_file}\"")
+      COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags} "${csproj_file}"
+      COMMENT "Building ${target} with command: ${MAC_FRESH_SHELL_PREFIX} \"${DOTNET_EXECUTABLE}\" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags} \"${csproj_file}\"")
   ELSE()
     MESSAGE(FATAL_ERROR "DOTNET_EXECUTABLE not found!")
   ENDIF()
