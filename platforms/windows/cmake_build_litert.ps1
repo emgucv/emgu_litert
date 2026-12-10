@@ -251,8 +251,20 @@ if ($CacheGenerator -and $CmakeConf.Count -gt 0 -and -not $CacheGenerator.Starts
 if ($LASTEXITCODE -ne 0) { throw "cmake configure of tfliteextern ($BuildFolder) failed ($LASTEXITCODE)" }
 
 # build tfliteextern
-& $Devenv @BuildTypeArgs "tfliteextern.sln"
-if ($LASTEXITCODE -ne 0) { throw "$Devenv build of tfliteextern.sln failed ($LASTEXITCODE)" }
+if ($Devenv -eq $VS2026) {
+    # CMake's "Visual Studio 18 2026" generator writes tfliteextern.slnx (the new XML solution format VS2026
+    # prefers), not tfliteextern.sln - confirmed by generating into an empty directory with this exact
+    # cmake.exe/generator and inspecting the output, with no CMake-level flag found to force the old format.
+    # Invoking devenv.com with the hardcoded "tfliteextern.sln" name is therefore a silent no-op on VS2026:
+    # devenv.com prints its own version banner, reports "These files could not be found and will not be
+    # loaded", and still exits 0, with nothing built. cmake --build locates the right project file itself
+    # regardless of which solution format the generator wrote, so use that instead for this one generator.
+    & $Cmake "--build" "." "--config" "Release" "--target" $Project
+    if ($LASTEXITCODE -ne 0) { throw "cmake --build --target $Project failed ($LASTEXITCODE)" }
+} else {
+    & $Devenv @BuildTypeArgs "tfliteextern.sln"
+    if ($LASTEXITCODE -ne 0) { throw "$Devenv build of tfliteextern.sln failed ($LASTEXITCODE)" }
+}
 
 Set-Location "..\..\.."
 
