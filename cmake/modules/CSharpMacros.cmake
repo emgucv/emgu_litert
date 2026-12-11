@@ -293,8 +293,15 @@ MACRO(BUILD_DOTNET_PROJ target csproj_file extra_flags)
     # PostBuildEvent signing steps call signtool.exe concurrently. The
     # hardware-backed signing token can't service concurrent SignerSign() calls
     # and fails with "An unexpected internal error has occurred" (0x8010006e) on
-    # whichever framework loses the race.
-    SET(_build_dotnet_proj_flags "${_build_dotnet_proj_flags} /p:BuildInParallel=false")
+    # whichever framework loses the race. /p:BuildInParallel=false alone isn't
+    # enough for a MAUI multi-targeted project (e.g. net11.0-ios;net11.0-
+    # maccatalyst;...): its SDK still builds those TargetFrameworks across
+    # separate MSBuild nodes, so two different TargetFrameworks' *referenced*
+    # projects (e.g. Emgu.LiteRT.Models for ios, Emgu.LiteRT.Util for
+    # maccatalyst) can still sign concurrently and race - seen failing
+    # Emgu.LiteRT.LM.Maui.Images in litert w/4. -maxCpuCount:1 forces the whole
+    # build graph onto a single MSBuild node, closing that gap too.
+    SET(_build_dotnet_proj_flags "${_build_dotnet_proj_flags} /p:BuildInParallel=false -maxCpuCount:1")
   ENDIF()
   # The Visual Studio generator keeps an unquoted variable's embedded spaces as
   # one quoted command-line token instead of splitting it into separate
