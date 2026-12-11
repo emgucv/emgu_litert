@@ -296,12 +296,20 @@ MACRO(BUILD_DOTNET_PROJ target csproj_file extra_flags)
     # whichever framework loses the race.
     SET(_build_dotnet_proj_flags "${_build_dotnet_proj_flags} /p:BuildInParallel=false")
   ENDIF()
+  # The Visual Studio generator keeps an unquoted variable's embedded spaces as
+  # one quoted command-line token instead of splitting it into separate
+  # arguments (unlike Ninja/Makefiles): a quoted token that doesn't start with
+  # "/" (e.g. a leading space from an empty extra_flags) isn't recognized by
+  # dotnet as an MSBuild switch and is misread as a second project path
+  # ("MSB1008: Only one project can be specified"). Turning it into a proper
+  # CMake list first guarantees each flag is its own argument on every generator.
+  SEPARATE_ARGUMENTS(_build_dotnet_proj_flags_list UNIX_COMMAND "${_build_dotnet_proj_flags}")
 
   IF (DOTNET_EXECUTABLE)
     ADD_CUSTOM_COMMAND (
       TARGET ${target}
       #COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" workload restore "${csproj_file}"
-      COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags} "${csproj_file}"
+      COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags_list} "${csproj_file}"
       COMMENT "Building ${target} with command: ${MAC_FRESH_SHELL_PREFIX} \"${DOTNET_EXECUTABLE}\" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags} \"${csproj_file}\"")
   ELSE()
     MESSAGE(FATAL_ERROR "DOTNET_EXECUTABLE not found!")
