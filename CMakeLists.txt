@@ -1460,11 +1460,17 @@ ENDIF()
   IF(EMGU_SIGN_FOUND AND WIN32)
     file(TO_NATIVE_PATH ${EMGU_SIGN_EXECUTABLE} EMGU_SIGN_EXECUTABLE_NATIVE_PATH)
     file(TO_NATIVE_PATH ${SIGNTOOL_EXECUTABLE} SIGNTOOL_EXECUTABLE_NATIVE_PATH)
+    # Every signed project's PostBuildEvent funnels through this one wrapper, which
+    # takes a session-wide named Mutex before calling EmguSign.bat - see
+    # cmake/scripts/sign-with-lock.ps1 for why a CMake/MSBuild-level fix (serializing
+    # one project's own TargetFrameworks, or one top-level build invocation) isn't
+    # enough: unrelated top-level builds can still race here too.
+    file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/scripts/sign-with-lock.ps1" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
 	  SET(EMGU_LITERT_POST_PROCESS_BINARY "${EMGU_LITERT_POST_PROCESS_BINARY}
 	<Target Name=\"PostProcessBinary\" AfterTargets=\"PostBuildEvent\" Condition=\"Exists('${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}')\">
     <Message Text=\"Signing $(OutputPath)$(AssemblyName).dll\" Importance=\"high\" />
 	<MakeDir Directories=\"$(OutputPath)\\signed\"/>
-    <Exec Command='${EMGU_SIGN_EXECUTABLE_NATIVE_PATH} \"$(OutputPath)$(AssemblyName).dll\" \"$(OutputPath)signed\" \"${SIGNTOOL_EXECUTABLE_NATIVE_PATH}\"' WorkingDirectory=\"$(OutputPath)\" />
+    <Exec Command='powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}\" -SignExecutable \"${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}\" -InputFile \"$(OutputPath)$(AssemblyName).dll\" -OutputDir \"$(OutputPath)signed\" -SignToolExecutable \"${SIGNTOOL_EXECUTABLE_NATIVE_PATH}\"' WorkingDirectory=\"$(OutputPath)\" />
 	</Target>")
   ENDIF()
 
