@@ -26,6 +26,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="imageWidth">The image's width in pixels</param>
         /// <param name="imageHeight">The image's height in pixels</param>
         /// <param name="minVisibility">The least visibility of a landmark that is used</param>
+        /// <returns>True when this frame completed a repetition.</returns>
         bool Update(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f);
     }
 
@@ -82,6 +83,11 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The hip's height above the ankle over the knee's, averaged over the legs with all three visible; null without one.</summary>
+        /// <param name="landmarks">The 33 pose landmarks.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <param name="minVisibility">The least visibility of a landmark that is used.</param>
+        /// <returns>The hip-to-ankle over knee-to-ankle height, averaged over both legs; null when neither leg can be read.</returns>
         public static double? HipHeight(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f)
         {
             if (landmarks.Length != PoseTracker.LandmarkCount) throw new ArgumentException("Expected 33 landmarks.", nameof(landmarks));
@@ -156,10 +162,21 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>How far each knee (left, right) is below its hip, in torso lengths; null for a leg that can't be read.</summary>
+        /// <param name="landmarks">The 33 pose landmarks.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <param name="minVisibility">The least visibility of a landmark that is used.</param>
+        /// <returns>How far the left and right knee are below their hip, in torso lengths; null for a leg that can't be read.</returns>
         public static double?[] KneeDrops(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f) =>
             KneeDrops(landmarks, imageWidth, imageHeight, minVisibility, out _);
 
         /// <summary>How far each knee (left, right) is below its hip, and to its side, in torso lengths; null for a leg that can't be read.</summary>
+        /// <param name="landmarks">The 33 pose landmarks.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <param name="minVisibility">The least visibility of a landmark that is used.</param>
+        /// <param name="sideways">How far each knee is to the side of its hip, in torso lengths; null for a leg that can't be read.</param>
+        /// <returns>How far the left and right knee are below their hip, in torso lengths; null for a leg that can't be read.</returns>
         public static double?[] KneeDrops(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility, out double?[] sideways)
         {
             sideways = new double?[2];

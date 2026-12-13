@@ -35,6 +35,11 @@ public sealed class FaceDetector : IDisposable
     public string GpuFailure { get; private set; }
 
     /// <summary>Downloads the models if needed and compiles them, trying the GPU first when <paramref name="preferGpu"/> is set and the platform supports it; the CPU otherwise or on failure.</summary>
+    /// <param name="preferGpu">Try the GPU first, falling back to the CPU on failure or when unsupported.</param>
+    /// <param name="numThreads">CPU threads for the compiled models.</param>
+    /// <param name="progress">Called with a short status string as preparation proceeds.</param>
+    /// <param name="token">Cancels the download and compilation.</param>
+    /// <returns>A task that completes once the face models are ready.</returns>
     public async Task PrepareAsync(bool preferGpu, int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -102,6 +107,9 @@ public sealed class FaceDetector : IDisposable
     }
 
     /// <summary>Detects faces in an 8-bit BGR image (at most <paramref name="maxFaces"/>), each with its landmarks and expressions.</summary>
+    /// <param name="bgr">An 8-bit BGR image.</param>
+    /// <param name="maxFaces">The most faces to return.</param>
+    /// <returns>The faces found, each with its landmarks and expressions.</returns>
     public List<Face> Detect(Mat bgr, int maxFaces = 1)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the face models first.");

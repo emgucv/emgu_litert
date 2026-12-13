@@ -32,6 +32,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="numThreads">CPU threads for the model.</param>
         /// <param name="progress">Receives status text, e.g. the download percentage.</param>
         /// <param name="token">Cancels the download or the load.</param>
+        /// <returns>Async task</returns>
         public async Task PrepareAsync(int numThreads = 2, Action<string> progress = null, CancellationToken token = default)
         {
             if (Imported) return;
@@ -56,6 +57,8 @@ namespace Emgu.LiteRT.Models
         public IReadOnlyList<string> Labels => _model?.Labels;
 
         /// <summary>All 521 scores for a window of 15,600 samples (16 kHz mono).</summary>
+        /// <param name="window">Exactly 15,600 mono samples at 16 kHz, -1..1</param>
+        /// <returns>The 521 sigmoid class scores</returns>
         public float[] Scores(float[] window)
         {
             if (!Imported) throw new InvalidOperationException("Prepare YAMNet first.");
@@ -63,6 +66,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The sounds in 15,600 samples (16 kHz mono) starting at <paramref name="offset"/>, best first.</summary>
+        /// <param name="samples">The 16 kHz mono samples, -1..1</param>
+        /// <param name="offset">Where the 15,600-sample window starts in <paramref name="samples"/></param>
+        /// <param name="count">At most this many sounds are returned</param>
+        /// <returns>The best sounds, highest score first</returns>
         public IReadOnlyList<SoundScore> Classify(float[] samples, int offset, int count = 5)
         {
             if (!Imported) throw new InvalidOperationException("Prepare YAMNet first.");

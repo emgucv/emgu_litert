@@ -19,6 +19,10 @@ public static class PngMetadata
     private static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
 
     /// <summary>The PNG with one more text chunk (before IEND). Returns the PNG unchanged if it isn't a PNG.</summary>
+    /// <param name="png">The PNG file's bytes</param>
+    /// <param name="keyword">The chunk's keyword (1-79 Latin-1 characters)</param>
+    /// <param name="text">The chunk's text (UTF-8), or null for empty</param>
+    /// <returns>The PNG with the added iTXt chunk, or <paramref name="png"/> unchanged if it isn't a PNG</returns>
     public static byte[] AddText(byte[] png, string keyword, string text)
     {
         if (png == null || png.Length < 20 || !StartsWithSignature(png))
@@ -44,6 +48,8 @@ public static class PngMetadata
     }
 
     /// <summary>The text of the file's iTXt (uncompressed) and tEXt chunks by keyword; the first of a keyword wins.</summary>
+    /// <param name="png">The PNG file's bytes</param>
+    /// <returns>The text by keyword, empty if <paramref name="png"/> isn't a PNG or has no text chunks</returns>
     public static IReadOnlyDictionary<string, string> ReadText(byte[] png)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);

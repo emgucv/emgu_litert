@@ -31,6 +31,8 @@ namespace Emgu.LiteRT.Models
         public float[] Blendshapes { get; internal set; }
 
         /// <summary>An expression's score by its name (e.g. "mouthSmileLeft"), or 0 without blendshapes.</summary>
+        /// <param name="name">The expression's name, from <see cref="FaceTracker.BlendshapeNames"/></param>
+        /// <returns>The score (0..1), or 0 if there are no blendshapes or the name isn't found</returns>
         public float Blendshape(string name)
         {
             int i = FaceTracker.IndexOfBlendshape(name);
@@ -107,6 +109,8 @@ namespace Emgu.LiteRT.Models
             paths.SelectMany(p => Enumerable.Range(0, p.Length - 1).Select(i => new[] { p[i], p[i + 1] })).ToArray();
 
         /// <summary>The index of an expression in <see cref="BlendshapeNames"/>, or -1.</summary>
+        /// <param name="name">The expression's name (e.g. "mouthSmileLeft"), matched case-insensitively</param>
+        /// <returns>The index into <see cref="BlendshapeNames"/>, or -1 if not found</returns>
         public static int IndexOfBlendshape(string name)
         {
             for (int i = 0; i < BlendshapeNames.Count; i++)
@@ -222,6 +226,12 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>How an image of this size goes into the detector's square input: scaled to fit and centred.</summary>
+        /// <param name="imageWidth">The image's width</param>
+        /// <param name="imageHeight">The image's height</param>
+        /// <param name="width">The scaled image's width inside the square input</param>
+        /// <param name="height">The scaled image's height inside the square input</param>
+        /// <param name="left">The left padding</param>
+        /// <param name="top">The top padding</param>
         public static void Letterbox(int imageWidth, int imageHeight, out int width, out int height, out int left, out int top)
         {
             double scale = Math.Min((double)DetectorSize / imageWidth, (double)DetectorSize / imageHeight);
@@ -236,6 +246,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="imageHeight">The height of the image that was letterboxed</param>
         /// <param name="threshold">The least score</param>
         /// <param name="maxFaces">The most faces to return, best first</param>
+        /// <returns>Up to <paramref name="maxFaces"/> faces, best first, or empty if none scored at least <paramref name="threshold"/></returns>
         public FaceDetection[] Detect(int imageWidth, int imageHeight, float threshold = 0.5f, int maxFaces = 1)
         {
             CheckActive();
@@ -246,6 +257,7 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The 896 SSD anchor centres (x, y as fractions of the input) of the face detector.</summary>
+        /// <returns>896 (x, y) pairs, computed once and cached</returns>
         public static float[][] Anchors()
         {
             if (_anchors != null) return _anchors;
@@ -271,6 +283,14 @@ namespace Emgu.LiteRT.Models
         /// Turn the detector's outputs into faces: logistic scores, boxes and keypoints from the anchors, weighted non-maximum suppression
         /// (IoU 0.3), and the letterbox padding taken out so everything is a fraction of the image.
         /// </summary>
+        /// <param name="regressors">The detector's box/keypoint output, [1,896,16]</param>
+        /// <param name="logits">The detector's score output, [1,896,1]</param>
+        /// <param name="imageWidth">The width of the image that was letterboxed</param>
+        /// <param name="imageHeight">The height of the image that was letterboxed</param>
+        /// <param name="threshold">The least score</param>
+        /// <param name="nmsThreshold">The IoU above which two boxes are merged by non-maximum suppression</param>
+        /// <param name="maxFaces">The most faces to return, best first</param>
+        /// <returns>Up to <paramref name="maxFaces"/> faces, best first, or empty if none scored at least <paramref name="threshold"/></returns>
         public static FaceDetection[] Decode(float[] regressors, float[] logits, int imageWidth, int imageHeight,
             float threshold = 0.5f, float nmsThreshold = 0.3f, int maxFaces = 1)
         {
@@ -338,6 +358,10 @@ namespace Emgu.LiteRT.Models
         /// The region of a face: the detection's box scaled by 1.5 about its centre, turned so the line from the first eye keypoint to the
         /// second is level (MediaPipe's DetectionsToRects and RectTransformation in the face detector graph).
         /// </summary>
+        /// <param name="detection">The face detector's output</param>
+        /// <param name="imageWidth">The width of the image the detection's box and keypoints are fractions of</param>
+        /// <param name="imageHeight">The height of the image the detection's box and keypoints are fractions of</param>
+        /// <returns>The region to warp and run the landmark model on</returns>
         public static HandRect RectOf(FaceDetection detection, int imageWidth, int imageHeight)
         {
             if (detection == null) throw new ArgumentNullException(nameof(detection));
@@ -359,6 +383,12 @@ namespace Emgu.LiteRT.Models
         /// with <see cref="HasBlendshapes"/>, the blendshape model. Null if the model sees no face there (presence under
         /// <paramref name="minPresence"/>).
         /// </summary>
+        /// <param name="detection">The detection the region came from, kept on the returned <see cref="Face"/></param>
+        /// <param name="rect">The face's region, warped into <see cref="LandmarkInput"/></param>
+        /// <param name="imageWidth">The width of the image to compute blendshapes in pixels of</param>
+        /// <param name="imageHeight">The height of the image to compute blendshapes in pixels of</param>
+        /// <param name="minPresence">The least presence score to accept</param>
+        /// <returns>The face, or null if the landmark model's presence score is under <paramref name="minPresence"/></returns>
         public Face Read(FaceDetection detection, HandRect rect, int imageWidth, int imageHeight, float minPresence = 0.5f)
         {
             CheckActive();
@@ -378,6 +408,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The 52 expression scores of a face's landmarks (the 146 the model takes, as image pixels).</summary>
+        /// <param name="landmarks">The 478 landmarks from <see cref="ProjectLandmarks"/>, as fractions of the image</param>
+        /// <param name="imageWidth">The image's width, to scale the landmarks back to pixels</param>
+        /// <param name="imageHeight">The image's height, to scale the landmarks back to pixels</param>
+        /// <returns>52 expression scores (0..1), in the order of <see cref="BlendshapeNames"/></returns>
         public float[] Blendshapes(float[][] landmarks, int imageWidth, int imageHeight)
         {
             CheckActive();
@@ -399,6 +433,9 @@ namespace Emgu.LiteRT.Models
         /// The landmark model's 478 x (x, y, z in 256-pixel units) as fractions of the image, through the region's rotation, with z scaled
         /// to the region (MediaPipe's LandmarkProjection).
         /// </summary>
+        /// <param name="raw">The landmark model's raw output, 1434 values (478 x, y, z triples in 256-pixel units)</param>
+        /// <param name="rect">The region the landmark model ran on</param>
+        /// <returns>478 (x, y, z) landmarks as fractions of the image, z scaled to the region</returns>
         public static float[][] ProjectLandmarks(float[] raw, HandRect rect)
         {
             if (raw == null || raw.Length != LandmarkCount * 3) throw new ArgumentException("Expected 1434 landmark values.");

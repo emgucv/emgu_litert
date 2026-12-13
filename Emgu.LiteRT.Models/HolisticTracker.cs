@@ -201,6 +201,10 @@ namespace Emgu.LiteRT.Models
         // ---- The pose ----
 
         /// <summary>Run the pose detector on the filled <see cref="PoseTracker.DetectorInput"/>: the best person, or null.</summary>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <param name="threshold">The least detection score</param>
+        /// <returns>The best detected person, or null if none scores above <paramref name="threshold"/>.</returns>
         public PoseDetection DetectPose(int imageWidth, int imageHeight, float threshold = 0.5f)
         {
             CheckActive();
@@ -208,6 +212,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Run the pose landmark model on the filled <see cref="PoseTracker.LandmarkInput"/> (with the heatmap refinement): the body, or null.</summary>
+        /// <param name="detection">The pose detector's detection, kept on the result</param>
+        /// <param name="rect">The region that was warped into <see cref="PoseTracker.LandmarkInput"/></param>
+        /// <param name="minPresence">The least presence</param>
+        /// <returns>The body, or null if the model's presence is <paramref name="minPresence"/> or less.</returns>
         public Pose ReadPose(PoseDetection detection, HandRect rect, float minPresence = 0.5f)
         {
             CheckActive();
@@ -225,6 +233,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="left">The person's left hand, or right</param>
         /// <param name="imageWidth">The image's width in pixels</param>
         /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The hand's region, or null if the wrist isn't visible enough.</returns>
         public static HandRect HandRectFromPose(float[][] pose, bool left, int imageWidth, int imageHeight)
         {
             if (pose == null || pose.Length != PoseTracker.LandmarkCount) throw new ArgumentException("Expected 33 pose landmarks.", nameof(pose));
@@ -249,6 +258,10 @@ namespace Emgu.LiteRT.Models
         /// Run the hand re-crop model on the filled <see cref="RefinementInput"/> (the region <paramref name="crop"/> warped to 256 x 256) and return
         /// the corrected region (<see cref="HandRectFromRecrop"/>).
         /// </summary>
+        /// <param name="crop">The region that was warped into <see cref="RefinementInput"/></param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The corrected region.</returns>
         public HandRect RefineHand(HandRect crop, int imageWidth, int imageHeight)
         {
             CheckActive();
@@ -263,6 +276,11 @@ namespace Emgu.LiteRT.Models
         /// The hand's region from the re-crop model's two points, as fractions of the image (MediaPipe's hand_roi_refinement_graph): centred on the
         /// first, twice its distance to the second across, turned so the second is below it, then shifted by -0.1 along the hand.
         /// </summary>
+        /// <param name="center">The re-crop model's first point, as a fraction of the region</param>
+        /// <param name="guide">The re-crop model's second point, as a fraction of the region</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The corrected region.</returns>
         public static HandRect HandRectFromRecrop(float[] center, float[] guide, int imageWidth, int imageHeight)
         {
             double x0 = center[0] * imageWidth, y0 = center[1] * imageHeight, x1 = guide[0] * imageWidth, y1 = guide[1] * imageHeight;
@@ -287,6 +305,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="left">The person's left hand, or right</param>
         /// <param name="pose">The body (for the world wrist), or null</param>
         /// <param name="minPresence">The least presence</param>
+        /// <returns>The hand, or null if the model's presence is <paramref name="minPresence"/> or less.</returns>
         public Hand ReadHand(HandRect rect, bool left, Pose pose, float minPresence = 0.5f)
         {
             CheckActive();
@@ -319,6 +338,10 @@ namespace Emgu.LiteRT.Models
         /// The face's region from the pose (MediaPipe's holistic face tracking): the box of pose landmarks 0-10 (nose, eyes, ears, mouth), level
         /// with the line from the right eye to the left eye, made square and x 3.
         /// </summary>
+        /// <param name="pose">The 33 pose landmarks (x, y, z, visibility, presence)</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The face's region.</returns>
         public static HandRect FaceRectFromPose(float[][] pose, int imageWidth, int imageHeight)
         {
             if (pose == null || pose.Length != PoseTracker.LandmarkCount) throw new ArgumentException("Expected 33 pose landmarks.", nameof(pose));
@@ -339,6 +362,9 @@ namespace Emgu.LiteRT.Models
         /// Run the face detector on the filled <see cref="FaceDetectorInput"/> (the region <paramref name="crop"/> warped to 128 x 128): the best
         /// face, with its box and six keypoints as fractions of the image, or null.
         /// </summary>
+        /// <param name="crop">The region that was warped into <see cref="FaceDetectorInput"/></param>
+        /// <param name="threshold">The least detection score</param>
+        /// <returns>The best detected face, or null if none scores above <paramref name="threshold"/>.</returns>
         public FaceDetection DetectFace(HandRect crop, float threshold = FaceThreshold)
         {
             CheckActive();
@@ -351,6 +377,9 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The face detection's keypoints and box (as fractions of the crop) as fractions of the image.</summary>
+        /// <param name="detection">The face detector's detection, in the crop's own fractions</param>
+        /// <param name="crop">The region the detection was found in</param>
+        /// <returns>The detection, with its box and keypoints as fractions of the image.</returns>
         public static FaceDetection ProjectDetection(FaceDetection detection, HandRect crop)
         {
             float[] b = detection.Box;
@@ -367,6 +396,10 @@ namespace Emgu.LiteRT.Models
         /// The face's region from its detection (MediaPipe's holistic face tracking): the box of the six keypoints, level with the line from the
         /// first keypoint (the right eye) to the second, made square and x 2.
         /// </summary>
+        /// <param name="detection">The face detector's detection, as fractions of the image</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The face's region.</returns>
         public static HandRect FaceRectFromDetection(FaceDetection detection, int imageWidth, int imageHeight)
         {
             if (detection == null) throw new ArgumentNullException(nameof(detection));
@@ -387,6 +420,12 @@ namespace Emgu.LiteRT.Models
         /// Run the face landmark model on the filled <see cref="FaceLandmarkInput"/> (the region <paramref name="rect"/> warped to 192 x 192) and
         /// the blendshape model. Null if the model sees no face there (presence <paramref name="minPresence"/> or less).
         /// </summary>
+        /// <param name="detection">The face detector's detection the region came from, kept on the result</param>
+        /// <param name="rect">The region that was warped into <see cref="FaceLandmarkInput"/></param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <param name="minPresence">The least presence</param>
+        /// <returns>The face, with its landmarks and blendshapes, or null if the model's presence is <paramref name="minPresence"/> or less.</returns>
         public Face ReadFace(FaceDetection detection, HandRect rect, int imageWidth, int imageHeight, float minPresence = 0.5f)
         {
             CheckActive();
@@ -409,6 +448,11 @@ namespace Emgu.LiteRT.Models
         /// The 192 px face landmark model's 478 x (x, y, z in crop pixels) as fractions of the image, through the region's rotation; z is scaled
         /// by the length of the region's width in the image (MediaPipe's LandmarkProjection with the image's size).
         /// </summary>
+        /// <param name="raw">The face landmark model's raw output: 478 landmarks of (x, y, z) in the 192 px region's pixels</param>
+        /// <param name="rect">The region the landmarks were read in</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The 478 landmarks as fractions of the image.</returns>
         public static float[][] ProjectFaceLandmarks(float[] raw, HandRect rect, int imageWidth, int imageHeight)
         {
             if (raw == null || raw.Length != FaceTracker.LandmarkCount * 3) throw new ArgumentException("Expected 1434 landmark values.");
@@ -424,6 +468,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The 52 expression scores of a face's landmarks (the 146 the model takes, as image pixels).</summary>
+        /// <param name="landmarks">The 478 face landmarks, as fractions of the image</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The 52 blendshape scores.</returns>
         public float[] Blendshapes(float[][] landmarks, int imageWidth, int imageHeight)
         {
             CheckActive();
@@ -449,6 +497,11 @@ namespace Emgu.LiteRT.Models
         public const float FaceTrackingRotation = 15, FaceTrackingTranslation = 0.1f, FaceTrackingScale = 0.3f, FaceTrackingMargin = -0.2f;
 
         /// <summary>A copy of a body with other (smoothed) landmarks, world landmarks and auxiliary landmarks.</summary>
+        /// <param name="pose">The body to copy</param>
+        /// <param name="landmarks">The landmarks to use instead, or null to keep <paramref name="pose"/>'s own</param>
+        /// <param name="worldLandmarks">The world landmarks to use instead, or null to keep <paramref name="pose"/>'s own</param>
+        /// <param name="auxiliaryLandmarks">The auxiliary landmarks to use instead, or null to keep <paramref name="pose"/>'s own</param>
+        /// <returns>The copy.</returns>
         public static Pose WithLandmarks(Pose pose, float[][] landmarks, float[][] worldLandmarks, float[][] auxiliaryLandmarks)
         {
             if (pose == null) throw new ArgumentNullException(nameof(pose));
@@ -464,6 +517,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The body's size in pixels from its first two auxiliary landmarks (twice their distance), which the smoothing divides speeds by.</summary>
+        /// <param name="auxiliary">The pose's auxiliary landmarks</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The body's size in pixels.</returns>
         public static double PoseScale(float[][] auxiliary, int imageWidth, int imageHeight)
         {
             if (auxiliary == null || auxiliary.Length < 2) throw new ArgumentException("Expected the pose's auxiliary landmarks.", nameof(auxiliary));
@@ -481,6 +538,10 @@ namespace Emgu.LiteRT.Models
         /// results are those of this region: its hand landmarks on the synthetic videos are what the landmark model gives in it to 0.00 px (median),
         /// and 1.2-2 px off in the region of all 21 (HOLISTIC.md).
         /// </summary>
+        /// <param name="landmarks">The hand's 21 landmarks, as fractions of the image</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The hand's tracked region.</returns>
         public static HandRect HandRectFromLandmarks(float[][] landmarks, int imageWidth, int imageHeight)
         {
             if (landmarks == null || landmarks.Length != HandTracker.LandmarkCount) throw new ArgumentException("Expected 21 hand landmarks.", nameof(landmarks));
@@ -497,6 +558,10 @@ namespace Emgu.LiteRT.Models
         /// The face's region from its last landmarks (MediaPipe's holistic face tracking): the box of the 478 landmarks, level with the line from
         /// landmark 33 (the right eye's outer corner) to 263 (the left eye's), x 1.5 (not made square).
         /// </summary>
+        /// <param name="landmarks">The face's 478 landmarks, as fractions of the image</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <returns>The face's tracked region.</returns>
         public static HandRect FaceRectFromLandmarks(float[][] landmarks, int imageWidth, int imageHeight)
         {
             if (landmarks == null || landmarks.Length != FaceTracker.LandmarkCount) throw new ArgumentException("Expected 478 face landmarks.", nameof(landmarks));
@@ -518,6 +583,16 @@ namespace Emgu.LiteRT.Models
         /// <paramref name="translation"/> or <paramref name="scale"/> of its size, or a last landmark is outside the re-crop region grown by
         /// <paramref name="margin"/> (negative: shrunk).
         /// </summary>
+        /// <param name="previous">The region of the last frame's landmarks, or null on the first frame</param>
+        /// <param name="previousLandmarks">The last frame's landmarks, as fractions of the image, or null on the first frame</param>
+        /// <param name="recrop">This frame's re-crop region</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <param name="rotationDegrees">How far the region may turn (degrees) and still be kept</param>
+        /// <param name="translation">How far the region may move, as a fraction of its size, and still be kept</param>
+        /// <param name="scale">How far the region may grow or shrink, as a fraction of its size, and still be kept</param>
+        /// <param name="margin">The margin (negative: shrunk) the re-crop region is grown by before checking the last landmarks are inside it</param>
+        /// <returns><c>true</c> to keep <paramref name="previous"/> instead of <paramref name="recrop"/>.</returns>
         public static bool KeepTracking(HandRect previous, float[][] previousLandmarks, HandRect recrop, int imageWidth, int imageHeight,
             float rotationDegrees, float translation, float scale, float margin)
         {
@@ -576,6 +651,14 @@ namespace Emgu.LiteRT.Models
         /// MediaPipe's RectTransformationCalculator: shift along the region's own axes by a fraction of its size, then (if asked) make it square on
         /// its longer side in pixels, then scale it.
         /// </summary>
+        /// <param name="rect">The region to transform</param>
+        /// <param name="imageWidth">The image's width in pixels</param>
+        /// <param name="imageHeight">The image's height in pixels</param>
+        /// <param name="scale">How much to scale the (possibly squared) region by</param>
+        /// <param name="shiftX">How far to shift along the region's own horizontal axis, as a fraction of its width</param>
+        /// <param name="shiftY">How far to shift along the region's own vertical axis, as a fraction of its height</param>
+        /// <param name="squareLong">Whether to make the region square on its longer side (in pixels) before scaling</param>
+        /// <returns>The transformed region.</returns>
         public static HandRect Transform(HandRect rect, int imageWidth, int imageHeight, float scale, float shiftX, float shiftY, bool squareLong)
         {
             double w = rect.Width, h = rect.Height, r = rect.Rotation, x = rect.CenterX, y = rect.CenterY;

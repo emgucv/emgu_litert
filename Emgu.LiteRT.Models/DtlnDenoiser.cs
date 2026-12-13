@@ -181,6 +181,7 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>A whole recording without its background noise, aligned with the input (from a fresh state).</summary>
         /// <param name="samples">16 kHz mono samples, -1..1</param>
+        /// <returns>The denoised samples, the same length as <paramref name="samples"/></returns>
         public override float[] Denoise(float[] samples)
         {
             CheckActive();

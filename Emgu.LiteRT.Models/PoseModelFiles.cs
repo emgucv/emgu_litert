@@ -44,6 +44,7 @@ namespace Emgu.LiteRT.Models
         /// <summary>Unpack the two models of a pose_landmarker .task into a folder (files already there are kept) and return their paths.</summary>
         /// <param name="bundlePath">pose_landmarker_lite.task and so on</param>
         /// <param name="folder">Where to put the .tflite files: one folder for each variant</param>
+        /// <returns>The two files' paths, in the order of <see cref="ModelNames"/></returns>
         public static string[] Extract(string bundlePath, string folder)
         {
             Directory.CreateDirectory(folder);

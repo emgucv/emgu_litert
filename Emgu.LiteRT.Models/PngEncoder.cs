@@ -51,6 +51,7 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>Encode an image model's result.</summary>
         /// <param name="result">The picture</param>
+        /// <returns>The PNG</returns>
         public static byte[] Encode(ZImageResult result)
         {
             if (result == null)

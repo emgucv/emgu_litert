@@ -35,6 +35,11 @@ namespace Emgu.LiteRT.Models
         /// <summary>
         /// The postures of a body in an image of this size. Waving is not here (see <see cref="WaveDetector"/>).
         /// </summary>
+        /// <param name="landmarks">The 33 pose landmarks.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <param name="minVisibility">A landmark below this visibility is treated as not found.</param>
+        /// <returns>Arms raised, a hand raised, standing, sitting or lying down - whichever this frame's landmarks show.</returns>
         public static List<PoseReading> Classify(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f)
         {
             if (landmarks == null || landmarks.Length != PoseTracker.LandmarkCount) throw new ArgumentException("Expected 33 landmarks.", nameof(landmarks));
@@ -100,6 +105,9 @@ namespace Emgu.LiteRT.Models
             (landmarks[shoulder][1] - landmarks[wrist][1]) * imageHeight > RaisedAbove * shoulderWidth;
 
         /// <summary>The box (left, top, right, bottom, as fractions of the image) round the landmarks that are visible, clipped to the image.</summary>
+        /// <param name="landmarks">The 33 pose landmarks.</param>
+        /// <param name="minVisibility">A landmark below this visibility is left out of the box.</param>
+        /// <returns>The box as [left, top, right, bottom]; all zero when no landmark is visible.</returns>
         public static float[] BoxOf(float[][] landmarks, float minVisibility = 0.5f)
         {
             float left = 1, top = 1, right = 0, bottom = 0;
@@ -132,6 +140,7 @@ namespace Emgu.LiteRT.Models
             /// <param name="imageWidth">The frame's width in pixels (the landmarks are fractions of it)</param>
             /// <param name="imageHeight">The frame's height in pixels</param>
             /// <param name="minVisibility">A landmark below this visibility is not used</param>
+            /// <returns>A "waving" reading (scored by the least visible landmark used), or null when no wrist is waving.</returns>
             public PoseReading Update(TimeSpan time, float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f)
             {
                 if (landmarks == null) { Reset(); return null; }

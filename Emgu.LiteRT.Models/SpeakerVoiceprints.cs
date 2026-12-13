@@ -50,6 +50,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="numThreads">CPU threads</param>
         /// <param name="progress">Status lines, or null</param>
         /// <param name="token">Cancels it</param>
+        /// <returns>A task that completes when the model is ready</returns>
         public async Task PrepareAsync(bool preferGpu, int numThreads, Action<string> progress, CancellationToken token)
         {
             if (Imported) return;
@@ -139,6 +140,7 @@ namespace Emgu.LiteRT.Models
         /// <see cref="MaxStretches"/> 5 s stretches spread over it.
         /// </summary>
         /// <param name="samples">The recording</param>
+        /// <returns>The <see cref="SpeakerEmbedder.Dimension"/>-length fingerprint, or null if there isn't enough speech</returns>
         public float[] Voiceprint(float[] samples)
         {
             if (!Imported) throw new InvalidOperationException("Prepare the voice model first.");

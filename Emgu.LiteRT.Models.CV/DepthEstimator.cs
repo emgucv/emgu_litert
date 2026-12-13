@@ -53,6 +53,7 @@ public sealed class DepthEstimator : IDisposable
     /// <param name="numThreads">CPU threads</param>
     /// <param name="progress">Status lines, or null</param>
     /// <param name="token">Cancels it</param>
+    /// <returns>A task that completes once the depth model is ready.</returns>
     public async Task PrepareAsync(bool preferGpu, int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -142,6 +143,7 @@ public sealed class DepthEstimator : IDisposable
     /// to the image, not distances).
     /// </summary>
     /// <param name="bgr">An 8-bit BGR image</param>
+    /// <returns>A single-channel float Mat the image's size: 0 at the farthest point to 1 at the nearest.</returns>
     public Mat Estimate(Mat bgr)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the depth model first.");

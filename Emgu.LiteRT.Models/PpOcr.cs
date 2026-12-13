@@ -156,6 +156,7 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>Read the dictionary (characters.json: a list of 18,710 strings, "blank" first).</summary>
         /// <param name="path">The file</param>
+        /// <returns>The <see cref="CharacterCount"/> characters, in index order</returns>
         public static string[] LoadCharacters(string path)
         {
             string[] characters = JsonSerializer.Deserialize<string[]>(File.ReadAllText(path, Encoding.UTF8));
@@ -172,6 +173,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="steps">The number of time steps</param>
         /// <param name="characters">The dictionary</param>
         /// <param name="score">The mean probability of the entries kept (0 for an empty text)</param>
+        /// <returns>The decoded text</returns>
         public static string Decode(float[] probabilities, int steps, IReadOnlyList<string> characters, out float score)
         {
             if (probabilities == null || characters == null || steps < 1 || probabilities.Length != steps * characters.Count)

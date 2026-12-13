@@ -24,6 +24,7 @@ namespace Emgu.LiteRT.Util
 
         /// <summary>Whether a url is on huggingface.co (or one of its subdomains).</summary>
         /// <param name="url">The url</param>
+        /// <returns>True if <paramref name="url"/> is an absolute huggingface.co (or subdomain) url</returns>
         public static bool IsHuggingFaceUrl(String url)
         {
             Uri uri;

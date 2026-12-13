@@ -38,6 +38,11 @@ public sealed class HolisticDetector : IDisposable
 
     /// <summary>Downloads the models if needed and compiles them, trying the GPU for the hand and face models when <paramref name="preferGpu"/>
     /// is set and the platform supports it; the CPU otherwise, on failure, or when the GPU isn't faster.</summary>
+    /// <param name="preferGpu">Try the GPU for the hand and face models, falling back to the CPU on failure, when unsupported or when the GPU isn't faster.</param>
+    /// <param name="numThreads">CPU threads for the compiled models.</param>
+    /// <param name="progress">Called with a short status string as preparation proceeds.</param>
+    /// <param name="token">Cancels the download and compilation.</param>
+    /// <returns>A task that completes once the holistic models are ready.</returns>
     public async Task PrepareAsync(bool preferGpu, int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -122,6 +127,8 @@ public sealed class HolisticDetector : IDisposable
     }
 
     /// <summary>The person in an 8-bit BGR image, with their hands and face; null if no body is found.</summary>
+    /// <param name="bgr">An 8-bit BGR image.</param>
+    /// <returns>The person found, with their hands and face; null if no body is found.</returns>
     public HolisticResult Detect(Mat bgr)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the holistic models first.");
@@ -136,6 +143,9 @@ public sealed class HolisticDetector : IDisposable
     /// they move little, and the body's landmarks are smoothed. A timestamp that isn't later than the last one, or more than
     /// <see cref="TrackingGap"/> after it, starts again. Null if no body is found.
     /// </summary>
+    /// <param name="bgr">An 8-bit BGR image: one frame of the video.</param>
+    /// <param name="timestamp">The frame's position in the video.</param>
+    /// <returns>The person found, with their hands and face; null if no body is found.</returns>
     public HolisticResult Detect(Mat bgr, TimeSpan timestamp)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the holistic models first.");

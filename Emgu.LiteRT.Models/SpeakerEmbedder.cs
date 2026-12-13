@@ -85,6 +85,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="audio">The samples</param>
         /// <param name="offset">The stretch's first sample</param>
         /// <param name="count">Its length (at least 25 ms)</param>
+        /// <returns>The <see cref="Dimension"/>-length embedding, L2-normalized</returns>
         public float[] Embed(float[] audio, int offset, int count)
         {
             CheckActive();
@@ -97,6 +98,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="audio">The samples</param>
         /// <param name="offset">The stretch's first sample</param>
         /// <param name="count">Its length</param>
+        /// <returns>The <see cref="Frames"/> x <see cref="MelBins"/> features, row by row</returns>
         public float[] Features(float[] audio, int offset, int count)
         {
             if (audio == null) throw new ArgumentNullException(nameof(audio));
@@ -117,6 +119,7 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>A vector scaled to length 1 (all zeros stays zeros).</summary>
         /// <param name="v">The vector</param>
+        /// <returns>A new vector of the same length, L2-normalized</returns>
         public static float[] Normalize(float[] v)
         {
             double sum = 0;

@@ -30,6 +30,10 @@ namespace Emgu.LiteRT.Models
         /// <summary>
         /// Download and compile the given model and labels.
         /// </summary>
+        /// <param name="modelFile">The .tflite model</param>
+        /// <param name="labelFile">The labels</param>
+        /// <param name="accelerators">The hardware accelerators to compile the model for</param>
+        /// <returns>Async task</returns>
         protected Task InitCocoSsd(DownloadableFile modelFile, DownloadableFile labelFile, HwAccelerators accelerators)
         {
             return InitModel(modelFile, labelFile, accelerators);

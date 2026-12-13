@@ -35,6 +35,10 @@ namespace Emgu.LiteRT.Models
         public static IReadOnlyList<string> Labels => YoloX.Labels;
 
         /// <summary>Compile a local converted PicoDet-S graph. Compilation should run off the UI thread.</summary>
+        /// <param name="modelPath">The converted .tflite file</param>
+        /// <param name="numThreads">CPU threads</param>
+        /// <param name="accelerators">Cpu, or Gpu | Cpu</param>
+        /// <param name="gpuPrecision">The GPU's precision, when the GPU is requested</param>
         public PicoDet(string modelPath, int numThreads = 2, HwAccelerators accelerators = HwAccelerators.Cpu,
             GpuPrecision? gpuPrecision = null)
         {
@@ -85,6 +89,8 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Run and decode into the original image's normalized coordinates.</summary>
+        /// <param name="scoreThreshold">Only class scores above this are kept</param>
+        /// <returns>The detections after class-aware NMS, clipped to the image</returns>
         public Detection[] Run(float scoreThreshold = 0.5f)
         {
             CheckActive();
@@ -114,6 +120,12 @@ namespace Emgu.LiteRT.Models
         /// ((x + 0.5) * stride), then class-aware NMS with pixel areas (+1) like PaddleDetection's multiclass NMS. The
         /// image was resized without letterboxing, so the boxes are fractions of the 416 input, clipped to the image.
         /// </summary>
+        /// <param name="scores">The four feature levels' class scores, each [cells x 80]</param>
+        /// <param name="distributions">The four feature levels' box distributions, each [cells x 32]</param>
+        /// <param name="scoreThreshold">Only class scores above this are kept</param>
+        /// <param name="nmsThreshold">Boxes of the same class overlapping a kept, higher-scoring box by more than this (IoU) are dropped</param>
+        /// <param name="maxDetections">At most this many boxes are returned, highest score first</param>
+        /// <returns>The detections after class-aware NMS, clipped to the image</returns>
         public static Detection[] Decode(float[][] scores, float[][] distributions, float scoreThreshold = 0.5f,
             float nmsThreshold = 0.6f, int maxDetections = 100)
         {

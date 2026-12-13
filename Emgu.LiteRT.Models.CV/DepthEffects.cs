@@ -77,6 +77,7 @@ public static class DepthEffects
 
     /// <summary>The depth (0..1) that separates the subject (nearer) from the background: Otsu's threshold, the top of the background's depths.</summary>
     /// <param name="depth">Float depth, 0 farthest to 1 nearest</param>
+    /// <returns>The depth (0..1) at the subject/background split.</returns>
     public static float SubjectSplit(Mat depth)
     {
         using var depth8 = new Mat();

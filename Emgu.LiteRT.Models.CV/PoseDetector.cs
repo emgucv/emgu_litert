@@ -34,6 +34,12 @@ public sealed class PoseDetector : IDisposable
     public string GpuFailure { get; private set; }
 
     /// <summary>Downloads the models if needed and compiles them, trying the GPU first when <paramref name="preferGpu"/> is set and the platform supports it; the CPU otherwise or on failure.</summary>
+    /// <param name="variant">Which pose model size to use (lite, full or heavy).</param>
+    /// <param name="preferGpu">Try the GPU first, falling back to the CPU on failure or when unsupported.</param>
+    /// <param name="numThreads">CPU threads for the compiled models.</param>
+    /// <param name="progress">Called with a short status string as preparation proceeds.</param>
+    /// <param name="token">Cancels the download and compilation.</param>
+    /// <returns>A task that completes once the pose models are ready.</returns>
     public async Task PrepareAsync(PoseModelFiles.Variant variant, bool preferGpu, int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -101,6 +107,8 @@ public sealed class PoseDetector : IDisposable
     }
 
     /// <summary>Detects people's poses in an 8-bit BGR image.</summary>
+    /// <param name="bgr">An 8-bit BGR image.</param>
+    /// <returns>The poses found, each with its landmarks.</returns>
     public List<Pose> Detect(Mat bgr)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the pose models first.");

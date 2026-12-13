@@ -31,6 +31,7 @@ namespace Emgu.LiteRT.Models
         /// <summary>Unpack the seven models of holistic_landmarker.task into a folder (files already there are kept) and return their paths.</summary>
         /// <param name="bundlePath">holistic_landmarker.task</param>
         /// <param name="folder">Where to put the .tflite files: a folder of their own, since other bundles use the same file names</param>
+        /// <returns>The seven files' paths, in the order of <see cref="ModelNames"/></returns>
         public static string[] Extract(string bundlePath, string folder)
         {
             Directory.CreateDirectory(folder);

@@ -29,6 +29,7 @@ namespace Emgu.LiteRT.Models
         /// </summary>
         /// <param name="bundlePath">face_landmarker.task</param>
         /// <param name="folder">Where to put the .tflite files</param>
+        /// <returns>The three files' paths, in the order of <see cref="ModelNames"/></returns>
         public static string[] Extract(string bundlePath, string folder)
         {
             Directory.CreateDirectory(folder);
@@ -67,6 +68,7 @@ namespace Emgu.LiteRT.Models
         /// </summary>
         /// <param name="model">The .tflite file's bytes</param>
         /// <param name="patched">How many vectors were changed (0 if the model has no dynamic batch)</param>
+        /// <returns>The patched model's bytes (the input is left unchanged)</returns>
         public static byte[] WithStaticBatch(byte[] model, out int patched)
         {
             patched = 0;

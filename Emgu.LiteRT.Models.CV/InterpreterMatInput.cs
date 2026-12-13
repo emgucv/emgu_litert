@@ -13,12 +13,17 @@ namespace Emgu.TF.Lite.Models;
 public static class InterpreterMatInput
 {
     /// <summary>Resizes an 8-bit, 3-channel BGR image to 224 x 224 and writes it into the model's input tensor, scaled to [-1, 1] as the model expects.</summary>
+    /// <param name="model">The initialized model</param>
+    /// <param name="bgr">The image, 8-bit 3-channel BGR</param>
     public static void WriteInput(this Mobilenet model, Mat bgr)
     {
         Write(model.InputTensor, bgr, 224, false, 1.0 / 128.0, -1.0 / 128.0);
     }
 
     /// <summary>Writes <paramref name="bgr"/> into the input tensor (see <see cref="WriteInput(Mobilenet, Mat)"/>) and runs the model.</summary>
+    /// <param name="model">The initialized model</param>
+    /// <param name="bgr">The image, 8-bit 3-channel BGR</param>
+    /// <returns>The recognition result sorted by probability</returns>
     public static Mobilenet.RecognitionResult[] Recognize(this Mobilenet model, Mat bgr)
     {
         model.WriteInput(bgr);
@@ -26,12 +31,17 @@ public static class InterpreterMatInput
     }
 
     /// <summary>Resizes an 8-bit, 3-channel BGR image to 299 x 299 and writes it into the model's input tensor as RGB, scaled to [0, 1].</summary>
+    /// <param name="model">The initialized model</param>
+    /// <param name="bgr">The image, 8-bit 3-channel BGR</param>
     public static void WriteInput(this Inception model, Mat bgr)
     {
         Write(model.InputTensor, bgr, 299, true, 1.0 / 255.0, 0.0);
     }
 
     /// <summary>Writes <paramref name="bgr"/> into the input tensor (see <see cref="WriteInput(Inception, Mat)"/>) and runs the model.</summary>
+    /// <param name="model">The initialized model</param>
+    /// <param name="bgr">The image, 8-bit 3-channel BGR</param>
+    /// <returns>The recognition result sorted by probability</returns>
     public static Inception.RecognitionResult[] Recognize(this Inception model, Mat bgr)
     {
         model.WriteInput(bgr);

@@ -48,6 +48,9 @@ namespace Emgu.LiteRT.Models
         public const float DefaultMinScore = 0.25f;
 
         /// <summary>The expressions of a face, or none if it has no blendshapes.</summary>
+        /// <param name="face">The face to read blendshapes from</param>
+        /// <param name="minScore">Readings scoring less than this are left out of the result</param>
+        /// <returns>The face's expressions scoring at least <paramref name="minScore"/>, or an empty list if it has no blendshapes</returns>
         public static List<FaceExpressionReading> Classify(Face face, float minScore = DefaultMinScore)
         {
             if (face == null) throw new ArgumentNullException(nameof(face));
@@ -58,6 +61,9 @@ namespace Emgu.LiteRT.Models
         /// The expressions scoring at least <paramref name="minScore"/> (see <see cref="FaceExpressionReading.Score"/>), in the order of
         /// <see cref="Names"/>, from 52 blendshape scores in the order of <see cref="FaceTracker.BlendshapeNames"/>.
         /// </summary>
+        /// <param name="blendshapes">52 blendshape scores in the order of <see cref="FaceTracker.BlendshapeNames"/></param>
+        /// <param name="minScore">Readings scoring less than this are left out of the result</param>
+        /// <returns>The expressions scoring at least <paramref name="minScore"/>, in the order of <see cref="Names"/></returns>
         public static List<FaceExpressionReading> Classify(float[] blendshapes, float minScore = DefaultMinScore)
         {
             if (blendshapes == null || blendshapes.Length != FaceTracker.BlendshapeCount)
@@ -87,6 +93,9 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>A strength mapped to 0..1 so that the threshold is 0.5: linear from 0 to the threshold, and from it to 1.</summary>
+        /// <param name="strength">The raw value, clamped to 0..1 before scaling</param>
+        /// <param name="threshold">The strength at which the scaled score is 0.5, strictly between 0 and 1</param>
+        /// <returns>The scaled score, 0..1</returns>
         public static float Scale(float strength, float threshold)
         {
             if (threshold <= 0 || threshold >= 1) throw new ArgumentOutOfRangeException(nameof(threshold));
@@ -95,6 +104,8 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The box of a face's landmarks as (left, top, right, bottom) fractions of the image, clipped to it.</summary>
+        /// <param name="face">The face to read landmarks from</param>
+        /// <returns>(left, top, right, bottom), or all zeros if the face has no landmarks</returns>
         public static float[] BoxOf(Face face)
         {
             if (face?.Landmarks == null || face.Landmarks.Length == 0) return new float[] { 0, 0, 0, 0 };

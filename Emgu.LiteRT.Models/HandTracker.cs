@@ -227,6 +227,12 @@ namespace Emgu.LiteRT.Models
         /// <summary>
         /// How an image of this size goes into the detector's square input: scaled to fit and centred (the padding is black).
         /// </summary>
+        /// <param name="imageWidth">The image's width</param>
+        /// <param name="imageHeight">The image's height</param>
+        /// <param name="width">The scaled image's width inside the square input</param>
+        /// <param name="height">The scaled image's height inside the square input</param>
+        /// <param name="left">The left padding</param>
+        /// <param name="top">The top padding</param>
         public static void Letterbox(int imageWidth, int imageHeight, out int width, out int height, out int left, out int top)
         {
             double scale = Math.Min((double)DetectorSize / imageWidth, (double)DetectorSize / imageHeight);
@@ -241,6 +247,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="imageHeight">The height of the image that was letterboxed</param>
         /// <param name="threshold">The least score</param>
         /// <param name="maxHands">The most palms to return, best first</param>
+        /// <returns>Up to <paramref name="maxHands"/> palms, best first, or empty if none scored at least <paramref name="threshold"/></returns>
         public Palm[] DetectPalms(int imageWidth, int imageHeight, float threshold = 0.5f, int maxHands = 2)
         {
             CheckActive();
@@ -251,6 +258,7 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The 2016 SSD anchor centres (x, y as fractions of the input) of the palm detector.</summary>
+        /// <returns>2016 (x, y) pairs, computed once and cached</returns>
         public static float[][] Anchors()
         {
             if (_anchors != null) return _anchors;
@@ -277,6 +285,14 @@ namespace Emgu.LiteRT.Models
         /// Turn the detector's outputs into palms: logistic scores, boxes and keypoints from the anchors, weighted
         /// non-maximum suppression (IoU 0.3), and the letterbox padding taken out so everything is a fraction of the image.
         /// </summary>
+        /// <param name="regressors">The detector's box/keypoint output, [1,2016,18]</param>
+        /// <param name="logits">The detector's score output, [1,2016,1]</param>
+        /// <param name="imageWidth">The width of the image that was letterboxed</param>
+        /// <param name="imageHeight">The height of the image that was letterboxed</param>
+        /// <param name="threshold">The least score</param>
+        /// <param name="nmsThreshold">The IoU above which two boxes are merged by non-maximum suppression</param>
+        /// <param name="maxHands">The most palms to return, best first</param>
+        /// <returns>Up to <paramref name="maxHands"/> palms, best first, or empty if none scored at least <paramref name="threshold"/></returns>
         public static Palm[] DecodePalms(float[] regressors, float[] logits, int imageWidth, int imageHeight,
             float threshold = 0.5f, float nmsThreshold = 0.3f, int maxHands = 2)
         {
@@ -344,6 +360,10 @@ namespace Emgu.LiteRT.Models
         /// The region of a hand: turned so the wrist-to-middle-finger direction points up, shifted along it, made square (in
         /// pixels) and 2.6 times the palm's size, as MediaPipe does.
         /// </summary>
+        /// <param name="palm">The palm detector's output</param>
+        /// <param name="imageWidth">The width of the image the palm's box and keypoints are fractions of</param>
+        /// <param name="imageHeight">The height of the image the palm's box and keypoints are fractions of</param>
+        /// <returns>The region to warp and run the landmark model on</returns>
         public static HandRect RectOf(Palm palm, int imageWidth, int imageHeight)
         {
             if (palm == null) throw new ArgumentNullException(nameof(palm));
@@ -372,6 +392,12 @@ namespace Emgu.LiteRT.Models
         /// Run the landmark model on the filled <see cref="LandmarkInput"/> (the region <paramref name="rect"/> warped to 224 x
         /// 224) and name the gesture. Null if the model sees no hand there (presence under <paramref name="minPresence"/>).
         /// </summary>
+        /// <param name="palm">The palm the region came from, kept on the returned <see cref="Hand"/></param>
+        /// <param name="rect">The hand's region, warped into <see cref="LandmarkInput"/></param>
+        /// <param name="imageWidth">The width of the image to compute gesture features in</param>
+        /// <param name="imageHeight">The height of the image to compute gesture features in</param>
+        /// <param name="minPresence">The least presence score to accept</param>
+        /// <returns>The hand, or null if the landmark model's presence score is under <paramref name="minPresence"/></returns>
         public Hand ReadHand(Palm palm, HandRect rect, int imageWidth, int imageHeight, float minPresence = 0.5f)
         {
             CheckActive();
@@ -389,6 +415,9 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The landmark model's 21 x (x, y, z in 224-pixel units) as fractions of the image, through the region's rotation.</summary>
+        /// <param name="raw">The landmark model's raw output, 63 values (21 x, y, z triples in 224-pixel units)</param>
+        /// <param name="rect">The region the landmark model ran on</param>
+        /// <returns>21 (x, y, z) landmarks as fractions of the image, z scaled to the region</returns>
         public static float[][] ProjectLandmarks(float[] raw, HandRect rect)
         {
             if (raw == null || raw.Length != LandmarkCount * 3) throw new ArgumentException("Expected 63 landmark values.");
@@ -420,6 +449,12 @@ namespace Emgu.LiteRT.Models
         /// The gesture embedder's features of a hand: the landmarks with the image's aspect ratio taken out, moved so the wrist
         /// is the origin and scaled by the larger extent in x or y. (MediaPipe's gesture recognizer doesn't rotate them.)
         /// </summary>
+        /// <param name="landmarks">The 21 landmarks, as fractions of the image (or in metres, with <paramref name="world"/>)</param>
+        /// <param name="imageWidth">The image's width, to take its aspect ratio out of normalized landmarks</param>
+        /// <param name="imageHeight">The image's height, to take its aspect ratio out of normalized landmarks</param>
+        /// <param name="world">True for world (metric) landmarks, which need no aspect-ratio correction</param>
+        /// <param name="rotation">Radians to turn the landmarks by about the wrist before scaling, clockwise in the image</param>
+        /// <returns>21 x 3 values: the landmarks moved to the wrist, turned, and scaled by their largest extent</returns>
         public static float[] GestureFeatures(float[][] landmarks, int imageWidth, int imageHeight, bool world = false, double rotation = 0)
         {
             if (landmarks == null || landmarks.Length != LandmarkCount) throw new ArgumentException("Expected 21 landmarks.");

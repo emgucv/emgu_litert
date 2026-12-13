@@ -33,6 +33,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="time">The frame's time</param>
         /// <param name="value">The new value</param>
         /// <param name="valueScale">What the speed is multiplied by (1 / the object's size, so the filter doesn't depend on how near it is)</param>
+        /// <returns>The filtered value.</returns>
         public double Apply(TimeSpan time, double value, double valueScale = 1)
         {
             long ticks = time.Ticks;
@@ -103,6 +104,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="imageWidth">The image's width in pixels</param>
         /// <param name="imageHeight">The image's height in pixels</param>
         /// <param name="objectScale">The object's size in pixels (MediaPipe: the mean of its region's width and height); ignored without value scaling</param>
+        /// <returns>The smoothed landmarks, in new arrays.</returns>
         public float[][] Apply(float[][] landmarks, TimeSpan time, int imageWidth = 1, int imageHeight = 1, double objectScale = 1)
         {
             if (landmarks == null) throw new ArgumentNullException(nameof(landmarks));

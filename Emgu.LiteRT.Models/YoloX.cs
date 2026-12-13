@@ -36,6 +36,10 @@ namespace Emgu.LiteRT.Models
             "teddy bear,hair drier,toothbrush").Split(','));
 
         /// <summary>Compile a local converted YOLOX-Nano graph. Compilation should run off the UI thread.</summary>
+        /// <param name="modelPath">The converted .tflite file</param>
+        /// <param name="numThreads">CPU threads</param>
+        /// <param name="accelerators">Cpu, or Gpu | Cpu</param>
+        /// <param name="gpuPrecision">The GPU's precision, when the GPU is requested</param>
         public YoloX(string modelPath, int numThreads = 2, HwAccelerators accelerators = HwAccelerators.Cpu,
             GpuPrecision? gpuPrecision = null)
         {
@@ -79,6 +83,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Run and decode predictions into the original image's normalized coordinates.</summary>
+        /// <param name="imageWidth">The original image's width, to scale the boxes back to it</param>
+        /// <param name="imageHeight">The original image's height, to scale the boxes back to it</param>
+        /// <param name="scoreThreshold">Only objectness times best-class-probability above this are returned</param>
+        /// <returns>The detections, best score first after NMS</returns>
         public Detection[] Run(int imageWidth, int imageHeight, float scoreThreshold = 0.25f)
         {
             CheckActive();
@@ -112,6 +120,13 @@ namespace Emgu.LiteRT.Models
         /// Decode raw YOLOX output. Uses the official ONNX demo's best-class, class-agnostic NMS with inclusive
         /// pixel areas (+1), on un-clipped original-image coordinates. Clips only the returned boxes.
         /// </summary>
+        /// <param name="predictions">The raw [3549,85] output, row-major (channel-last)</param>
+        /// <param name="width">The original image's width</param>
+        /// <param name="height">The original image's height</param>
+        /// <param name="scoreThreshold">Only objectness times best-class-probability above this are kept</param>
+        /// <param name="nmsThreshold">Boxes overlapping a kept, higher-scoring box by more than this (IoU) are dropped</param>
+        /// <param name="maxDetections">At most this many boxes are returned, highest score first</param>
+        /// <returns>The detections, best score first after NMS, clipped to the image</returns>
         public static Detection[] Decode(float[] predictions, int width, int height, float scoreThreshold = 0.25f,
             float nmsThreshold = 0.45f, int maxDetections = 100)
         {

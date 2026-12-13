@@ -35,7 +35,8 @@ namespace Emgu.TF.Lite.Models
         /// <param name="modelFile">The tflite flatbuffer model files</param>
         /// <param name="labelFile">Text file that contains the labels</param>
         /// <param name="optDelegate">The optional delegate that can be used during model initialization</param>
-        public override 
+        /// <returns>A Unity coroutine enumerator, or (outside Unity) a task that completes when the graph is imported</returns>
+        public override
 #if UNITY_EDITOR || UNITY_IOS || UNITY_ANDROID || UNITY_STANDALONE
             IEnumerator
 #else

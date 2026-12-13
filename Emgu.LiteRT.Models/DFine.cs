@@ -32,6 +32,8 @@ namespace Emgu.LiteRT.Models
         public int InputSize { get; }
 
         /// <summary>Compile a local converted D-FINE-N graph. Compilation should run off the UI thread.</summary>
+        /// <param name="modelPath">The converted .tflite file</param>
+        /// <param name="numThreads">CPU threads</param>
         /// <remarks>
         /// Only the CPU is supported: the GPU compilers (Metal, OpenCL) reject the graph, and falling back to the CPU
         /// for the rest made it slower than the CPU alone on phones.
@@ -79,6 +81,8 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Run and decode the queries into the original image's normalized coordinates.</summary>
+        /// <param name="scoreThreshold">Only the sigmoid of a class's logit at or above this is returned</param>
+        /// <returns>The detections, a query may appear for more than one class</returns>
         public Detection[] Run(float scoreThreshold = 0.5f)
         {
             CheckActive();
@@ -104,6 +108,11 @@ namespace Emgu.LiteRT.Models
         /// above the threshold (a query can appear for more than one class). The boxes are normalized to the image
         /// since the input is resized without letterboxing, so no width or height is needed.
         /// </summary>
+        /// <param name="logits">The raw [300,80] class logits, before the sigmoid</param>
+        /// <param name="boxes">The raw [300,4] boxes: centre x, centre y, width, height, normalized</param>
+        /// <param name="scoreThreshold">Only the sigmoid of a class's logit at or above this is returned</param>
+        /// <param name="maxDetections">At most this many detections are returned, highest score first</param>
+        /// <returns>The detections, a query may appear for more than one class</returns>
         public static Detection[] Decode(float[] logits, float[] boxes, float scoreThreshold = 0.5f, int maxDetections = QueryCount)
         {
             if (logits == null || logits.Length != QueryCount * ClassCount || boxes == null || boxes.Length != QueryCount * 4)

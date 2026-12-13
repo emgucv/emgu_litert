@@ -95,6 +95,7 @@ public sealed class PpOcrDetector : IDisposable
     /// <param name="numThreads">CPU threads</param>
     /// <param name="progress">Called with what is happening</param>
     /// <param name="token">Cancels</param>
+    /// <returns>A task that completes when the detector is ready</returns>
     public async Task PrepareAsync(int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -177,6 +178,7 @@ public sealed class PpOcrDetector : IDisposable
     /// <param name="scale">The scale from the page to the map (<see cref="WriteInput"/>)</param>
     /// <param name="pageWidth">The page's width in pixels</param>
     /// <param name="pageHeight">The page's height in pixels</param>
+    /// <returns>The text lines, top to bottom then left to right, in the page's pixels</returns>
     public static TextQuad[] PostProcess(float[] map, double scale, int pageWidth, int pageHeight)
     {
         int size = PpOcrDetModel.InputSize;
@@ -234,6 +236,7 @@ public sealed class PpOcrDetector : IDisposable
 
     /// <summary>Order four corners clockwise from the top left (smallest x + y), as the quads are reported.</summary>
     /// <param name="corners">Four corners in any order</param>
+    /// <returns>The same four corners, ordered top left, top right, bottom right, bottom left</returns>
     public static PointF[] Order(PointF[] corners)
     {
         if (corners == null || corners.Length != 4) throw new ArgumentException("Expected four corners.", nameof(corners));

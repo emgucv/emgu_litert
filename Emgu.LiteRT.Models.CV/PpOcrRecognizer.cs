@@ -45,6 +45,7 @@ public sealed class PpOcrRecognizer : IDisposable
     /// <param name="numThreads">CPU threads</param>
     /// <param name="progress">Called with what is happening</param>
     /// <param name="token">Cancels</param>
+    /// <returns>A task that completes when the recognizer is ready</returns>
     public async Task PrepareAsync(int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -76,6 +77,7 @@ public sealed class PpOcrRecognizer : IDisposable
     /// <param name="heights">How many line heights from its left end to read</param>
     /// <param name="leftHeights">How many line heights to read to the left of its left end</param>
     /// <param name="score">The recognizer's confidence, 0..1</param>
+    /// <returns>The text read</returns>
     public string RecognizeStart(Mat bgr, TextQuad quad, double heights, double leftHeights, out float score)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the text recognizer first.");
@@ -98,6 +100,7 @@ public sealed class PpOcrRecognizer : IDisposable
     /// <param name="quad">The line</param>
     /// <param name="score">The mean confidence of the pieces, 0..1</param>
     /// <param name="maxPieces">The most pieces to read; a longer line is read up to there</param>
+    /// <returns>The joined text of every piece</returns>
     public string RecognizeLine(Mat bgr, TextQuad quad, out float score, int maxPieces = 8)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the text recognizer first.");
@@ -122,12 +125,14 @@ public sealed class PpOcrRecognizer : IDisposable
     /// <param name="quad">The line</param>
     /// <param name="heights">How many line heights from its left end to read</param>
     /// <param name="score">The recognizer's confidence, 0..1</param>
+    /// <returns>The text read</returns>
     public string RecognizeStart(Mat bgr, TextQuad quad, double heights, out float score) => RecognizeStart(bgr, quad, heights, 0, out score);
 
     /// <summary>Read a quadrilateral (top left, top right, bottom right, bottom left; at most 6.6 times as wide as high).</summary>
     /// <param name="bgr">The page, 8-bit BGR</param>
     /// <param name="corners">Its four corners</param>
     /// <param name="score">The recognizer's confidence, 0..1</param>
+    /// <returns>The text read</returns>
     public string Recognize(Mat bgr, PointF[] corners, out float score)
     {
         if (!Imported) throw new InvalidOperationException("Prepare the text recognizer first.");

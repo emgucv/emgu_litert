@@ -22,6 +22,7 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>The audio without its background noise, as long as the input.</summary>
         /// <param name="samples">16 kHz mono samples, -1..1</param>
+        /// <returns>The denoised samples, the same length as <paramref name="samples"/></returns>
         public abstract float[] Denoise(float[] samples);
 
         /// <inheritdoc/>

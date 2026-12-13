@@ -33,6 +33,9 @@ namespace Emgu.LiteRT.Models
             PoseGestures.Names.SelectMany(p => FaceExpressions.Names.Select(e => Combine(p, e))).ToArray();
 
         /// <summary>The name of a posture combined with an expression</summary>
+        /// <param name="posture">One of <see cref="PoseGestures.Names"/>.</param>
+        /// <param name="expression">One of <see cref="FaceExpressions.Names"/>.</param>
+        /// <returns>"<paramref name="posture"/> and <paramref name="expression"/>" (e.g. "hand raised and smiling").</returns>
         public static string Combine(string posture, string expression) => posture + " and " + expression;
 
         /// <summary>How near a bone of a hand (the segments between its landmarks: fingers and the palm's edges) both eyes must be, in eye distances
@@ -64,6 +67,13 @@ namespace Emgu.LiteRT.Models
         /// Everything the person in <paramref name="result"/> shows, in an image of this size: postures (with waving from <paramref name="wave"/>,
         /// when given), expressions, interactions and the combinations. A reading is returned when its score is at least <paramref name="minScore"/>.
         /// </summary>
+        /// <param name="result">The holistic result to read postures, expressions and interactions from.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <param name="wave">Tracks waving across frames; without it waving is never reported.</param>
+        /// <param name="time">The frame's timestamp, passed to <paramref name="wave"/>.</param>
+        /// <param name="minScore">Readings scoring less than this are left out of the result.</param>
+        /// <returns>The postures, expressions, interactions and posture-expression combinations scoring at least <paramref name="minScore"/>.</returns>
         public static List<HolisticReading> Classify(HolisticResult result, int imageWidth, int imageHeight, PoseGestures.WaveDetector wave = null,
             TimeSpan time = default, float minScore = 0.25f)
         {
@@ -93,6 +103,10 @@ namespace Emgu.LiteRT.Models
         /// onto the other hand and keep it there (HOLISTIC.md). When both hands are the same hand (their wrists within half a hand's length of each
         /// other, as when the guessed wrist's region lands on the other hand), it belongs to the arm whose wrist is nearer. Null without a pose.
         /// </summary>
+        /// <param name="result">The holistic result to read the pose's and hands' landmarks from.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <returns>The pose's 33 landmarks, with an unfound hand's wrist visibility zeroed; null without a pose.</returns>
         public static float[][] WithHandsFound(HolisticResult result, int imageWidth, int imageHeight)
         {
             float[][] pose = result?.Pose?.Landmarks;
@@ -115,6 +129,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The scores of <see cref="InteractionNames"/> (0 when a part they need wasn't found).</summary>
+        /// <param name="result">The holistic result to read the pose's head/eyes/mouth and the hands' landmarks from.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <returns>"covering eyes", "hand over mouth" and "hand on face", each with its score.</returns>
         public static IEnumerable<(string Name, float Score)> Interactions(HolisticResult result, int imageWidth, int imageHeight)
         {
             float[][] pose = result?.Pose?.Landmarks;

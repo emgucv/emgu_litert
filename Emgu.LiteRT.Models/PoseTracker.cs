@@ -167,6 +167,12 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>How an image of this size goes into the detector's square input: scaled to fit and centred (the padding is black).</summary>
+        /// <param name="imageWidth">The image's width</param>
+        /// <param name="imageHeight">The image's height</param>
+        /// <param name="width">The scaled image's width inside the square input</param>
+        /// <param name="height">The scaled image's height inside the square input</param>
+        /// <param name="left">The left padding</param>
+        /// <param name="top">The top padding</param>
         public static void Letterbox(int imageWidth, int imageHeight, out int width, out int height, out int left, out int top)
         {
             double scale = Math.Min((double)DetectorSize / imageWidth, (double)DetectorSize / imageHeight);
@@ -181,6 +187,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="imageHeight">The height of the image that was letterboxed</param>
         /// <param name="threshold">The least score</param>
         /// <param name="maxPoses">The most people to return, best first</param>
+        /// <returns>Up to <paramref name="maxPoses"/> detections, best first, or empty if none scored at least <paramref name="threshold"/></returns>
         public PoseDetection[] Detect(int imageWidth, int imageHeight, float threshold = 0.5f, int maxPoses = 1)
         {
             CheckActive();
@@ -191,6 +198,7 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The 2254 SSD anchor centres (x, y as fractions of the input) of the pose detector.</summary>
+        /// <returns>2254 (x, y) pairs, computed once and cached</returns>
         public static float[][] Anchors()
         {
             if (_anchors != null) return _anchors;
@@ -216,6 +224,14 @@ namespace Emgu.LiteRT.Models
         /// Turn the detector's outputs into detections: logistic scores, boxes and keypoints from the anchors, weighted non-maximum
         /// suppression (IoU 0.3), and the letterbox padding taken out so everything is a fraction of the image.
         /// </summary>
+        /// <param name="regressors">The detector's box/keypoint output, [1,2254,12]</param>
+        /// <param name="logits">The detector's score output, [1,2254,1]</param>
+        /// <param name="imageWidth">The width of the image that was letterboxed</param>
+        /// <param name="imageHeight">The height of the image that was letterboxed</param>
+        /// <param name="threshold">The least score</param>
+        /// <param name="nmsThreshold">The IoU above which two boxes are merged by non-maximum suppression</param>
+        /// <param name="maxPoses">The most people to return, best first</param>
+        /// <returns>Up to <paramref name="maxPoses"/> detections, best first, or empty if none scored at least <paramref name="threshold"/></returns>
         public static PoseDetection[] Decode(float[] regressors, float[] logits, int imageWidth, int imageHeight,
             float threshold = 0.5f, float nmsThreshold = 0.3f, int maxPoses = 1)
         {
@@ -283,6 +299,10 @@ namespace Emgu.LiteRT.Models
         /// The region of a body: centred on the middle of the hips (keypoint 0), twice the distance to keypoint 1 across (as a square
         /// in pixels) and 1.25 times that, turned so the line from the first keypoint to the second points up.
         /// </summary>
+        /// <param name="detection">The pose detector's output</param>
+        /// <param name="imageWidth">The width of the image the detection's box and keypoints are fractions of</param>
+        /// <param name="imageHeight">The height of the image the detection's box and keypoints are fractions of</param>
+        /// <returns>The region to warp and run the landmark model on</returns>
         public static HandRect RectOf(PoseDetection detection, int imageWidth, int imageHeight)
         {
             if (detection == null) throw new ArgumentNullException(nameof(detection));
@@ -290,6 +310,11 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The region from the two alignment points (the hip centre and a point on the circle round the body), as fractions of the image.</summary>
+        /// <param name="center">The hip centre keypoint, as a fraction of the image</param>
+        /// <param name="scale">The point on the circle round the body that sets the region's size and rotation, as a fraction of the image</param>
+        /// <param name="imageWidth">The width of the image <paramref name="center"/> and <paramref name="scale"/> are fractions of</param>
+        /// <param name="imageHeight">The height of the image <paramref name="center"/> and <paramref name="scale"/> are fractions of</param>
+        /// <returns>The region to warp and run the landmark model on</returns>
         public static HandRect RectOf(float[] center, float[] scale, int imageWidth, int imageHeight)
         {
             double x0 = center[0] * imageWidth, y0 = center[1] * imageHeight;
@@ -316,6 +341,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="minPresence">The least presence</param>
         /// <param name="refineWithHeatmap">Move each landmark to the weighted centre of the model's heatmap around it, as MediaPipe's pose
         /// landmarker does (<see cref="RefineWithHeatmap"/>); off by default, which keeps this tracker's earlier results</param>
+        /// <returns>The body, or null if the landmark model's presence score is under <paramref name="minPresence"/></returns>
         public Pose Read(PoseDetection detection, HandRect rect, float minPresence = 0.5f, bool refineWithHeatmap = false)
         {
             CheckActive();
@@ -343,6 +369,10 @@ namespace Emgu.LiteRT.Models
         /// auxiliary landmarks (the first two are the hip centre and the scale point, the alignment points of the next frame's region: MediaPipe
         /// splits off landmarks 33-34 for tracking, and the holistic video mode's results match with them).
         /// </summary>
+        /// <param name="raw">The landmark model's raw output, 195 values (39 x, y, z, visibility, presence quintuples in 256-pixel units)</param>
+        /// <param name="rect">The region the landmark model ran on</param>
+        /// <param name="auxiliary">The 6 auxiliary landmarks, in the same units as the returned 33</param>
+        /// <returns>33 (x, y, z, visibility, presence) landmarks, x and y as fractions of the image, z scaled to the region</returns>
         public static float[][] ProjectLandmarks(float[] raw, HandRect rect, out float[][] auxiliary)
         {
             if (raw == null || raw.Length != OutputLandmarks * 5) throw new ArgumentException("Expected 195 landmark values.");
@@ -376,6 +406,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="heatmap">Its heatmap, [1, 64, 64, 39] in HWC order</param>
         /// <param name="kernelSize">The window's size</param>
         /// <param name="minConfidence">The least highest confidence in the window for the landmark to move</param>
+        /// <returns>A new 39 x 5 array with x and y refined where the window's confidence allows it</returns>
         public static float[] RefineWithHeatmap(float[] raw, float[] heatmap, int kernelSize = 7, float minConfidence = 0.5f)
         {
             const int cells = 64;

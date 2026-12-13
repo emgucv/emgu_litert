@@ -52,6 +52,9 @@ namespace Emgu.LiteRT.Models
         public IReadOnlyList<string> Labels { get; }
 
         /// <summary>Compile a local yamnet.tflite. Compilation should run off the UI thread.</summary>
+        /// <param name="modelPath">The yamnet.tflite file</param>
+        /// <param name="numThreads">CPU threads</param>
+        /// <param name="accelerators">Cpu, or Gpu | Cpu</param>
         public YamNet(string modelPath, int numThreads = 2, HwAccelerators accelerators = HwAccelerators.Cpu)
         {
             if (numThreads < 1) throw new ArgumentOutOfRangeException(nameof(numThreads));
@@ -85,6 +88,8 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The class names in a yamnet.tflite: a zip appended to the flatbuffer, with yamnet_label_list.txt.</summary>
+        /// <param name="modelPath">The yamnet.tflite file</param>
+        /// <returns>The 521 class names, in the model's order</returns>
         public static IReadOnlyList<string> ReadLabels(string modelPath)
         {
             using (var archive = ZipFile.OpenRead(modelPath))
@@ -103,6 +108,9 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Scores of the 521 classes for 15,600 samples starting at <paramref name="offset"/> (16 kHz, mono, -1..1).</summary>
+        /// <param name="samples">The 16 kHz mono samples, -1..1</param>
+        /// <param name="offset">Where the 15,600-sample window starts in <paramref name="samples"/></param>
+        /// <returns>The 521 sigmoid class scores</returns>
         public float[] Classify(float[] samples, int offset = 0)
         {
             CheckActive();
@@ -120,6 +128,10 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The best <paramref name="count"/> classes of a result, highest first.</summary>
+        /// <param name="scores">The 521 class scores from <see cref="Classify"/></param>
+        /// <param name="count">At most this many classes are returned</param>
+        /// <param name="minimum">Classes scoring below this are left out</param>
+        /// <returns>The best classes, highest score first</returns>
         public IReadOnlyList<SoundScore> Top(float[] scores, int count = 5, float minimum = 0f)
         {
             if (scores == null || scores.Length != ClassCount) throw new ArgumentException("Expected " + ClassCount + " scores.", nameof(scores));
@@ -132,6 +144,9 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Convert to 16 kHz by linear interpolation (the model's own front end filters; a clean recording needs no more).</summary>
+        /// <param name="samples">Mono samples at <paramref name="sampleRate"/></param>
+        /// <param name="sampleRate">The samples' own rate</param>
+        /// <returns>Mono samples at 16 kHz (the same array if <paramref name="sampleRate"/> already is 16 kHz)</returns>
         public static float[] Resample(float[] samples, int sampleRate)
         {
             if (samples == null) throw new ArgumentNullException(nameof(samples));
@@ -151,6 +166,9 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Read a PCM (8, 16, 24 or 32 bit) or float32 WAV file as mono samples in -1..1 (channels averaged).</summary>
+        /// <param name="data">The WAV file's bytes</param>
+        /// <param name="sampleRate">The file's own sample rate</param>
+        /// <returns>Mono samples, -1..1</returns>
         public static float[] ReadWave(byte[] data, out int sampleRate)
         {
             if (data == null || data.Length < 44 || BitConverter.ToUInt32(data, 0) != 0x46464952 || BitConverter.ToUInt32(data, 8) != 0x45564157)

@@ -85,6 +85,7 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>Run the model on the input buffer; the relative depth, 686 x 518 row by row, larger nearer.</summary>
+        /// <returns>518 x 686 = 355,348 relative-depth values, row-major</returns>
         public float[] Run()
         {
             CheckActive();

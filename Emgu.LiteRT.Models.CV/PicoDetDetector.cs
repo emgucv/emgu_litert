@@ -38,6 +38,11 @@ public sealed class PicoDetDetector : ICocoDetector
     public string GpuFailure { get; private set; }
 
     /// <inheritdoc/>
+    /// <param name="preferGpu">Try the GPU first, falling back to the CPU on failure or when unsupported.</param>
+    /// <param name="numThreads">CPU threads for the compiled model.</param>
+    /// <param name="progress">Called with a short status string as preparation proceeds.</param>
+    /// <param name="token">Cancels the download and compilation.</param>
+    /// <returns>A task that completes once the detector is ready.</returns>
     public async Task PrepareAsync(bool preferGpu, int numThreads, Action<string> progress, CancellationToken token)
     {
         if (Imported) return;
@@ -125,6 +130,8 @@ public sealed class PicoDetDetector : ICocoDetector
     }
 
     /// <inheritdoc/>
+    /// <param name="bgr">An 8-bit BGR image.</param>
+    /// <returns>The detections found, each with its class, score and normalized rectangle.</returns>
     public CocoSsdMobilenet.RecognitionResult[] Detect(Mat bgr)
     {
         if (!Imported) throw new InvalidOperationException("Prepare PicoDet-S first.");

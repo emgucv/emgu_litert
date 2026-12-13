@@ -56,6 +56,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="imageWidth">The image's width in pixels</param>
         /// <param name="imageHeight">The image's height in pixels</param>
         /// <param name="minVisibility">The least visibility of a landmark that is used</param>
+        /// <returns>True when this frame completed a jumping jack.</returns>
         public bool Update(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f)
         {
             if (landmarks == null)
@@ -78,6 +79,11 @@ namespace Emgu.LiteRT.Models
         }
 
         /// <summary>The position in one frame: Open, Closed, or Unknown for anything in between or a frame without the shoulders and wrists.</summary>
+        /// <param name="landmarks">The 33 pose landmarks.</param>
+        /// <param name="imageWidth">The image's width in pixels.</param>
+        /// <param name="imageHeight">The image's height in pixels.</param>
+        /// <param name="minVisibility">The least visibility of a landmark that is used.</param>
+        /// <returns>Open (arms up, feet apart), Closed (arms down, feet together), or Unknown.</returns>
         public static Position Read(float[][] landmarks, int imageWidth, int imageHeight, float minVisibility = 0.5f)
         {
             bool Visible(int i) => landmarks[i][3] >= minVisibility;

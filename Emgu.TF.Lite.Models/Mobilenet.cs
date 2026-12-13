@@ -95,6 +95,7 @@ namespace Emgu.TF.Lite.Models
         /// </summary>
         /// <param name="modelFile">The tflite flatbuffer model files</param>
         /// <param name="labelFile">Text file that contains the labels</param>
+        /// <returns>A Unity coroutine enumerator, or (outside Unity) a task that completes when the graph is imported</returns>
         public
 #if UNITY_EDITOR || UNITY_IOS || UNITY_ANDROID || UNITY_STANDALONE
             IEnumerator

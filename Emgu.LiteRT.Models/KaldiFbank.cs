@@ -67,6 +67,7 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>The number of frames for this many samples (0 if fewer than one frame).</summary>
         /// <param name="samples">The number of samples</param>
+        /// <returns>The number of 25 ms frames, 10 ms apart, that fit in <paramref name="samples"/></returns>
         public int FrameCount(int samples) => samples < _frameLength ? 0 : 1 + (samples - _frameLength) / _frameShift;
 
         /// <summary>The number of mel bins.</summary>
@@ -79,6 +80,7 @@ namespace Emgu.LiteRT.Models
         /// <param name="audio">The samples</param>
         /// <param name="offset">The first sample</param>
         /// <param name="count">How many samples</param>
+        /// <returns><see cref="FrameCount"/> frames of <see cref="MelBins"/> log-mel energies each, row by row</returns>
         public float[] Compute(float[] audio, int offset, int count)
         {
             if (audio == null) throw new ArgumentNullException(nameof(audio));
