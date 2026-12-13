@@ -77,14 +77,30 @@ MACRO(EMGU_SIGN_BINARY target file_full_path)
     STRING(REGEX REPLACE "/" "\\\\" WIN_BINARY_FULL_PATH "${file_full_path}" )
     SET(SIGNED_BINARY_DIRECTORY "${EMGU_SIGN_WORKING_DIR}/signed")
     STRING(REGEX REPLACE "/" "\\\\" WIN_SIGNED_BINARY_DIRECTORY "${SIGNED_BINARY_DIRECTORY}")
-    add_custom_command(TARGET ${target}
-      POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E make_directory ${WIN_SIGNED_BINARY_DIRECTORY}
-      COMMAND ${EMGU_SIGN_EXECUTABLE} "${WIN_BINARY_FULL_PATH}" "${WIN_SIGNED_BINARY_DIRECTORY}" "${SIGNTOOL_EXECUTABLE}"
-      #COMMAND ${CMAKE_COMMAND} -E copy ${SIGNED_BINARY_DIRECTORY}/${EMGU_SIGN_FILE_NAME} ${EMGU_SIGN_WORKING_DIR}
-	  COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
-      WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
-      COMMENT "Signing ${file_full_path}")
+    # This is its own CMake custom target's POST_BUILD command, so MSBuild/devenv can run it
+    # concurrently with any other target - including a signed .NET project's PostBuildEvent
+    # (see cmake/SignBinary.Targets.in / CMakeLists.txt's EMGU_LITERT_POST_PROCESS_BINARY).
+    # Route through the same cmake/scripts/sign-with-lock.ps1 lock, or this native signing call
+    # can still race a locked .NET one and fail with "SignerSign() failed" - seen failing
+    # Emgu.LiteRT.LM.Agents in litert w/6 even after the .NET side alone was locked.
+    IF(WIN32)
+      file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/cmake/scripts/sign-with-lock.ps1" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
+      add_custom_command(TARGET ${target}
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${WIN_SIGNED_BINARY_DIRECTORY}
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}" -SignExecutable "${EMGU_SIGN_EXECUTABLE}" -InputFile "${WIN_BINARY_FULL_PATH}" -OutputDir "${WIN_SIGNED_BINARY_DIRECTORY}" -SignToolExecutable "${SIGNTOOL_EXECUTABLE}"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
+        WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
+        COMMENT "Signing ${file_full_path}")
+    ELSE()
+      add_custom_command(TARGET ${target}
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${WIN_SIGNED_BINARY_DIRECTORY}
+        COMMAND ${EMGU_SIGN_EXECUTABLE} "${WIN_BINARY_FULL_PATH}" "${WIN_SIGNED_BINARY_DIRECTORY}" "${SIGNTOOL_EXECUTABLE}"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
+        WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
+        COMMENT "Signing ${file_full_path}")
+    ENDIF()
   ENDIF ()
 ENDMACRO()
 
@@ -95,14 +111,25 @@ MACRO(EMGU_SIGN_NUGET target file_full_path)
     STRING(REGEX REPLACE "/" "\\\\" WIN_BINARY_FULL_PATH "${file_full_path}" )
     SET(SIGNED_BINARY_DIRECTORY "${EMGU_SIGN_WORKING_DIR}/signed")
     STRING(REGEX REPLACE "/" "\\\\" WIN_SIGNED_BINARY_DIRECTORY "${SIGNED_BINARY_DIRECTORY}")
-    add_custom_command(TARGET ${target}
-      POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E make_directory ${SIGNED_BINARY_DIRECTORY}
-      COMMAND ${EMGU_NUGET_SIGN_EXECUTABLE} "${WIN_BINARY_FULL_PATH}" "${WIN_SIGNED_BINARY_DIRECTORY}" "${NUGET_EXECUTABLE}"
-      #COMMAND ${CMAKE_COMMAND} -E copy ${SIGNED_BINARY_DIRECTORY}/${EMGU_SIGN_FILE_NAME} ${EMGU_SIGN_WORKING_DIR}
-	  COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
-      WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
-      COMMENT "Signing ${file_full_path}")
+    # Same cross-target signing race as EMGU_SIGN_BINARY above - route through the same lock.
+    IF(WIN32)
+      file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/cmake/scripts/sign-with-lock.ps1" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
+      add_custom_command(TARGET ${target}
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${SIGNED_BINARY_DIRECTORY}
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}" -SignExecutable "${EMGU_NUGET_SIGN_EXECUTABLE}" -InputFile "${WIN_BINARY_FULL_PATH}" -OutputDir "${WIN_SIGNED_BINARY_DIRECTORY}" -SignToolExecutable "${NUGET_EXECUTABLE}"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
+        WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
+        COMMENT "Signing ${file_full_path}")
+    ELSE()
+      add_custom_command(TARGET ${target}
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${SIGNED_BINARY_DIRECTORY}
+        COMMAND ${EMGU_NUGET_SIGN_EXECUTABLE} "${WIN_BINARY_FULL_PATH}" "${WIN_SIGNED_BINARY_DIRECTORY}" "${NUGET_EXECUTABLE}"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
+        WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
+        COMMENT "Signing ${file_full_path}")
+    ENDIF()
   ENDIF ()
 ENDMACRO()
 
