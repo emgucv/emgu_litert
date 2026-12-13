@@ -43,6 +43,12 @@
     <FooterText>For questions and discussions please visit https://github.com/emgucv/emgutf/issues</FooterText>
     <DocumentationSources>
       <DocumentationSource sourceFile="..\Solution\Windows.Desktop\Emgu.LiteRT.sln" />
+      <!-- Not in the solution above, but Emgu.LiteRT.Models/.Models.CV's doc comments <see cref=".."/>
+           into these two (DisposableObject, UnmanagedObject, DownloadableFile, TensorBuffer,
+           HwAccelerators, GpuPrecision...): without them as sources Sandcastle can't resolve those
+           links (BE0066 ResolveReferenceLinksComponent "Unknown reference link target"). -->
+      <DocumentationSource sourceFile="..\Emgu.LiteRT.Util\NetStandard\Emgu.LiteRT.Util.csproj" />
+      <DocumentationSource sourceFile="..\Emgu.LiteRT\NetStandard\Emgu.LiteRT.csproj" />
     </DocumentationSources>
     <NamespaceSummaries>
       <NamespaceSummaryItem name="(global)" isDocumented="True">Emgu LiteRT is a cross platform .Net wrapper for Google's LiteRT and TensorFlow Lite libraries. Allows LiteRT and TensorFlow Lite functions to be called from .NET compatible languages such as C#, VB, VC++, IronPython.</NamespaceSummaryItem>
