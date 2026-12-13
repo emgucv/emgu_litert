@@ -42,13 +42,12 @@
     <HeaderText>https://www.emgu.com</HeaderText>
     <FooterText>For questions and discussions please visit https://github.com/emgucv/emgutf/issues</FooterText>
     <DocumentationSources>
+      <!-- Emgu.LiteRT.Util and Emgu.LiteRT are in this solution (Solution/Windows.Desktop/Emgu.LiteRT.sln)
+           alongside the four projects that were already here: Emgu.LiteRT.Models/.Models.CV's doc comments
+           <see cref=".."/> into those two (DisposableObject, UnmanagedObject, DownloadableFile,
+           TensorBuffer, HwAccelerators, GpuPrecision...), and without them in the solution Sandcastle
+           can't resolve those links (BE0066 ResolveReferenceLinksComponent "Unknown reference link target"). -->
       <DocumentationSource sourceFile="..\Solution\Windows.Desktop\Emgu.LiteRT.sln" />
-      <!-- Not in the solution above, but Emgu.LiteRT.Models/.Models.CV's doc comments <see cref=".."/>
-           into these two (DisposableObject, UnmanagedObject, DownloadableFile, TensorBuffer,
-           HwAccelerators, GpuPrecision...): without them as sources Sandcastle can't resolve those
-           links (BE0066 ResolveReferenceLinksComponent "Unknown reference link target"). -->
-      <DocumentationSource sourceFile="..\Emgu.LiteRT.Util\NetStandard\Emgu.LiteRT.Util.csproj" />
-      <DocumentationSource sourceFile="..\Emgu.LiteRT\NetStandard\Emgu.LiteRT.csproj" />
     </DocumentationSources>
     <NamespaceSummaries>
       <NamespaceSummaryItem name="(global)" isDocumented="True">Emgu LiteRT is a cross platform .Net wrapper for Google's LiteRT and TensorFlow Lite libraries. Allows LiteRT and TensorFlow Lite functions to be called from .NET compatible languages such as C#, VB, VC++, IronPython.</NamespaceSummaryItem>
@@ -58,6 +57,7 @@
 <NamespaceSummaryItem name="Emgu.TF.Lite.ImageIO" isDocumented="True">Image loading helpers (NativeImageIO, JpegData) for decoding images into tensors.</NamespaceSummaryItem>
 <NamespaceSummaryItem name="Emgu.LiteRT" isDocumented="True">Managed wrapper (Model, CompiledModel, Environment, TensorBuffer) over LiteRT's own libLiteRt C API.</NamespaceSummaryItem>
 <NamespaceSummaryItem name="Emgu.LiteRT.Util" isDocumented="True">Base classes (UnmanagedObject, DisposableObject) and shared utilities (Annotation, DownloadableFile, FileDownloadManager) used across the Emgu LiteRT libraries.</NamespaceSummaryItem>
+<NamespaceSummaryItem name="Emgu.LiteRT.Models" isDocumented="True">Ready-made models on LiteRT's CompiledModel API: MobileNet, COCO SSD, YOLOX, PicoDet, D-FINE, MediaPipe hands/pose/face/holistic trackers and gesture/exercise classifiers, YAMNet, Z-Image-Turbo, PP-OCR and the speech models.</NamespaceSummaryItem>
 <NamespaceSummaryItem name="Emgu.LiteRT.LM" isDocumented="True">Managed wrapper (EngineSettings, Engine, Session, Conversation) over LiteRT-LM's C API for running on-device language models.</NamespaceSummaryItem>
 <NamespaceSummaryItem name="Emgu.LiteRT.LM.Models" isDocumented="True">Ready-to-use language models (Qwen3, Qwen3.5, Gemma 4) and chat helpers (Chat, ChatMessage, ChatAttachment) built on Emgu.LiteRT.LM.</NamespaceSummaryItem></NamespaceSummaries>
     <PlugInConfigurations>
