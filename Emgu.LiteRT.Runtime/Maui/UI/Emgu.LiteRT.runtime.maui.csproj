@@ -46,5 +46,10 @@
 
 	  <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
       <PackageReference Update="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
+
+	  <!-- NU1903: Microsoft.Maui.Controls 11.0.10 (-> Microsoft.Maui.Core) requires System.Text.Json
+	       >= 11.0.0 on every TFM here, including netstandard2.0, and that version has a known
+	       vulnerability (GHSA-mr7c-36pq-2g89); 11.0.1 is the fixed release. -->
+	  <PackageReference Include="System.Text.Json" Version="11.0.1" />
 	</ItemGroup>
 </Project>
