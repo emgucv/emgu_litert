@@ -188,6 +188,20 @@
 
 	<Import Condition="'$(EmguTargetPlatform)' == 'windows'" Project="..\..\Emgu.LiteRT.Runtime\Windows\Emgu.TF.Lite.Runtime.Windows.projitems" Label="Shared" />
 
+	<!-- Windows: the shared project above bundles the MSVC redistributable (concrt*/msvcp*/vcruntime*/vccorlib*.dll)
+	     alongside tfliteextern.dll, for native-only consumers (Inception.Console.Lite, CVInterop.Lite, Test.Net) that
+	     don't reference a dedicated runtime package. This app also references Emgu.CV.runtime.maui.mini, whose own
+	     transitive dependency on Emgu.runtime.windows.msvc.rt.x64 supplies the identical files - MSIX packaging then
+	     sees the same destination path from two sources and fails ("Payload contains two or more files with the same
+	     destination path", APPX1101). Drop the shared project's copies here; Emgu.CV.runtime.maui.mini still ships
+	     them. Same kind of double-inclusion EmguRemoveDuplicateNativeReferences below fixes for Mac Catalyst. -->
+	<ItemGroup Condition="'$(EmguTargetPlatform)' == 'windows'">
+		<Content Remove="..\..\lib\runtimes\win-x64\native\concrt*.dll" />
+		<Content Remove="..\..\lib\runtimes\win-x64\native\msvcp*.dll" />
+		<Content Remove="..\..\lib\runtimes\win-x64\native\vcruntime*.dll" />
+		<Content Remove="..\..\lib\runtimes\win-x64\native\vccorlib*.dll" />
+	</ItemGroup>
+
 	<!-- Windows: NVIDIA's TensorRT-RTX plugins, when bazel_build_litert.ps1 built them (CUDA 12.9 and TENSORRT_RTX_ROOT
 	     found), into the app's nvidia\ folder: Gemma 4 is then offered on the NPU (NvidiaTensorRt). NVIDIA's own
 	     tensorrt_rtx_1_7.dll and cudart64_12.dll aren't copied (NVIDIA's license; 219 MB): the app loads them from the SDKs
