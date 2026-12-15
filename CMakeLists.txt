@@ -1470,7 +1470,7 @@ ENDIF()
 	<Target Name=\"PostProcessBinary\" AfterTargets=\"PostBuildEvent\" Condition=\"Exists('${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}')\">
     <Message Text=\"Signing $(OutputPath)$(AssemblyName).dll\" Importance=\"high\" />
 	<MakeDir Directories=\"$(OutputPath)\\signed\"/>
-    <Exec Command='powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}\" -SignExecutable \"${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}\" -InputFile \"$(OutputPath)$(AssemblyName).dll\" -OutputDir \"$(OutputPath)signed\" -SignToolExecutable \"${SIGNTOOL_EXECUTABLE_NATIVE_PATH}\"' WorkingDirectory=\"$(OutputPath)\" />
+    <Exec Command='powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}\" -SignExecutable \"${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}\" -InputFile \"$(AssemblyName).dll\" -OutputDir \"signed\" -SignToolExecutable \"${SIGNTOOL_EXECUTABLE_NATIVE_PATH}\"' WorkingDirectory=\"$(OutputPath)\" />
 	</Target>")
   ENDIF()
 
