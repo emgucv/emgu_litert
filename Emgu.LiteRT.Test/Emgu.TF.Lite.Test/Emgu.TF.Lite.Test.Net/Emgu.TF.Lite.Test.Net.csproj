@@ -145,6 +145,8 @@
     <!-- NVIDIA's TensorRT-RTX plugins, when bazel_build_litert.ps1 built them (CUDA 12.9 and TENSORRT_RTX_ROOT found), for
          TestGemma4E2BChatNpu: into nvidia\, where NvidiaTensorRt.Find looks. NVIDIA's own DLLs are loaded from the SDKs. -->
     <Content Include="..\..\..\lib\runtimes\win-x64\nvidia\*.so" Condition="$([MSBuild]::IsOSPlatform('windows'))" Link="nvidia\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same on Linux: the Ubuntu bazel_build_litert builds them into lib/runtimes/ubuntu-x64/nvidia. -->
+    <Content Include="..\..\..\lib\runtimes\ubuntu-x64\nvidia\*.so" Condition="$([MSBuild]::IsOSPlatform('linux'))" Link="nvidia\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Image and audio test inputs for the Gemma 4 E2B tests, from the LiteRT-LM submodule (apple.png is a JPEG). -->
     <Content Include="..\..\..\LiteRT-LM\support\preprocessor\testdata\apple.png" Link="apple.jpg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -34,7 +34,7 @@ namespace CodingAgent
             "  --workspace  the folder the agent works in (default: the current folder); it cannot read or change anything outside it\n" +
             "  --model      Gemma 4 12B (strongest), E4B (about three times faster) or E2B (smallest); the default is E4B on the\n" +
             "               NPU, 12B on the GPU or CPU\n" +
-            "  --backend    npu (NVIDIA's TensorRT-RTX on Windows with an RTX GPU; the default where it is available), gpu (the\n" +
+            "  --backend    npu (NVIDIA's TensorRT-RTX on Windows or Linux with an RTX GPU; the default where it is available), gpu (the\n" +
             "               default elsewhere) or cpu\n" +
             "  --task       do one task and exit (exit code 0 when done and the check passed); without it, type tasks at a prompt\n" +
             "  --check      a command (for example \"dotnet build\") run after each task; if it fails, the agent gets its output and tries again\n" +

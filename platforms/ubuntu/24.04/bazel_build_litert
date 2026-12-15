@@ -48,6 +48,12 @@ mkdir -p lib/$OUT_FOLDER
 # repository @litert), so libLiteRt.so comes from the same LiteRT source as LiteRT-LM's own runtime. Our BUILD
 # file is written for the litert workspace, where LiteRT's packages are local; rewrite those labels to @litert//...
 WORKSPACE_DIR=LiteRT-LM
+# Everything is built from a patched copy of the LiteRT-LM tree (litert_lm_patched_ubuntu/; the submodule is not edited):
+# Windows' compiler-lib-dir.patch adds the C API function NVIDIA's TensorRT-RTX needs (platforms/ubuntu/stage_patched_litert_lm,
+# platforms/ubuntu/README.ubuntu-tensorrt.md). NO_LITERT_LM_PATCHES=1 builds the pristine submodule instead.
+if [ "$NO_LITERT_LM_PATCHES" != "1" ]; then
+    . platforms/ubuntu/stage_patched_litert_lm || exit 1
+fi
 mkdir -p $WORKSPACE_DIR/tfliteextern
 sed -e 's#"//tflite#"@litert//tflite#g' -e 's#"//litert#"@litert//litert#g' \
     litertextern/tfliteextern/bazel/BUILD > $WORKSPACE_DIR/tfliteextern/BUILD || exit 1
@@ -127,6 +133,57 @@ echo $TFLITE_WITH_XNNPACK > lib/$OUT_FOLDER/tflite_with_xnnpack.txt
 # Record the Ubuntu version (e.g. 26.04). The top level CMakeLists.txt puts it in the nuget package ids
 # (Emgu.LiteRT.runtime.ubuntu-<version>-<arch>), so the binaries can be packaged on another machine.
 (. /etc/os-release && echo $VERSION_ID) > lib/$OUT_FOLDER/ubuntu_version.txt
+
+# NVIDIA's TensorRT-RTX plugins (LiteRT's litert/vendors/nvidia: the compiler plugin and the dispatch library; LiteRT-LM's
+# "npu" backend, Emgu.LiteRT.LM's NvidiaTensorRt), on x86_64 when CUDA 12.9 (CUDA_HOME, else /usr/local/cuda-12.9) and NVIDIA's
+# TensorRT-RTX 1.7 SDK for CUDA 12.9 (TENSORRT_RTX_ROOT) are found; NO_TENSORRT=1 skips them. Built in LiteRT's own workspace
+# (the litert submodule: its WORKSPACE declares @local_cuda and @local_tensorrt_rtx, LiteRT-LM's doesn't), with its own output
+# base and no bazel-* links (--symlink_prefix=/), into lib/runtimes/ubuntu-x64/nvidia. See platforms/ubuntu/README.ubuntu-tensorrt.md.
+build_tensorrt_plugins() {
+    local cuda=${CUDA_HOME:-/usr/local/cuda-12.9}
+    local trt=$TENSORRT_RTX_ROOT
+    if [ -z "$trt" ]; then echo "Not building the TensorRT-RTX plugins: TENSORRT_RTX_ROOT is not set (NVIDIA's TensorRT-RTX 1.7 SDK for CUDA 12.9)"; return 0; fi
+    if ! grep -q "^#define TRT_MAJOR_RTX 1$" "$trt/include/NvInferVersion.h" 2>/dev/null || ! grep -q "^#define TRT_MINOR_RTX 7$" "$trt/include/NvInferVersion.h" || [ ! -f "$trt/lib/libtensorrt_rtx.so" ]; then
+        echo "Not building the TensorRT-RTX plugins: TENSORRT_RTX_ROOT ($trt) is not a TensorRT-RTX 1.7 SDK (include/NvInferVersion.h, lib/libtensorrt_rtx.so)"; return 0
+    fi
+    if [ ! -x "$cuda/bin/nvcc" ] || [ ! -e "$cuda/lib64/libcudart.so.12" ]; then
+        echo "Not building the TensorRT-RTX plugins: no CUDA 12 toolkit in $cuda (set CUDA_HOME; NVIDIA's cuda-toolkit-12-9 installs /usr/local/cuda-12.9)"; return 0
+    fi
+    # CUDA 12.9's nvcc accepts GCC up to 14 as its host compiler: with a newer default (Ubuntu 26.04: GCC 15) use an older one.
+    local ccbin=""
+    if [ "$(gcc -dumpversion | cut -d. -f1)" -gt 14 ]; then
+        for v in 14 13 12; do
+            if [ -x /usr/bin/g++-$v ]; then ccbin=/usr/bin/g++-$v; break; fi
+        done
+        if [ -z "$ccbin" ]; then echo "Not building the TensorRT-RTX plugins: CUDA 12.9's nvcc needs GCC 14 or older (sudo apt install g++-14)"; return 0; fi
+    fi
+    # glibc 2.41 and later clash with CUDA 12.9's math_functions.h: build against an overlay with the header fixed.
+    local glibc_minor=$(ldd --version | head -1 | sed -E 's/.* 2\.([0-9]+).*/\1/')
+    local cuda_build=$cuda
+    if [ "$glibc_minor" -ge 41 ]; then
+        cuda_build=$(pwd)/bazel_output/cuda-12-glibc
+        platforms/ubuntu/cuda_glibc_overlay "$cuda" "$cuda_build" || return 1
+    fi
+    echo "Building the TensorRT-RTX plugins: CUDA $cuda${ccbin:+ (host compiler $ccbin)}, TensorRT-RTX $trt"
+    local nvidia_out=lib/runtimes/ubuntu-x64/nvidia
+    mkdir -p $nvidia_out
+    (cd litert && env -i HOME="$HOME" USER="${USER:-$(id -un)}" LOGNAME="${USER:-$(id -un)}" SHELL=/bin/bash LANG=C.UTF-8 \
+        PATH="$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" CUDA_HOME="$cuda_build" TENSORRT_RTX_ROOT="$trt" \
+        bazel --output_base=../bazel_output/litert_nvidia build -c opt --symlink_prefix=/ --noincompatible_enable_android_toolchain_resolution \
+        --repo_env=CC=clang --repo_env=CXX=clang++ --action_env=CC=clang --action_env=CXX=clang++ \
+        --repo_env=CUDA_HOME="$cuda_build" --repo_env=TENSORRT_RTX_ROOT="$trt" ${ccbin:+--action_env=NVCC_CCBIN=$ccbin} \
+        //litert/vendors/nvidia/compiler:compiler_plugin_so //litert/vendors/nvidia/dispatch:dispatch_api_so) || return 1
+    local bin=$(cd litert && bazel --output_base=../bazel_output/litert_nvidia info -c opt bazel-bin 2>/dev/null)
+    for PLUGIN in compiler/libLiteRtCompilerPlugin_Nvidia.so dispatch/libLiteRtDispatch_Nvidia.so; do
+        cp -f $bin/litert/vendors/nvidia/$PLUGIN $nvidia_out/ || return 1
+        chmod u+w $nvidia_out/$(basename $PLUGIN)
+        strip --strip-unneeded $nvidia_out/$(basename $PLUGIN) || return 1
+    done
+    echo "TensorRT-RTX plugins copied to $nvidia_out"
+}
+if [ $SYSTEM_ARCH == "x86_64" ] && [ "$NO_TENSORRT" != "1" ]; then
+    build_tensorrt_plugins || exit 1
+fi
 
 # What liblitert-lm.so loads, for the log (a library "not found" here has to be next to it or on the loader's path).
 ldd lib/$OUT_FOLDER/liblitert-lm.so || true

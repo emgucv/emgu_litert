@@ -168,7 +168,7 @@ namespace Emgu.LiteRT.LM
         /// <summary>
         /// True if the loaded liblitert-lm can set the compiler plugin folder (EngineSettings.LitertCompilerLibDir), which
         /// the NPU backend needs to compile a model for the NPU just in time (NVIDIA's TensorRT-RTX: <see cref="NvidiaTensorRt"/>).
-        /// LiteRT-LM's C API doesn't have it: Emgu's Windows build adds it (platforms/windows/litert_lm_patches). Loads liblitert-lm.
+        /// LiteRT-LM's C API doesn't have it: Emgu's Windows and Ubuntu builds add it (platforms/windows/litert_lm_patches/compiler-lib-dir.patch). Loads liblitert-lm.
         /// </summary>
         public static bool SupportsCompilerLibDir
         {

@@ -85,7 +85,7 @@ namespace Emgu.LiteRT.LM.Models
         public bool SpeculativeDecodingOnNpu { get; set; } = true;
 
         /// <summary>
-        /// The folder of a model file's NVIDIA TensorRT-RTX engines (the "npu" backend on Windows): next to the model,
+        /// The folder of a model file's NVIDIA TensorRT-RTX engines (the "npu" backend on Windows and Linux): next to the model,
         /// named after it ("gemma-4-E2B-it_tensorrt_rtx"); 220 MB for E2B, 390 MB for E4B, compiled on the first NPU load.
         /// </summary>
         /// <param name="modelPath">The model file</param>
@@ -97,7 +97,7 @@ namespace Emgu.LiteRT.LM.Models
 
         /// <summary>
         /// Create the engine settings with the vision and audio backends, and 32-bit activations on the GPU. The "npu"
-        /// backend is NVIDIA's TensorRT-RTX (<see cref="NvidiaTensorRt"/>; Windows x64 with an RTX GPU): the first load
+        /// backend is NVIDIA's TensorRT-RTX (<see cref="NvidiaTensorRt"/>; Windows x64 or Linux x64 with an RTX GPU): the first load
         /// compiles the model's engines, minutes, into <see cref="TensorRtCacheFolder"/>.
         /// </summary>
         /// <param name="modelPath">The local path of the model file</param>
@@ -106,7 +106,7 @@ namespace Emgu.LiteRT.LM.Models
         protected override EngineSettings CreateEngineSettings(String modelPath, String backend)
         {
             EngineSettings settings = new EngineSettings(modelPath, backend, VisionBackend, AudioBackend);
-            // The NPU: NVIDIA's TensorRT-RTX on Windows (NvidiaTensorRt), its engines cached in a folder next to the model.
+            // The NPU: NVIDIA's TensorRT-RTX on Windows and Linux (NvidiaTensorRt), its engines cached in a folder next to the model.
             if (String.Equals(backend, "npu", StringComparison.OrdinalIgnoreCase))
             {
                 try

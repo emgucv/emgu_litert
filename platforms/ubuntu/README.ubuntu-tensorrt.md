@@ -1,0 +1,102 @@
+# NVIDIA TensorRT-RTX on Ubuntu (and WSL2)
+
+The Linux counterpart of [`platforms/windows/README.windows-tensorrt.md`](../windows/README.windows-tensorrt.md),
+which explains the backend, the measurements and the models: LiteRT's NVIDIA backend
+(`litert/vendors/nvidia`) is LiteRT-LM's `npu` backend, a compiler plugin that turns the model into
+TensorRT-RTX engines on its first load and a dispatch library that runs them on an RTX GPU. The same
+pinned sources (LiteRT-LM v0.20.1, LiteRT `28e1e805`) build it on Linux x64; nothing in the submodules
+changes.
+
+**Status (2026-12-15): Gemma 4 E2B runs on it from Emgu.LiteRT.LM on Ubuntu 26.04 under WSL2**
+(RTX 3070, Windows driver 617.42): `TestGemma4E2BChatNpu` compiled the engines through the wrapper,
+answered "Paris" then "Berlin", and loads in 3.5 s afterwards (218 MB of engines, 8 MB of runtime cache).
+No package ships the plugins for Linux yet.
+
+## Requirements
+
+- An NVIDIA RTX GPU (Turing and later; engines are built for Ampere and later) and NVIDIA's driver: on
+  WSL2 the Windows driver provides `libcuda.so.1` (`/usr/lib/wsl/lib`); install no Linux driver there.
+- **CUDA 12.9**, the toolkit only: NVIDIA's `cuda-toolkit-12-9` package (the `wsl-ubuntu` repository
+  under WSL2: `cuda-keyring`, then `sudo apt-get install cuda-toolkit-12-9`; never `cuda` or
+  `cuda-drivers` there), in `/usr/local/cuda-12.9` (else set `CUDA_HOME`). LiteRT links CUDA 12's
+  runtime (`libcudart.so.12`). Ubuntu's own `nvidia-cuda-toolkit` (12.4) is too old for TensorRT-RTX 1.7.
+- **TensorRT-RTX 1.7.1** (1.7.1.116), NVIDIA's *Linux x86_64 tarball for CUDA 12.9*
+  (`TensorRT-RTX-1.7.1.116-Linux-x86_64-cuda-12.9-Release-external.tar.zst`, from
+  developer.nvidia.com/tensorrt-rtx; an NVIDIA Developer Program account), unpacked anywhere (e.g.
+  `~/sdk/TensorRT-RTX-1.7.1.116`, holding `include` and `lib`), named by `TENSORRT_RTX_ROOT`.
+  NVIDIA lists Ubuntu 22.04 and 24.04; the tarball runs on 26.04 too.
+- clang (as for the rest of the Ubuntu build) and, on Ubuntu 26.04, an older GCC for nvcc (below).
+
+## Building
+
+The Ubuntu `bazel_build_litert` (24.04 and 26.04) builds the two plugins after the other libraries
+when it finds CUDA 12.9 and `TENSORRT_RTX_ROOT` (x86_64; `NO_TENSORRT=1` skips them), and says which
+is missing otherwise:
+
+```bash
+export TENSORRT_RTX_ROOT=~/sdk/TensorRT-RTX-1.7.1.116
+platforms/ubuntu/26.04/bazel_build_litert
+```
+
+- Targets `//litert/vendors/nvidia/compiler:compiler_plugin_so` and
+  `//litert/vendors/nvidia/dispatch:dispatch_api_so`, built in LiteRT's own workspace (the `litert`
+  submodule: LiteRT-LM's WORKSPACE declares no CUDA repository) with its own output base
+  (`bazel_output/litert_nvidia`) and `--symlink_prefix=/`, so the submodule stays clean (checked: unlike
+  on Windows, no mirror is needed).
+- Output: `lib/runtimes/ubuntu-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so` and
+  `libLiteRtDispatch_Nvidia.so` (about 78 MB each). They need `libtensorrt_rtx.so.1` and
+  `libcudart.so.12` (their only non-system `NEEDED` entries).
+- A cold build took about 31 minutes, nearly all of it one step: NVIDIA's CUDA kernels for Gemma 4's
+  head (`//litert/vendors/nvidia/trtllm:gemma4_head_kernels_cuda`).
+- **The C API addition.** As on Windows, `liblitert-lm.so` needs
+  `litert_lm_engine_settings_set_litert_compiler_lib_dir`, which LiteRT-LM's C API lacks: without the
+  compiler plugin folder LiteRT doesn't compile the model for the GPU and runs it on the CPU, quietly.
+  The script builds everything from a patched copy of the LiteRT-LM tree, `litert_lm_patched_ubuntu/`
+  (`platforms/ubuntu/stage_patched_litert_lm`, applying Windows'
+  `platforms/windows/litert_lm_patches/compiler-lib-dir.patch`; the submodule is not edited), with or
+  without the plugins. `NO_LITERT_LM_PATCHES=1` builds the pristine submodule. The first build in the
+  copy is a full one (13 minutes here, on 40 threads).
+
+### Two compiler problems on Ubuntu 26.04
+
+Both are about CUDA 12.9 being older than Ubuntu 26.04 (on 24.04 neither applies), and the script
+handles both:
+
+- **GCC 15.** CUDA 12.9's nvcc refuses host compilers newer than GCC 14 ("unsupported GNU version!
+  gcc versions later than 14 are not supported"), and LiteRT's `cuda_library` runs nvcc with the
+  default `gcc`. The script passes an older one through nvcc's `NVCC_CCBIN` environment variable
+  (`--action_env=NVCC_CCBIN=/usr/bin/g++-14`, else 13 or 12; `sudo apt install g++-14` if none). The
+  Windows build has the same problem with MSVC 19.50 (it uses VS 2022's 14.4x).
+- **glibc 2.41 and later** (26.04 has 2.43) declare `sinpi`, `sinpif`, `cospi`, `cospif`, `rsqrt`
+  and `rsqrtf` with `noexcept`; CUDA 12.9's `crt/math_functions.h` declares them without, so every
+  `.cu` file that includes `<cmath>` fails ("exception specification is incompatible with that of
+  previous function"). CUDA 13 fixed the header. Rather than editing the installed toolkit, the script
+  builds against an overlay of it (`platforms/ubuntu/cuda_glibc_overlay`, in
+  `bazel_output/cuda-12-glibc`): links to the toolkit, a copy of its `include` folder (34 MB) with
+  the six declarations fixed, and a real copy of `nvcc` (LiteRT's rule resolves nvcc with
+  `readlink -f`, and nvcc adds the include folder next to its real location).
+
+## In Emgu.LiteRT.LM
+
+Everything on Windows applies (`NvidiaTensorRt`, `Gemma4.Init(backend: "npu")`, the engine cache
+next to the model, releasing the engine before exit, speculative decoding); on Linux:
+
+- `NvidiaTensorRt.Find()` looks for the plugins in the app's folder, `nvidia/`,
+  `runtimes/linux-x64/native`, `runtimes/ubuntu-x64/native` and `runtimes/ubuntu-x64/nvidia`; for
+  `libtensorrt_rtx.so.1` next to them or the app, or in `TENSORRT_RTX_ROOT/lib`; for `libcudart.so.12`
+  there, in `CUDA_HOME/lib64` or `/usr/local/cuda-12.9/lib64`. It checks for the driver
+  (`libcuda.so.1`) and loads NVIDIA's two libraries by their full paths (`dlopen`, `RTLD_GLOBAL`): the
+  dynamic loader then resolves the plugins' `NEEDED` entries to them, whatever `LD_LIBRARY_PATH` says.
+- NVIDIA's settings go through libc's `setenv` as well as .NET's environment: .NET on Unix keeps its
+  own copy of the environment and never changes libc's, which the plugins read with `getenv`.
+- `TestGemma4E2BChatNpu` runs on Linux too (the test project copies `lib/runtimes/ubuntu-x64/nvidia`
+  into `nvidia/`): set `TENSORRT_RTX_ROOT` (and `CUDA_HOME` if CUDA 12.9 is elsewhere) and run it with
+  `-p:TestModels=true`.
+
+## Not done yet
+
+- NuGet packages for Linux (the plugins, and NVIDIA's runtimes: `libtensorrt_rtx.so.1` is 221 MB).
+- Gemma 4 E4B and 12B, speculative decoding and the measurements of the Windows README, on Linux.
+- The chat demo: `ChatModelCatalog` offers the NPU on Windows only (there is no MAUI on Linux); the
+  console `CodingAgent` uses it wherever `NvidiaTensorRt.Find()` succeeds.
+- Ubuntu 24.04 and a native (non-WSL) Linux machine weren't tried.

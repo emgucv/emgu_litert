@@ -10,24 +10,28 @@ using System.Runtime.InteropServices;
 namespace Emgu.LiteRT.LM
 {
     /// <summary>
-    /// NVIDIA's TensorRT-RTX through LiteRT-LM's NPU backend, on Windows x64 with an NVIDIA RTX GPU: LiteRT's NVIDIA compiler
-    /// plugin compiles the model into TensorRT-RTX engines on its first load (minutes; cached), and its dispatch library runs
-    /// them. On an RTX 3070 Gemma 4 E2B decoded 3.5-4x faster than on WebGPU (platforms/windows/README.windows-tensorrt.md).
+    /// NVIDIA's TensorRT-RTX through LiteRT-LM's NPU backend, on Windows x64 and Linux x64 (Ubuntu, WSL2 included) with an
+    /// NVIDIA RTX GPU: LiteRT's NVIDIA compiler plugin compiles the model into TensorRT-RTX engines on its first load (minutes;
+    /// cached), and its dispatch library runs them. On an RTX 3070 Gemma 4 E2B decoded 3.5-4x faster than on WebGPU
+    /// (platforms/windows/README.windows-tensorrt.md; Linux: platforms/ubuntu/README.ubuntu-tensorrt.md).
     /// </summary>
     /// <remarks>
     /// Needs, all found by <see cref="Find"/>:
     /// <list type="bullet">
     /// <item>the two plugins (<see cref="CompilerPluginFile"/>, <see cref="DispatchLibraryFile"/>; LiteRT on Windows only finds
-    /// them with the .so extension), which platforms/windows/bazel_build_litert.ps1 builds into lib\runtimes\win-x64\nvidia;</item>
-    /// <item>NVIDIA's tensorrt_rtx_1_7.dll (the TensorRT-RTX 1.7 SDK) and cudart64_12.dll (CUDA 12), next to the plugins or the
-    /// app, or in the SDKs' folders (TENSORRT_RTX_ROOT, CUDA_PATH_V12_9): they are loaded from there by their full paths, so the
-    /// plugins' own loads of them find them;</item>
+    /// them with the .so extension), which platforms/windows/bazel_build_litert.ps1 builds into lib\runtimes\win-x64\nvidia and
+    /// the Ubuntu bazel_build_litert into lib/runtimes/ubuntu-x64/nvidia;</item>
+    /// <item>NVIDIA's TensorRT-RTX runtime (<see cref="TensorRtLibraryFile"/>, <see cref="LinuxTensorRtLibraryFile"/>; the
+    /// TensorRT-RTX 1.7 SDK) and the CUDA 12 runtime (<see cref="CudaRuntimeFile"/>, <see cref="LinuxCudaRuntimeFile"/>), next
+    /// to the plugins or the app, or in the SDKs' folders (TENSORRT_RTX_ROOT; CUDA_PATH_V12_9 on Windows, CUDA_HOME and
+    /// /usr/local/cuda-12.9 on Linux): they are loaded from there by their full paths, so the plugins' own loads of them find
+    /// them;</item>
     /// <item>a liblitert-lm that can set the compiler plugin folder (<see cref="LiteRtLmInvoke.SupportsCompilerLibDir"/>: Emgu's
-    /// Windows build).</item>
+    /// Windows and Ubuntu builds).</item>
     /// </list>
     /// The plugins read their settings with the C runtime's getenv, which doesn't see variables .NET sets after the process
-    /// started: <see cref="Configure"/> sets them through the C runtime (ucrtbase's _putenv_s; the plugins use that shared
-    /// runtime). They are process-wide: one TensorRT-RTX engine at a time.
+    /// started: <see cref="Configure"/> sets them through the C runtime too (ucrtbase's _wputenv_s on Windows, libc's setenv
+    /// on Linux). They are process-wide: one TensorRT-RTX engine at a time.
     /// </remarks>
     public static class NvidiaTensorRt
     {
@@ -37,11 +41,17 @@ namespace Emgu.LiteRT.LM
         /// <summary>LiteRT's NVIDIA dispatch library</summary>
         public const String DispatchLibraryFile = "libLiteRtDispatch_Nvidia.so";
 
-        /// <summary>NVIDIA's TensorRT-RTX runtime (the TensorRT-RTX 1.7 SDK's bin)</summary>
+        /// <summary>NVIDIA's TensorRT-RTX runtime on Windows (the TensorRT-RTX 1.7 SDK's bin)</summary>
         public const String TensorRtLibraryFile = "tensorrt_rtx_1_7.dll";
 
-        /// <summary>The CUDA 12 runtime (CUDA 12.9's bin)</summary>
+        /// <summary>The CUDA 12 runtime on Windows (CUDA 12.9's bin)</summary>
         public const String CudaRuntimeFile = "cudart64_12.dll";
+
+        /// <summary>NVIDIA's TensorRT-RTX runtime on Linux (the TensorRT-RTX 1.7 SDK's lib; its soname)</summary>
+        public const String LinuxTensorRtLibraryFile = "libtensorrt_rtx.so.1";
+
+        /// <summary>The CUDA 12 runtime on Linux (CUDA 12.9's lib64; its soname)</summary>
+        public const String LinuxCudaRuntimeFile = "libcudart.so.12";
 
         /// <summary>
         /// What <see cref="Find"/> found: the plugins' folder and NVIDIA's two DLLs, or why TensorRT-RTX can't run.
@@ -51,10 +61,10 @@ namespace Emgu.LiteRT.LM
             /// <summary>The folder of the two plugins, for EngineSettings.LitertDispatchLibDir and LitertCompilerLibDir; null if not found</summary>
             public String PluginFolder { get; internal set; }
 
-            /// <summary>The full path of tensorrt_rtx_1_7.dll; null if not found</summary>
+            /// <summary>The full path of the TensorRT-RTX runtime (tensorrt_rtx_1_7.dll, libtensorrt_rtx.so.1); null if not found</summary>
             public String TensorRtLibrary { get; internal set; }
 
-            /// <summary>The full path of cudart64_12.dll; null if not found</summary>
+            /// <summary>The full path of the CUDA 12 runtime (cudart64_12.dll, libcudart.so.12); null if not found</summary>
             public String CudaRuntime { get; internal set; }
 
             /// <summary>Why TensorRT-RTX can't run here, or null if everything was found</summary>
@@ -76,9 +86,11 @@ namespace Emgu.LiteRT.LM
             if (_found != null && (extraFolders == null || extraFolders.Length == 0))
                 return _found;
             Installation result = new Installation();
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.ProcessArchitecture != Architecture.X64)
+            bool windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+            bool linux = RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
+            if (!(windows || linux) || RuntimeInformation.ProcessArchitecture != Architecture.X64)
             {
-                result.Problem = "NVIDIA TensorRT-RTX runs on Windows x64 only";
+                result.Problem = "NVIDIA TensorRT-RTX runs on Windows x64 and Linux x64 only";
                 return Remember(result, extraFolders);
             }
             List<String> folders = new List<String>();
@@ -87,8 +99,17 @@ namespace Emgu.LiteRT.LM
             String app = AppContext.BaseDirectory;
             folders.Add(app);
             folders.Add(Path.Combine(app, "nvidia"));
-            folders.Add(Path.Combine(app, "runtimes", "win-x64", "native"));
-            folders.Add(Path.Combine(app, "runtimes", "win-x64", "nvidia"));
+            if (windows)
+            {
+                folders.Add(Path.Combine(app, "runtimes", "win-x64", "native"));
+                folders.Add(Path.Combine(app, "runtimes", "win-x64", "nvidia"));
+            }
+            else
+            {
+                folders.Add(Path.Combine(app, "runtimes", "linux-x64", "native"));
+                folders.Add(Path.Combine(app, "runtimes", "ubuntu-x64", "native"));
+                folders.Add(Path.Combine(app, "runtimes", "ubuntu-x64", "nvidia"));
+            }
             foreach (String folder in folders)
             {
                 if (!String.IsNullOrEmpty(folder) && File.Exists(Path.Combine(folder, CompilerPluginFile)) && File.Exists(Path.Combine(folder, DispatchLibraryFile)))
@@ -102,6 +123,8 @@ namespace Emgu.LiteRT.LM
                 result.Problem = String.Format("the NVIDIA plugins ({0}, {1}) aren't in the app", CompilerPluginFile, DispatchLibraryFile);
                 return Remember(result, extraFolders);
             }
+            if (linux)
+                return Remember(FindLinux(result, app), extraFolders);
             List<String> dllFolders = new List<String> { result.PluginFolder, app };
             String trtRoot = Environment.GetEnvironmentVariable("TENSORRT_RTX_ROOT");
             if (!String.IsNullOrEmpty(trtRoot))
@@ -118,7 +141,7 @@ namespace Emgu.LiteRT.LM
             else if (result.CudaRuntime == null)
                 result.Problem = String.Format("{0} (CUDA 12) wasn't found next to the app, in CUDA_PATH_V12_9 or in CUDA 12.9's default folder", CudaRuntimeFile);
             else if (!LiteRtLmInvoke.SupportsCompilerLibDir)
-                result.Problem = "this liblitert-lm can't set the compiler plugin folder (Emgu's Windows build adds it)";
+                result.Problem = "this liblitert-lm can't set the compiler plugin folder (Emgu's Windows and Ubuntu builds add it)";
             // CUDA's driver API, installed with NVIDIA's display driver only (cudart64_12.dll loads without it).
             else if (LoadLibraryW("nvcuda.dll") == IntPtr.Zero)
                 result.Problem = "no NVIDIA driver (nvcuda.dll): TensorRT-RTX needs an NVIDIA RTX GPU";
@@ -128,6 +151,38 @@ namespace Emgu.LiteRT.LM
                 result.Problem = String.Format("{0} doesn't load (error {1})", result.TensorRtLibrary, Marshal.GetLastWin32Error());
             // Both stay loaded (never freed): the plugins' loads by name find them.
             return Remember(result, extraFolders);
+        }
+
+        // Linux: NVIDIA's libraries by their sonames (the plugins' DT_NEEDED), loaded RTLD_GLOBAL by their full paths: the
+        // dynamic loader then resolves the plugins' needs to these copies, whatever LD_LIBRARY_PATH says.
+        private static Installation FindLinux(Installation result, String app)
+        {
+            List<String> folders = new List<String> { result.PluginFolder, app };
+            String trtRoot = Environment.GetEnvironmentVariable("TENSORRT_RTX_ROOT");
+            if (!String.IsNullOrEmpty(trtRoot))
+                folders.Add(Path.Combine(trtRoot, "lib"));
+            String cudaHome = Environment.GetEnvironmentVariable("CUDA_HOME");
+            if (!String.IsNullOrEmpty(cudaHome))
+                folders.Add(Path.Combine(cudaHome, "lib64"));
+            folders.Add("/usr/local/cuda-12.9/lib64");
+            folders.Add("/usr/local/cuda-12/lib64");
+            result.TensorRtLibrary = FirstExisting(folders, LinuxTensorRtLibraryFile);
+            result.CudaRuntime = FirstExisting(folders, LinuxCudaRuntimeFile);
+            if (result.TensorRtLibrary == null)
+                result.Problem = String.Format("{0} (NVIDIA's TensorRT-RTX 1.7 SDK) wasn't found next to the app or in TENSORRT_RTX_ROOT/lib", LinuxTensorRtLibraryFile);
+            else if (result.CudaRuntime == null)
+                result.Problem = String.Format("{0} (CUDA 12) wasn't found next to the app, in CUDA_HOME/lib64 or /usr/local/cuda-12.9/lib64", LinuxCudaRuntimeFile);
+            else if (!LiteRtLmInvoke.SupportsCompilerLibDir)
+                result.Problem = "this liblitert-lm can't set the compiler plugin folder (Emgu's Windows and Ubuntu builds add it)";
+            // CUDA's driver API, from NVIDIA's display driver (on WSL2 /usr/lib/wsl/lib, on the loader's path).
+            else if (DlOpen("libcuda.so.1") == IntPtr.Zero)
+                result.Problem = "no NVIDIA driver (libcuda.so.1): TensorRT-RTX needs an NVIDIA RTX GPU";
+            else if (DlOpen(result.CudaRuntime) == IntPtr.Zero)
+                result.Problem = String.Format("{0} doesn't load ({1})", result.CudaRuntime, DlError());
+            else if (DlOpen(result.TensorRtLibrary) == IntPtr.Zero)
+                result.Problem = String.Format("{0} doesn't load ({1})", result.TensorRtLibrary, DlError());
+            // All stay loaded (never closed).
+            return result;
         }
 
         private static Installation Remember(Installation result, String[] extraFolders)
@@ -195,15 +250,45 @@ namespace Emgu.LiteRT.LM
             settings.LitertCompilerLibDir = found.PluginFolder;
         }
 
-        // Both copies of the environment: Windows' (SetEnvironmentVariable, what .NET and LoadLibrary see) and the C runtime's
-        // (_wputenv_s: what getenv, i.e. the plugins, see).
+        // Both copies of the environment: .NET's (Environment.SetEnvironmentVariable; on Windows also the OS's, what LoadLibrary
+        // sees) and the C runtime's, what getenv, i.e. the plugins, see: _wputenv_s on Windows, setenv on Linux (.NET on Unix
+        // keeps its own copy and never changes libc's environ).
         private static void SetNativeEnvironment(String name, String value)
         {
             Environment.SetEnvironmentVariable(name, value);
-            int error = _wputenv_s(name, value);
-            if (error != 0)
-                throw new InvalidOperationException(String.Format("_wputenv_s({0}) failed: {1}", name, error));
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                int error = _wputenv_s(name, value);
+                if (error != 0)
+                    throw new InvalidOperationException(String.Format("_wputenv_s({0}) failed: {1}", name, error));
+            }
+            else if (setenv(name, value, 1) != 0)
+                throw new InvalidOperationException(String.Format("setenv({0}) failed: {1}", name, Marshal.GetLastWin32Error()));
         }
+
+        private const int RtldNow = 0x002;
+        private const int RtldGlobal = 0x100;
+
+        private static IntPtr DlOpen(String path)
+        {
+            return dlopen(path, RtldNow | RtldGlobal);
+        }
+
+        private static String DlError()
+        {
+            IntPtr message = dlerror();
+            return message == IntPtr.Zero ? "unknown error" : Marshal.PtrToStringAnsi(message);
+        }
+
+        // glibc 2.34 and later have dlopen in libc.so.6 itself (Ubuntu 22.04 and later); older ones only in libdl.so.2.
+        [DllImport("libc.so.6", CharSet = CharSet.Ansi, BestFitMapping = false)]
+        private static extern IntPtr dlopen(String path, int mode);
+
+        [DllImport("libc.so.6")]
+        private static extern IntPtr dlerror();
+
+        [DllImport("libc.so.6", CharSet = CharSet.Ansi, BestFitMapping = false, SetLastError = true)]
+        private static extern int setenv(String name, String value, int overwrite);
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr LoadLibraryW(String fileName);

@@ -193,7 +193,7 @@ namespace Emgu.LiteRT.LM
         /// <see cref="NvidiaTensorRt"/>); without it such a model runs on the CPU.
         /// </summary>
         /// <remarks>
-        /// Not in LiteRT-LM's C API: the Windows build adds it (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).
+        /// Not in LiteRT-LM's C API: the Windows and Ubuntu builds add it (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).
         /// Setting it with another liblitert-lm throws NotSupportedException; <see cref="LiteRtLmInvoke.SupportsCompilerLibDir"/>
         /// tells beforehand.
         /// </remarks>
@@ -203,7 +203,7 @@ namespace Emgu.LiteRT.LM
             set
             {
                 if (!LiteRtLmInvoke.SupportsCompilerLibDir)
-                    throw new NotSupportedException("This liblitert-lm can't set the compiler plugin folder: only the Windows build adds that to LiteRT-LM's C API (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).");
+                    throw new NotSupportedException("This liblitert-lm can't set the compiler plugin folder: only Emgu's Windows and Ubuntu builds add that to LiteRT-LM's C API (platforms/windows/litert_lm_patches/compiler-lib-dir.patch).");
                 LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_engine_settings_set_litert_compiler_lib_dir(_ptr, LiteRtLmInvoke.ToUtf8(value)), "litert_lm_engine_settings_set_litert_compiler_lib_dir");
                 _litertCompilerLibDir = value;
             }
@@ -512,7 +512,7 @@ namespace Emgu.LiteRT.LM
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_litert_dispatch_lib_dir(IntPtr settings, byte[] libDir);
 
-        // Emgu's Windows build only (platforms/windows/litert_lm_patches/compiler-lib-dir.patch): see SupportsCompilerLibDir.
+        // Emgu's Windows and Ubuntu builds only (platforms/windows/litert_lm_patches/compiler-lib-dir.patch): see SupportsCompilerLibDir.
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_engine_settings_set_litert_compiler_lib_dir(IntPtr settings, byte[] libDir);
 

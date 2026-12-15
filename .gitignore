@@ -24,6 +24,8 @@ obj/
 /t/
 # Patched copy of the LiteRT-LM tree used by the Debian Bazel build scripts
 /litert_lm_patched/
+# Patched copy of the LiteRT-LM tree used by the Ubuntu Bazel build scripts (platforms/ubuntu/stage_patched_litert_lm)
+/litert_lm_patched_ubuntu/
 # Source staging, downloads, and native outputs for the Windows GPU build script.
 /.tmp/wgpu/
 

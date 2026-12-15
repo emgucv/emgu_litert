@@ -1,0 +1,28 @@
+#!/bin/bash
+# Sourced by platforms/ubuntu/{24.04,26.04}/bazel_build_litert (from the repository root, with WORKSPACE_DIR=LiteRT-LM set):
+# stages a patched copy of the LiteRT-LM tree and points WORKSPACE_DIR at it, the way platforms/macos/stage_patched_litert_lm
+# and platforms/windows/bazel_build_litert.ps1 do (the submodule itself is never edited).
+#
+# The patches (UBUNTU_LITERT_LM_PATCHES below) are shared with the Windows build: compiler-lib-dir.patch adds
+# litert_lm_engine_settings_set_litert_compiler_lib_dir to LiteRT-LM's C API, which the NPU backend (NVIDIA's TensorRT-RTX,
+# Emgu.LiteRT.LM's NvidiaTensorRt) needs: without the compiler plugin folder LiteRT doesn't compile the model for the GPU
+# and runs it on the CPU, quietly (platforms/ubuntu/README.ubuntu-tensorrt.md).
+#
+# The copy sits next to the submodule (litert_lm_patched_ubuntu/; the Debian scripts use litert_lm_patched/ with their own
+# patches) and is made again only when the pinned commit or a patch changed, so the unchanged files keep their modification
+# times. Delete it to start over. Bazel names its output folder after the workspace path, so the first build is a full one.
+PATCHED_DIR=litert_lm_patched_ubuntu
+UBUNTU_LITERT_LM_PATCHES="platforms/windows/litert_lm_patches/compiler-lib-dir.patch"
+PATCH_STATE="$(git -C $WORKSPACE_DIR rev-parse HEAD) $(sha256sum $UBUNTU_LITERT_LM_PATCHES | awk '{print $1}' | tr '\n' ' ')"
+if [ "$(cat $PATCHED_DIR/.patch-state 2>/dev/null)" != "$PATCH_STATE" ]; then
+    echo "Staging the patched LiteRT-LM tree in $PATCHED_DIR"
+    mkdir -p $PATCHED_DIR
+    rsync -a --delete --exclude=/.git --exclude='/bazel-*' --exclude=/tfliteextern --exclude=/omniextern \
+        --exclude=/omniextern_linux --exclude=/.patch-state $WORKSPACE_DIR/ $PATCHED_DIR/ || exit 1
+    for PATCH_FILE in $UBUNTU_LITERT_LM_PATCHES; do
+        patch -p1 -d $PATCHED_DIR < $PATCH_FILE || { echo "Could not apply $PATCH_FILE to $PATCHED_DIR (is the LiteRT-LM pin the one the patch was made for?)"; exit 1; }
+        patch -R -p1 -d $PATCHED_DIR --dry-run < $PATCH_FILE >/dev/null || { echo "$PATCH_FILE was not applied to $PATCHED_DIR"; exit 1; }
+    done
+    echo "$PATCH_STATE" > $PATCHED_DIR/.patch-state
+fi
+WORKSPACE_DIR=$PATCHED_DIR

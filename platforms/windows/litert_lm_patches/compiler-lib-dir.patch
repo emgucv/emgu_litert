@@ -39,8 +39,8 @@ diff --git a/c/engine.h b/c/engine.h
 +//   `settings` or `lib_dir` is NULL.
 +//
 +// Emgu (platforms/windows/litert_lm_patches/compiler-lib-dir.patch): not in
-+// LiteRT-LM's C API (v0.20.1, nor its 0.21.0 nightlies); the Windows build
-+// only.
++// LiteRT-LM's C API (v0.20.1, nor its 0.21.0 nightlies); Emgu's Windows and
++// Ubuntu builds only.
 +LITERT_LM_C_API_EXPORT
 +LiteRtLmStatusCode litert_lm_engine_settings_set_litert_compiler_lib_dir(
 +    LiteRtLmEngineSettings* settings, const char* lib_dir);
