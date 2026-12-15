@@ -13,8 +13,8 @@ namespace Emgu.LiteRT.Models
     /// </summary>
     public static class FaceModelFiles
     {
-        /// <summary>Where Google serves the bundle</summary>
-        public const string Url = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task";
+        /// <summary>Where Google serves the bundle (the numbered folder 1, the same file as "latest" on 2026-12-15, which Google can replace)</summary>
+        public const string Url = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
         /// <summary>Its SHA-256 (upper case)</summary>
         public const string Sha256 = "64184E229B263107BC2B804C6625DB1341FF2BB731874B0BCC2FE6544E0BC9FF";
         /// <summary>Its size in bytes</summary>

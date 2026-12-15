@@ -407,7 +407,8 @@ namespace Emgu.LiteRT.LM.Models
             get
             {
                 return new DownloadableFile(
-                    "https://huggingface.co/litert-community/parakeet-tdt-0.6b-v3/resolve/main/parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm",
+                    // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+                    "https://huggingface.co/litert-community/parakeet-tdt-0.6b-v3/resolve/d4eae169c98e8e74706426bf2f81c5402fdf2ae6/parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm",
                     LanguageModel.DefaultLocalSubfolder,
                     "66c5a74cf6c2c1d2b990901f6cece5bb53e3214dbceafa0989900a6f0eeb3504");
             }

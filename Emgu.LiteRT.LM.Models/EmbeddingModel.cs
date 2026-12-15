@@ -379,7 +379,8 @@ namespace Emgu.LiteRT.LM.Models
             get
             {
                 return new DownloadableFile(
-                    "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/main/embeddinggemma-2-text-270m.litertlm",
+                    // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+                    "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm",
                     LanguageModel.DefaultLocalSubfolder,
                     "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb");
             }
@@ -426,7 +427,8 @@ namespace Emgu.LiteRT.LM.Models
             get
             {
                 return new DownloadableFile(
-                    "https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm/resolve/main/embeddinggemma-2-text-vision-440m.litertlm",
+                    // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+                    "https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm/resolve/538e6574db281b4fe17993a3212f10c73bd678c6/embeddinggemma-2-text-vision-440m.litertlm",
                     LanguageModel.DefaultLocalSubfolder,
                     "92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0");
             }
@@ -464,7 +466,8 @@ namespace Emgu.LiteRT.LM.Models
             get
             {
                 return new DownloadableFile(
-                    "https://huggingface.co/litert-community/embeddinggemma-2-740m-litert-lm/resolve/main/embeddinggemma-2-740m.litertlm",
+                    // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+                    "https://huggingface.co/litert-community/embeddinggemma-2-740m-litert-lm/resolve/8e39b14c46793eb93dbcda2aa21c6c7bf9779689/embeddinggemma-2-740m.litertlm",
                     LanguageModel.DefaultLocalSubfolder,
                     "e7a8a2204b91e0f96e92960e84a09a89212e1633dcb7575a9bf3378b4df77f4c");
             }

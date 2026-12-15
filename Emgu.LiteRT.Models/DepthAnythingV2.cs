@@ -35,7 +35,8 @@ namespace Emgu.LiteRT.Models
         /// (99.5 MB) on the GPU and as fast there, a quarter of the download.
         /// </summary>
         public static DownloadableFile ModelFile => new DownloadableFile(
-            "https://huggingface.co/litert-community/depth-anything-v2-small/resolve/main/tflite/depth_anything_v2_small_wi8_afp32.tflite",
+            // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+            "https://huggingface.co/litert-community/depth-anything-v2-small/resolve/3bcf9458f0491af76e60346ab3cd2d2cd4bbc566/tflite/depth_anything_v2_small_wi8_afp32.tflite",
             "DepthAnythingV2",
             "f74509422e4a9270a354b249a9193abdd4903354be63701262238a7f4b869611");
 

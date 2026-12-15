@@ -28,7 +28,8 @@ namespace Emgu.LiteRT.LM.Models
             get
             {
                 return new DownloadableFile(
-                    "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/main/gemma-4-12B-it.litertlm",
+                    // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+                    "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/b1a0eaf69dc0e624ba7372a3e9a83d75f08a449d/gemma-4-12B-it.litertlm",
                     DefaultLocalSubfolder,
                     "58fd31b778ca2c21c80d634fb34fc5a89d11d563a38dfd3cbf1b40dbf252a8b6");
             }

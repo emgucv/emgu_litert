@@ -35,7 +35,8 @@ namespace Emgu.LiteRT.Models
 
         /// <summary>The model file (13.4 MB, FP16 weights).</summary>
         public static DownloadableFile ModelFile => new DownloadableFile(
-            "https://huggingface.co/litert-community/Speaker-Diarization-LiteRT/resolve/main/wespeaker_emb_fp16.tflite",
+            // Pinned to a revision (2026-12-15): litert-community replaces files in place (Gemma 4 E2B and E4B on 2026-12-14).
+            "https://huggingface.co/litert-community/Speaker-Diarization-LiteRT/resolve/e42b3797b1f517063b05b84997926d27bede7628/wespeaker_emb_fp16.tflite",
             "SpeakerDiarization",
             "4853c284fdb3e39bd41f692d0bc3fd5068bf78782792d8ef02a3283c9d97554d");
 
