@@ -94,9 +94,43 @@ next to the model, releasing the engine before exit, speculative decoding); on L
   into `nvidia/`): set `TENSORRT_RTX_ROOT` (and `CUDA_HOME` if CUDA 12.9 is elsewhere) and run it with
   `-p:TestModels=true`.
 
+## Results (2026-12-16, Gemma 4 E2B, RTX 3070, WSL2)
+
+The Windows README's measurements, repeated on Ubuntu 26.04 under WSL2 on the same PC (2x Xeon Silver 4210, 40 threads
+visible to WSL2, 93 GB) and the same model file (the pinned `0cf3bf1b` Gemma 4 E2B): LiteRT-LM's command-line tool
+(`//runtime/engine:litert_lm_advanced_main`, built from the patched tree `litert_lm_patched_ubuntu` with
+`bazel build -c opt --config=linux`, 7 minutes on top of the Ubuntu build's cache), NVIDIA's workloads and settings
+(`litert/vendors/nvidia/benchmark`: `workloads.json`, `env.sh`): "1K" = a 1,024-token prompt, 256 tokens decoded, 2,048
+context; "8K" = 8,192 / 256 / 9,216; prefill batch 1,024, no speculative decoding. One unmeasured preparation run per
+backend and workload, then the median of 3 iterations (the CLI's own report). The GPU had no other compute work (2.5 GB in
+use by the Windows desktop).
+
+| Setup | 1K prefill | 1K decode | 1K first token | 8K prefill | 8K decode | 8K first token |
+|---|---:|---:|---:|---:|---:|---:|
+| **TensorRT-RTX** (`npu`), Ubuntu | **15,495 tok/s** | **232.7 tok/s** | **0.07 s** | **13,533 tok/s** | **196.5 tok/s** | **0.61 s** |
+| TensorRT-RTX (`npu`), Windows (2026-12-06) | 13,161 | 225.3 | 0.08 s | 11,216 | 197.9 | 0.74 s |
+| CPU, Ubuntu | 238 | 10.1 | 4.40 s | 139 | 7.3 | 59.0 s |
+| CPU, Windows (2026-12-06) | 238 | 8.9 | 4.41 s | 137 | 7.1 | 60.0 s |
+
+- TensorRT-RTX against the CPU on Ubuntu: prefill 65x (1K) and 97x (8K) faster, decoding 23x and 27x, the first token in
+  0.07 s instead of 4.4 s, and 0.6 s instead of 59 s.
+- WSL2 costs the NPU nothing measurable: prefill was 15-20% faster than on Windows, decoding within 4%. The CPU is
+  the same on both (the CLI's default, 4 threads).
+- The first 1K run compiled the engines in about 3 minutes; the 8K preparation run compiled those of the 9,216 context;
+  the measured runs found them ("AOT cache hit").
+- **The plugins search `/usr/lib/x86_64-linux-gnu` before `LD_LIBRARY_PATH`.** LiteRT links both with
+  `-Wl,-rpath,/usr/lib/x86_64-linux-gnu` (`litert/vendors/nvidia/{compiler,dispatch}/BUILD`), as a DT_RPATH, which the
+  dynamic loader tries before `LD_LIBRARY_PATH`. On this machine that folder holds Ubuntu's own CUDA 12.4 `libcudart.so.12`
+  (`libcudart12`) and the native-Linux driver's `libcuda.so.1` (`libnvidia-compute-580`, which doesn't work under WSL2), so
+  the CLI's first runs compiled nothing ("no CUDA-capable device is detected") and ran on the CPU, quietly. Loading the right
+  libraries first fixed it: `LD_PRELOAD=/usr/lib/wsl/lib/libcuda.so.1:/usr/local/cuda-12.9/lib64/libcudart.so.12:<SDK>/lib/libtensorrt_rtx.so.1`.
+  Emgu.LiteRT.LM does the same by itself (`NvidiaTensorRt` loads them by full path before the plugins), so it isn't affected.
+- A second LiteRT environment logs "NPU accelerator could not be loaded and registered" after the engines are loaded;
+  the model still runs on TensorRT-RTX (the dispatch's log lines, "AOT cache hit", and the speeds).
+
 ## Not done yet
 
-- Gemma 4 E4B and 12B, speculative decoding and the measurements of the Windows README, on Linux.
+- Gemma 4 E4B and 12B, and speculative decoding, on Linux (Gemma 4 E2B's 1K and 8K measurements are above).
 - The chat demo: `ChatModelCatalog` offers the NPU on Windows only (there is no MAUI on Linux); the
   console `CodingAgent` uses it wherever `NvidiaTensorRt.Find()` succeeds.
 - Ubuntu 24.04 and a native (non-WSL) Linux machine weren't tried.
