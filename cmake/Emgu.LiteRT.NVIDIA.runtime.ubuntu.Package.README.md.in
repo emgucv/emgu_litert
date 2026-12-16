@@ -1,0 +1,20 @@
+## About this package
+
+LiteRT's NVIDIA compiler plugin and dispatch library, built from LiteRT's source (`litert/vendors/nvidia`), for Emgu.LiteRT.LM on Ubuntu x64: they run LiteRT-LM models on NVIDIA RTX GPUs through NVIDIA's TensorRT for RTX, as LiteRT-LM's "npu" backend.
+
+```csharp
+using (Gemma4E2B model = new Gemma4E2B())
+{
+    // NvidiaTensorRt.Find() tells whether it can run here (and why not).
+    await model.Init(backend: "npu");
+    ...
+}
+```
+
+- Models: Gemma 4 E2B, E4B and 12B (NVIDIA's partition policy is Gemma 4's).
+- The first load compiles the model's TensorRT-RTX engines (minutes), kept next to the model file; later loads take seconds. Dispose the model before the app exits: TensorRT-RTX saves its runtime cache then.
+- Needs an NVIDIA RTX GPU (Turing or later) and its display driver (`libcuda.so.1`; under WSL2 the Windows driver provides it). NVIDIA's runtimes come from the dependencies: `${EMGU_TENSORRT_RTX_LINUX_NUGET_ID}` (TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION}) and `${EMGU_CUDART_LINUX_NUGET_ID}` (`libcudart.so.12`), under NVIDIA's license agreements.
+- Built and tried on Ubuntu 26.04 under WSL2 with an RTX 3070: Gemma 4 E2B on the "npu" backend.
+
+For more information, please visit
+<${EMGUTF_MAIN_WEB_URL}>

@@ -52,6 +52,17 @@ add_subdirectory(Emgu.LiteRT.runtime.ubuntu)
 add_subdirectory(Emgu.LiteRT.LM.runtime.ubuntu)
 add_subdirectory(Emgu.TF.Lite.runtime.ubuntu)
 
+# NVIDIA TensorRT-RTX on Ubuntu x64 (after the Ubuntu packages, whose LiteRT-LM package the plugins' package depends on).
+IF(HAVE_LINUX_CUDART_12)
+  add_subdirectory(Emgu.runtime.linux.cuda.rt)
+ENDIF()
+IF(HAVE_LINUX_TENSORRT_RTX)
+  add_subdirectory(Emgu.runtime.linux.tensorrt.rtx)
+ENDIF()
+IF(HAVE_UBUNTU_LITERT_NVIDIA)
+  add_subdirectory(Emgu.LiteRT.NVIDIA.runtime.ubuntu)
+ENDIF()
+
 add_subdirectory(Emgu.LiteRT.runtime.debian-arm)
 add_subdirectory(Emgu.LiteRT.runtime.debian-arm64)
 add_subdirectory(Emgu.LiteRT.LM.runtime.debian-arm64)

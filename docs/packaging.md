@@ -69,6 +69,37 @@ The NuGet packages, the native runtime packages and their add-ons, and versionin
   application with material functionality of its own (the CUDA EULA lists the CUDA runtime as redistributable); neither speaks
   of packages for other developers. Emgu CV ships its CUDA packages the same way.
 
+## NVIDIA TensorRT-RTX packages (Ubuntu x64)
+
+The same three packages for Ubuntu x64 (2026-12-15), built by CMake on Linux when their files are there (`HAVE_LINUX_CUDART_12`,
+`HAVE_LINUX_TENSORRT_RTX`, `HAVE_UBUNTU_LITERT_NVIDIA`; see `platforms/ubuntu/README.ubuntu-tensorrt.md` for building the plugins):
+
+- **`Emgu.LiteRT.NVIDIA.runtime.ubuntu-<version>-x64`** (`EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID`, versioned with the LiteRT-LM
+  packages): the two plugins from `lib/runtimes/ubuntu-x64/nvidia` in `runtimes/ubuntu-x64/native`, with the `UseRidGraph` props
+  of the other Ubuntu packages. It depends on the matching `Emgu.LiteRT.LM.runtime.ubuntu-<version>-x64` (the patched
+  `liblitert-lm.so`) and on NVIDIA's runtimes, which aren't tied to a distro, so their packages are named `linux` and put their
+  files in `runtimes/linux-x64/native`:
+- **`Emgu.runtime.linux.tensorrt.rtx`** (`EMGU_TENSORRT_RTX_LINUX_NUGET_ID`): `libtensorrt_rtx.so.1` (221 MB, 88 MB packed)
+  from the SDK's `lib` folder (`TENSORRT_RTX_ROOT` or `-DEMGU_TENSORRT_RTX_ROOT`), versioned as TensorRT-RTX (1.7.1.116); it
+  needs no other NVIDIA library. NVIDIA's agreement is the Windows package's `LICENSE.txt` (one agreement for every platform),
+  copied by CMake.
+- **`Emgu.runtime.linux.cuda.rt`** (`EMGU_CUDART_LINUX_NUGET_ID`): `libcudart.so.12` from `CUDA_HOME` or
+  `/usr/local/cuda-12.9`, versioned as the runtime library (`version.json`'s `cuda_cudart`, 12.9.79), with the toolkit's
+  `EULA.txt` as `CUDA_EULA.txt`; the plugin package depends on `[12.9.79,13.0)`.
+- `NvidiaTensorRt.Find` looks for NVIDIA's libraries in the plugin folder, the app's folder and `runtimes/linux-x64/native`
+  before `TENSORRT_RTX_ROOT` and CUDA's folders.
+- Checked 2026-12-15 on Ubuntu 26.04 (WSL2, RTX 3070): a new console app referencing only `Emgu.LiteRT.LM.Models` and the
+  plugin package (local packages and nuget.org), with `TENSORRT_RTX_ROOT` and `CUDA_HOME` unset, built with
+  `-r ubuntu-x64 -p:UseRidGraph=true`: every native file came from the packages, `NvidiaTensorRt.Find` took NVIDIA's from
+  next to the app, and Gemma 4 E2B answered on the NPU (3.8 s to load from the engine cache).
+- **Built without a runtime identifier it fails, as every Ubuntu package does there (open):** the app's RID is
+  `ubuntu.26.04-x64`, and the RID graph of Ubuntu's own .NET 10 (`/usr/lib/dotnet`) knows only
+  `ubuntu.26.04-x64 -> linux-x64 -> ...`, without `ubuntu-x64`, so the host matches the `linux-x64` files (NVIDIA's runtimes) and
+  none of `runtimes/ubuntu-x64/native` (`libLiteRt.so`, `liblitert-lm.so`, the plugins): `DllImport("liblitert-lm")` fails
+  (`COREHOST_TRACE=1` shows "Filtering RID assets" with no match). Ubuntu's SDK also rejects `-r ubuntu-x64` unless
+  `UseRidGraph` is set on the command line. The test project doesn't see this: it copies `lib/runtimes/ubuntu-x64/native` next
+  to the tests.
+
 ## GPU accelerator packages (OpenCL, Metal)
 
 - **Android, OpenCL.** LiteRT's OpenCL accelerator `libLiteRtOpenClAccelerator.so` is a LiteRT-LM prebuilt

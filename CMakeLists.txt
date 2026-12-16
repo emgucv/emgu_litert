@@ -754,7 +754,7 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   ENDIF()
   SET(EMGU_TENSORRT_RTX_ROOT "$ENV{TENSORRT_RTX_ROOT}" CACHE PATH "NVIDIA TensorRT for RTX SDK (the folder with bin, include and lib), for Emgu.runtime.windows.tensorrt.rtx")
   SET(HAVE_WINDOWS_TENSORRT_RTX OFF)
-  IF(WIN32 AND EMGU_TENSORRT_RTX_ROOT AND EXISTS "${EMGU_TENSORRT_RTX_ROOT}/include/NvInferVersion.h")
+  IF(EMGU_TENSORRT_RTX_ROOT AND EXISTS "${EMGU_TENSORRT_RTX_ROOT}/include/NvInferVersion.h")
     FILE(STRINGS "${EMGU_TENSORRT_RTX_ROOT}/include/NvInferVersion.h" EMGU_TRT_RTX_VERSION_LINES REGEX "^#define TRT_(MAJOR|MINOR|PATCH|BUILD)_RTX ")
     FOREACH(EMGU_TRT_PART MAJOR MINOR PATCH BUILD)
       STRING(REGEX MATCH "TRT_${EMGU_TRT_PART}_RTX ([0-9]+)" EMGU_TRT_MATCH "${EMGU_TRT_RTX_VERSION_LINES}")
@@ -765,7 +765,7 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
     # The SDK this repository's plugins link: the build for CUDA 12 (cudart64_12.dll).
     SET(EMGU_TENSORRT_RTX_CUDA_VERSION "12")
     FILE(TO_CMAKE_PATH "${EMGU_TENSORRT_RTX_ROOT}" EMGU_TENSORRT_RTX_ROOT_NUSPEC)
-    IF(EXISTS "${EMGU_TENSORRT_RTX_ROOT}/bin/tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll")
+    IF(WIN32 AND EXISTS "${EMGU_TENSORRT_RTX_ROOT}/bin/tensorrt_rtx_${EMGU_TENSORRT_RTX_DLL_SUFFIX}.dll")
       SET(HAVE_WINDOWS_TENSORRT_RTX ON)
       MESSAGE(STATUS "TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION} found in ${EMGU_TENSORRT_RTX_ROOT}: building ${EMGU_TENSORRT_RTX_NUGET_ID}")
     ENDIF()
@@ -837,6 +837,45 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   # it - see EMGU_LITERT_LM_UBUNTU_NUGET_DEPENDENCY below.
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_ID "${EMGU_LITERT_NUGET_ID}.LM.runtime.${NUGET_NATIVE_PLATFORM_ID_UBUNTU}")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_TITLE "Native runtime (liblitert-lm) of ${EMGU_LITERT_NUGET_TITLE} for Ubuntu")
+
+  # NVIDIA TensorRT-RTX on Ubuntu x64 (platforms/ubuntu/README.ubuntu-tensorrt.md), as on Windows above:
+  # Emgu.LiteRT.NVIDIA.runtime.ubuntu-<version>-x64, LiteRT's NVIDIA plugins (lib/runtimes/ubuntu-x64/nvidia, built by
+  # platforms/ubuntu/<version>/bazel_build_litert), named and versioned as the LiteRT-LM package whose patched
+  # liblitert-lm.so it needs. It depends on NVIDIA's runtimes, which aren't tied to a distro: Emgu.runtime.linux.tensorrt.rtx
+  # (libtensorrt_rtx.so.1 from the SDK's lib folder, TENSORRT_RTX_ROOT) and Emgu.runtime.linux.cuda.rt (libcudart.so.12 from
+  # CUDA 12.9, CUDA_HOME or /usr/local/cuda-12.9), both under runtimes/linux-x64/native. Each is built only when its files are there.
+  SET(EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID "${EMGU_LITERT_NUGET_ID}.NVIDIA.runtime.${NUGET_NATIVE_PLATFORM_ID_UBUNTU}")
+  SET(EMGU_TENSORRT_RTX_LINUX_NUGET_ID "Emgu.runtime.linux.tensorrt.rtx")
+  SET(EMGU_CUDART_LINUX_NUGET_ID "Emgu.runtime.linux.cuda.rt")
+  SET(HAVE_LINUX_CUDART_12 OFF)
+  SET(EMGU_CUDA_12_LINUX_ROOT "$ENV{CUDA_HOME}")
+  IF(NOT EMGU_CUDA_12_LINUX_ROOT)
+    SET(EMGU_CUDA_12_LINUX_ROOT "/usr/local/cuda-12.9")
+  ENDIF()
+  IF(NOT WIN32 AND EXISTS "${EMGU_CUDA_12_LINUX_ROOT}/lib64/libcudart.so.12" AND EXISTS "${EMGU_CUDA_12_LINUX_ROOT}/version.json"
+     AND EXISTS "${EMGU_CUDA_12_LINUX_ROOT}/EULA.txt")
+    FILE(READ "${EMGU_CUDA_12_LINUX_ROOT}/version.json" EMGU_CUDA_12_LINUX_VERSION_JSON)
+    STRING(JSON EMGU_CUDART_LINUX_VERSION ERROR_VARIABLE EMGU_CUDART_LINUX_JSON_ERROR GET "${EMGU_CUDA_12_LINUX_VERSION_JSON}" cuda_cudart version)
+    IF(NOT EMGU_CUDART_LINUX_JSON_ERROR AND EMGU_CUDART_LINUX_VERSION MATCHES "^12\\.[0-9]+\\.[0-9]+$")
+      SET(EMGU_CUDART_LINUX_NUGET_VERSION_RANGE "[${EMGU_CUDART_LINUX_VERSION},13.0)")
+      SET(HAVE_LINUX_CUDART_12 ON)
+      MESSAGE(STATUS "CUDA runtime ${EMGU_CUDART_LINUX_VERSION} found in ${EMGU_CUDA_12_LINUX_ROOT}: building ${EMGU_CUDART_LINUX_NUGET_ID}")
+    ENDIF()
+  ENDIF()
+  SET(HAVE_LINUX_TENSORRT_RTX OFF)
+  IF(NOT WIN32 AND EMGU_TENSORRT_RTX_VERSION AND EXISTS "${EMGU_TENSORRT_RTX_ROOT}/lib/libtensorrt_rtx.so.${EMGU_TRT_RTX_MAJOR}")
+    SET(HAVE_LINUX_TENSORRT_RTX ON)
+    MESSAGE(STATUS "TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION} found in ${EMGU_TENSORRT_RTX_ROOT}: building ${EMGU_TENSORRT_RTX_LINUX_NUGET_ID}")
+  ENDIF()
+  # The plugins need both runtimes: built only with them (the plugin package depends on their exact versions).
+  SET(HAVE_UBUNTU_LITERT_NVIDIA OFF)
+  IF(HAVE_LINUX_TENSORRT_RTX AND HAVE_LINUX_CUDART_12
+     AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so"
+     AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/nvidia/libLiteRtDispatch_Nvidia.so"
+     AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/native/liblitert-lm.so")
+    SET(HAVE_UBUNTU_LITERT_NVIDIA ON)
+    MESSAGE(STATUS "LiteRT's NVIDIA plugins found in lib/runtimes/ubuntu-x64/nvidia: building ${EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID}")
+  ENDIF()
 
   SET(EMGU_LITERT_MAUI_ANDROID_NUGET_ID "${EMGU_LITERT_NUGET_ID}.runtime.maui.android")
   SET(EMGU_LITERT_MAUI_ANDROID_NUGET_TITLE "Native runtime of ${EMGU_LITERT_NUGET_TITLE} for Maui Android")
@@ -1788,6 +1827,23 @@ ENDIF()
 IF(HAVE_WINDOWS_TENSORRT_RTX)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.windows.tensorrt.rtx.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/Package.nuspec)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.windows.tensorrt.rtx.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/README.md)
+ENDIF()
+IF(HAVE_LINUX_CUDART_12)
+  # NVIDIA's CUDA EULA, from the toolkit (EULA.txt), as the Windows package ships it.
+  CONFIGURE_FILE("${EMGU_CUDA_12_LINUX_ROOT}/EULA.txt" ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.linux.cuda.rt/CUDA_EULA.txt COPYONLY)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.linux.cuda.rt.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.linux.cuda.rt/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.linux.cuda.rt.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.linux.cuda.rt/README.md)
+ENDIF()
+IF(HAVE_LINUX_TENSORRT_RTX)
+  # NVIDIA's license agreement for TensorRT for RTX (all platforms): the copy the Windows package ships.
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.windows.tensorrt.rtx/LICENSE.txt ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.linux.tensorrt.rtx/LICENSE.txt COPYONLY)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.linux.tensorrt.rtx.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.linux.tensorrt.rtx/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.runtime.linux.tensorrt.rtx.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.runtime.linux.tensorrt.rtx/README.md)
+ENDIF()
+IF(HAVE_UBUNTU_LITERT_NVIDIA)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/UseRidGraph.props.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.ubuntu/${EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID}.props)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.NVIDIA.runtime.ubuntu.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.ubuntu/Package.nuspec)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.NVIDIA.runtime.ubuntu.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.ubuntu/README.md)
 ENDIF()
 IF(HAVE_WINDOWS_LITERT_NVIDIA)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.NVIDIA.runtime.windows.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.LiteRT.NVIDIA.runtime.windows/Package.nuspec)

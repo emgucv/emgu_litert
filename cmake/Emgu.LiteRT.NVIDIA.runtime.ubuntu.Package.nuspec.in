@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>${EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID}</id>
+    <title>NVIDIA TensorRT-RTX (NPU) runtime of Emgu LiteRT for Ubuntu x64</title>
+    <version>${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}</version>
+    <authors>${CPACK_PACKAGE_VENDOR}</authors>
+    <owners>${CPACK_PACKAGE_VENDOR}</owners>
+    <license type="file">${EMGU_LITERT_LICENSE_FILE}</license>
+    <projectUrl>${EMGUTF_MAIN_WEB_URL}</projectUrl>
+    <repository type="git" url="${GITHUB_REPO_URL}" />
+    <icon>icon.png</icon>
+    <requireLicenseAcceptance>true</requireLicenseAcceptance>
+    <summary>LiteRT's NVIDIA plugins: Gemma 4 on NVIDIA RTX GPUs through TensorRT-RTX, LiteRT-LM's "npu" backend</summary>
+    <description>Optional Ubuntu x64 add-on for Emgu.LiteRT.LM: LiteRT's NVIDIA compiler plugin and dispatch library (libLiteRtCompilerPlugin_Nvidia.so, libLiteRtDispatch_Nvidia.so, built from LiteRT's source), which run LiteRT-LM models on NVIDIA RTX GPUs through TensorRT-RTX as the "npu" backend (Emgu.LiteRT.LM's NvidiaTensorRt; Gemma 4). Depends on NVIDIA's runtimes, ${EMGU_TENSORRT_RTX_LINUX_NUGET_ID} (TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION}) and ${EMGU_CUDART_LINUX_NUGET_ID} (CUDA 12), whose NVIDIA license agreements apply, and on the matching ${EMGU_LITERT_LM_UBUNTU_NUGET_ID}. Needs an NVIDIA display driver.</description>
+    <readme>docs/README.md</readme>
+    <dependencies>
+      <dependency id="${EMGU_LITERT_LM_UBUNTU_NUGET_ID}" version="[${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}]" />
+      <dependency id="${EMGU_TENSORRT_RTX_LINUX_NUGET_ID}" version="[${EMGU_TENSORRT_RTX_VERSION}]" />
+      <dependency id="${EMGU_CUDART_LINUX_NUGET_ID}" version="${EMGU_CUDART_LINUX_NUGET_VERSION_RANGE}" />
+    </dependencies>
+    <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved.</copyright>
+    <tags>litert litert-lm emgu nvidia tensorrt tensorrt-rtx npu rtx ubuntu linux</tags>
+  </metadata>
+  <files>
+    <file src="../../../lib/runtimes/ubuntu-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so" target="runtimes/ubuntu-x64/native" />
+    <file src="../../../lib/runtimes/ubuntu-x64/nvidia/libLiteRtDispatch_Nvidia.so" target="runtimes/ubuntu-x64/native" />
+    <!-- The files are under a distro RID (ubuntu-x64), which .NET 8+ only matches with the full RID graph (as the other Ubuntu packages). -->
+    <file src="${EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID}.props" target="build" />
+    <file src="../../../${EMGU_LITERT_LICENSE_FILE}" target="" />
+    <file src="../../../miscellaneous/nuget_icon.png" target="icon.png" />
+    <file src="README.md" target="docs" />
+  </files>
+</package>

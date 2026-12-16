@@ -10,7 +10,8 @@ changes.
 **Status (2026-12-15): Gemma 4 E2B runs on it from Emgu.LiteRT.LM on Ubuntu 26.04 under WSL2**
 (RTX 3070, Windows driver 617.42): `TestGemma4E2BChatNpu` compiled the engines through the wrapper,
 answered "Paris" then "Berlin", and loads in 3.5 s afterwards (218 MB of engines, 8 MB of runtime cache).
-No package ships the plugins for Linux yet.
+The packages: `Emgu.LiteRT.NVIDIA.runtime.ubuntu-<version>-x64` (the plugins), `Emgu.runtime.linux.tensorrt.rtx` and
+`Emgu.runtime.linux.cuda.rt` (NVIDIA's runtimes); see `docs/packaging.md`, "NVIDIA TensorRT-RTX packages (Ubuntu x64)".
 
 ## Requirements
 
@@ -95,7 +96,8 @@ next to the model, releasing the engine before exit, speculative decoding); on L
 
 ## Not done yet
 
-- NuGet packages for Linux (the plugins, and NVIDIA's runtimes: `libtensorrt_rtx.so.1` is 221 MB).
+- An app built without a runtime identifier doesn't find the Ubuntu packages' `runtimes/ubuntu-x64` files on
+  Ubuntu 26.04 (any Ubuntu package, not only these: `docs/packaging.md`).
 - Gemma 4 E4B and 12B, speculative decoding and the measurements of the Windows README, on Linux.
 - The chat demo: `ChatModelCatalog` offers the NPU on Windows only (there is no MAUI on Linux); the
   console `CodingAgent` uses it wherever `NvidiaTensorRt.Find()` succeeds.

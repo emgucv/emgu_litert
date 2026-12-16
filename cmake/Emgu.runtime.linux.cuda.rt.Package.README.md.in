@@ -1,0 +1,12 @@
+## About this package
+
+This package provides NVIDIA's CUDA runtime ${EMGU_CUDART_LINUX_VERSION}, `libcudart.so.12`, for Linux x64, under the portable `linux-x64` RID: it doesn't depend on the distribution.
+
+It is the native dependency of `${EMGU_LITERT_NVIDIA_UBUNTU_NUGET_ID}`, LiteRT's NVIDIA plugins, which run LiteRT-LM models (Gemma 4) on NVIDIA RTX GPUs through TensorRT-RTX. CUDA's driver library (`libcuda.so.1`) comes with NVIDIA's display driver, not with this package.
+
+## License
+
+NVIDIA's CUDA End User License Agreement applies (`CUDA_EULA.txt`, from the CUDA toolkit). Its Attachment A lists the runtime libraries that may be distributed with an application.
+
+For more information, please visit
+<${EMGUTF_MAIN_WEB_URL}>

@@ -157,7 +157,9 @@ namespace Emgu.LiteRT.LM
         // dynamic loader then resolves the plugins' needs to these copies, whatever LD_LIBRARY_PATH says.
         private static Installation FindLinux(Installation result, String app)
         {
-            List<String> folders = new List<String> { result.PluginFolder, app };
+            // The packages Emgu.runtime.linux.tensorrt.rtx and Emgu.runtime.linux.cuda.rt put them in runtimes/linux-x64/native
+            // (an app built without a runtime identifier), or next to the app (one built or published for a runtime).
+            List<String> folders = new List<String> { result.PluginFolder, app, Path.Combine(app, "runtimes", "linux-x64", "native") };
             String trtRoot = Environment.GetEnvironmentVariable("TENSORRT_RTX_ROOT");
             if (!String.IsNullOrEmpty(trtRoot))
                 folders.Add(Path.Combine(trtRoot, "lib"));
