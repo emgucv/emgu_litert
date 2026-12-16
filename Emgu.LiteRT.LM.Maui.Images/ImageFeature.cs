@@ -196,7 +196,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
         // 1,100 to 2,600 tokens and with or without thinking and constrained decoding), while sent again with
         // generate_image declared it drew every time.
         new ToolGroup(ChatImageGeneration.GroupName, ChatImageGeneration.GroupSummary, ChatImageGeneration.GroupKeywords,
-            () => new AITool[] { AgentTools.GenerateImage(GenerateAsync) },
+            () => new AITool[] { AgentTools.GenerateImage(GenerateAsync, _model?.MaxPromptWords ?? AgentTools.DefaultImagePromptWords) },
             () => ChatImageGeneration.Instructions, rerunAfterStub: true)
     };
 

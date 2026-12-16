@@ -3,6 +3,7 @@
 //----------------------------------------------------------------------------
 
 using System.Globalization;
+using Emgu.LiteRT.LM.Agents;
 using Emgu.LiteRT.LM.Models;
 using Emgu.LiteRT.LM.Server;
 using Emgu.LiteRT.Models;
@@ -79,6 +80,12 @@ public interface IImageModel : IDisposable
     /// <summary>Why a prompt is too long for the model (a sentence for the chat model), or null when it fits.</summary>
     string CheckPrompt(string prompt);
 
+    /// <summary>
+    /// The words generate_image asks the chat model's description to have at most (<c>AgentTools.GenerateImage</c>):
+    /// 20 unless the model takes only short prompts.
+    /// </summary>
+    int MaxPromptWords => AgentTools.DefaultImagePromptWords;
+
     /// <summary>Draw a picture, telling stage the step it is at (e.g. "Step 2 of 8"), on a worker thread.</summary>
     Task<ImageModelPicture> GenerateAsync(string prompt, long seed, Action<string> stage, CancellationToken cancel);
 
@@ -147,6 +154,13 @@ public sealed class ZImageTurboImageModel : IImageModel
 
     /// <inheritdoc/>
     public string GpuFailure => _model.GpuFailure;
+
+    /// <summary>
+    /// 15: the model takes about 23 words (<see cref="ZImageTurbo.MaxPromptTokens"/> tokens), and asked for at most about 20
+    /// the Gemma 4 E2B of 2026-12-14 wrote 22 ("a photorealistic portrait of a fluffy, orange tabby cat with bright green
+    /// eyes, ..."; the earlier file wrote 13).
+    /// </summary>
+    public int MaxPromptWords => 15;
 
     /// <inheritdoc/>
     public string CheckPrompt(string prompt)

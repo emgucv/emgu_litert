@@ -72,11 +72,15 @@ public class UnitTestAgentRegression
     private static string Text(IReadOnlyDictionary<string, object> args, string key) =>
         args.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
 
+    // ZImageTurboImageModel.MaxPromptWords (Emgu.LiteRT.LM.Maui.Images, which the test project doesn't reference).
+    private const int ZImageTurboPromptWords = 15;
+
     private static List<AITool> CreateTools(List<Call> calls, bool imageUnavailable = false)
     {
         Task<string> Never(string _, CancellationToken token) => throw new InvalidOperationException("A real tool was invoked.");
         var production = new List<AIFunction> {
-            AgentTools.Calculate(), AgentTools.Weather(BlockedHttp), AgentTools.GenerateImage(Never),
+            // generate_image as the demo declares it with its default image model, Z-Image-Turbo (15 words).
+            AgentTools.Calculate(), AgentTools.Weather(BlockedHttp), AgentTools.GenerateImage(Never, ZImageTurboPromptWords),
             AgentTools.FindPhotos(Never), AgentTools.ConvertUnits(), AgentTools.SearchChats(Never),
             AgentTools.SearchDocuments((_, _, _) => throw new InvalidOperationException("A real tool was invoked."))
         };
@@ -217,6 +221,19 @@ public class UnitTestAgentRegression
         var image = CreateTools(calls).OfType<AIFunction>().Single(t => t.Name == "generate_image");
         await image.InvokeAsync(new AIFunctionArguments { ["prompt"] = "a cat" });
         Assert.That(calls.Last().Result, Is.EqualTo(AgentTools.ImageGeneratedResult("a cat")));
+    }
+
+    // The default generate_image is unchanged (20 words); another count changes only the number in the prompt's description.
+    [Test]
+    public void ImageToolAsksForTheImageModelsWordCount()
+    {
+        Task<string> Unused(string _, CancellationToken token) => Task.FromResult("ok");
+        string standard = AgentTools.GenerateImage(Unused).JsonSchema.GetRawText();
+        string shorter = AgentTools.GenerateImage(Unused, 15).JsonSchema.GetRawText();
+        Assert.That(standard, Does.Contain("at most about 20 words"));
+        Assert.That(AgentTools.GenerateImage(Unused, 20).JsonSchema.GetRawText(), Is.EqualTo(standard));
+        Assert.That(shorter, Is.EqualTo(standard.Replace("at most about 20 words", "at most about 15 words")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => AgentTools.GenerateImage(Unused, 0));
     }
 
     [Test]

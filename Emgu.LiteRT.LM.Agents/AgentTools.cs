@@ -688,13 +688,50 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="generate">The app's image generator, given the description</param>
         public static AIFunction GenerateImage(Func<string, CancellationToken, Task<string>> generate)
         {
+            return GenerateImage(generate, DefaultImagePromptWords);
+        }
+
+        /// <summary>The words generate_image asks the description to have at most, unless told otherwise.</summary>
+        public const int DefaultImagePromptWords = 20;
+
+        private const string ImagePromptDescription =
+            "What to draw, in English, at most about 20 words: the subject, the setting, the style and the lighting, e.g. \"a red fox in fresh snow at dawn, watercolor\"";
+
+        /// <summary>
+        /// generate_image, asking for a description of at most about <paramref name="maxWords"/> words: fewer for an image
+        /// model that takes only short prompts (Emgu.LiteRT.LM.Maui.Images gives Z-Image-Turbo's 15: it takes about 23
+        /// words, and the Gemma 4 E2B of 2026-12-14 wrote 22 when asked for at most about 20).
+        /// </summary>
+        /// <param name="generate">The app's image generator, given the description</param>
+        /// <param name="maxWords">The words the description should have at most</param>
+        public static AIFunction GenerateImage(Func<string, CancellationToken, Task<string>> generate, int maxWords)
+        {
             if (generate == null)
                 throw new ArgumentNullException("generate");
-            return AIFunctionFactory.Create(
-                ([Description("What to draw, in English, at most about 20 words: the subject, the setting, the style and the lighting, e.g. \"a red fox in fresh snow at dawn, watercolor\"")] string prompt,
+            if (maxWords < 1)
+                throw new ArgumentOutOfRangeException("maxWords");
+            AIFunction function = AIFunctionFactory.Create(
+                ([Description(ImagePromptDescription)] string prompt,
                  CancellationToken cancellationToken) => generate(prompt ?? string.Empty, cancellationToken),
                 "generate_image",
                 "Draws a new picture from a description and shows it to the user. Use it whenever the user asks you to draw, paint, create, generate or imagine an image or a picture.");
+            return maxWords == DefaultImagePromptWords ? function : new WordLimitFunction(function, maxWords);
+        }
+
+        // generate_image with another word count in its description: an attribute's text is a constant.
+        private sealed class WordLimitFunction : DelegatingAIFunction
+        {
+            private readonly JsonElement _schema;
+
+            public WordLimitFunction(AIFunction inner, int maxWords) : base(inner)
+            {
+                string schema = inner.JsonSchema.GetRawText().Replace("at most about 20 words",
+                    "at most about " + maxWords.ToString(CultureInfo.InvariantCulture) + " words");
+                using (JsonDocument document = JsonDocument.Parse(schema))
+                    _schema = document.RootElement.Clone();
+            }
+
+            public override JsonElement JsonSchema => _schema;
         }
 
         /// <summary>
