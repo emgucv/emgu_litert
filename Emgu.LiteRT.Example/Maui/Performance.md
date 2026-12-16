@@ -189,6 +189,36 @@ window less ~1,200 tokens, then the model is asked for the secret code, for the 
 - Not measured: Gemma 4 E4B and 12B (the 12B is CPU-only on Windows, see `platforms/windows/GPU-MODEL-COMPATIBILITY.md`),
   16k and 32k windows, images and audio, or other GPUs.
 
+## GPU (Ubuntu, Intel UHD 630)
+
+Measured on 2026-12-16 with LiteRT-LM v0.20.1 and LiteRT's WebGPU accelerator built from source (`docs/native-builds.md`,
+Linux; Dawn on Mesa's Vulkan driver), on Ubuntu 26.04 x64 with an Intel Core i5-10400 (4 CPU threads used) and its
+integrated Intel UHD Graphics 630 (Comet Lake GT2). Gemma 4 E2B, thinking off, one fresh process per column
+(`UnitTestLongChatBenchmark`, as above).
+
+| Gemma 4 E2B | CPU 4k | CPU 8k | GPU fp32 8k |
+|---|---|---|---|
+| History read and recalled | 10.1 s | 29.2 s | 74.2 s |
+| "What is the secret code?" | 7341 ✓ | 7341 ✓ | **garbage** ✗ |
+| "What is the code plus one?" | 7342 ✓ | 7342 ✓ | **garbage** ✗ |
+| Short follow-up | 0.6 s | 0.8 s | 7.4 s |
+| Writing a long answer | 25.1 tokens/s | 20.3 tokens/s | 7.9 tokens/s |
+| Process memory at the peak (GPU memory not counted) | 3.0 GB | 5.7 GB | 0.9 GB |
+| Load | 0.5 s | 0.7 s | 9.4 s (GPU cache present) |
+
+- **Don't use this GPU for Gemma 4.** It is 2.5x slower than the CPU to read a conversation and 2.6x slower to write, and
+  after a ~7,000-token history its answers were nonsense in mixed languages (a short chat, `TestGemma4E2BChatGpu`, did
+  answer Paris and Berlin correctly).
+- **It mostly fails to load.** Only once did it compile the model for the GPU (the first `TestGemma4E2BChatGpu`, at the
+  default 8k window, with no GPU cache yet); every later compile - another window (4k), fp32 or fp16, with or without
+  the vision and audio encoders, 4 threads or the default, the GPU caches moved away - lost the device while the engine
+  was created (Dawn: "vkQueueSubmit failed with VK_ERROR_DEVICE_LOST"; Mesa: "i915_queue_exec_locked ... failed: Bad
+  address"). Loads that found that first run's GPU cache (same settings) worked. The cause wasn't found (Mesa's Gen9
+  driver, or Dawn's host-mapped buffers, `enable_host_mapped_pointer=1`, are the suspects).
+- The vision models do run on it (MobileNet, YOLOX-Nano, PicoDet and MediaPipe's face, hand and holistic trackers pass
+  their GPU tests), but weren't timed.
+- Not measured: a discrete GPU on Linux (Vulkan on an NVIDIA or AMD card), other Intel generations.
+
 ## Token costs
 
 Method: a single message sent with the window set to 128 tokens, so that LiteRT-LM's error reports the message's exact

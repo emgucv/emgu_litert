@@ -79,7 +79,10 @@ MediaPipe's pose landmarker does: now within 1.4-3.0 px on average (lite) and 1.
 | Galaxy S10 (CPU) | 26 ms | 36 ms |
 
 The GPU doesn't compile either model fully on the S10's OpenCL (`IsFullyAccelerated` false), so the demo's "GPU" backend falls back to the CPU
-there. Which operation stops it hasn't been looked for. Lite at 26 ms is about 38 frames a second - more than a camera monitor needs.
+there. The operation that stops it (found 2026-12-16 with LiteRT's WebGPU accelerator on Ubuntu 26.04, an Intel UHD 630): the pose
+detector (`pose_detector.tflite`) has sparse weights, and the GPU delegate supports neither `DENSIFY` nor the `DEQUANTIZE` that feeds it -
+108 of its 291 operations go to the GPU and 183 stay on the CPU, so `LandmarksMatchMediaPipeOnItsTestImageAndCopiesOfIt("lite",Gpu)`, which
+compiles for the GPU alone, fails with `kLiteRtStatusErrorCompilation`. Lite at 26 ms is about 38 frames a second - more than a camera monitor needs.
 Not measured: the Pixel Fold, the M1 (the tests ran, without timing), the Metal GPU, the heavy model on a phone.
 
 ## The visual agent (TODO item 52)
@@ -146,5 +149,5 @@ tried with a real person or with Gemma 4.
 - More conditions (hands on the head, leaning, crouching, a person turned away) and thresholds tuned on real people.
 - Tracking: run the detector only when the last frame's landmarks are lost, using auxiliary landmarks 33 and 34 for the next region (as MediaPipe's
   video mode does) - it would roughly halve the time.
-- The GPU: find the rejected operation; the Pixel Fold and the M1's numbers; real people in front of the camera (this was tested on one photo and
+- The GPU: the detector's sparse weights (`DENSIFY`, above) - a dense copy of the detector would let it run on the GPU; the Pixel Fold and the M1's numbers; real people in front of the camera (this was tested on one photo and
   copies of it, with no real person, and no frames from the phones' cameras were looked at).
