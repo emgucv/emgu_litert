@@ -20,6 +20,7 @@ namespace Emgu.TF.Lite.Test;
 // numbers there were taken (a fresh process per window size):
 //   EMGU_LONGCHAT=cpu:8192, gpu32:8192 (GPU with 32-bit activations, the Gemma4 default), gpu16:8192 (16-bit)
 //   or npu:8192 (NVIDIA's TensorRT-RTX on Windows, NvidiaTensorRt; the first run of a window size compiles its engines)
+//   EMGU_LONGCHAT_MODEL=e4b runs Gemma 4 E4B instead of E2B.
 // On Windows the GPU needs the source-built WebGPU bundle next to libLiteRt (see UnitTest1.TestLiteRtMobilenetGpu).
 [TestFixture, NonParallelizable]
 public class UnitTestLongChatBenchmark
@@ -42,16 +43,21 @@ public class UnitTestLongChatBenchmark
                 Assert.Ignore("NVIDIA TensorRT-RTX isn't available: " + trt.Problem);
         }
 
-        // EMGU_LONGCHAT_FILE=<path>: another E2B file already on disk (another revision, to compare with the pinned one).
+        bool e4b = string.Equals(Environment.GetEnvironmentVariable("EMGU_LONGCHAT_MODEL"), "e4b", StringComparison.OrdinalIgnoreCase);
+
+        // EMGU_LONGCHAT_FILE=<path>: another file of the model already on disk (another revision, to compare with the pinned one).
         string otherFile = Environment.GetEnvironmentVariable("EMGU_LONGCHAT_FILE");
         DownloadableFile modelFile = null;
         if (!string.IsNullOrEmpty(otherFile))
         {
             Assert.That(File.Exists(otherFile), Is.True, otherFile);
-            modelFile = new DownloadableFile(Gemma4E2B.ModelFile.Url, Gemma4.DefaultLocalSubfolder) { LocalFile = otherFile };
+            modelFile = new DownloadableFile((e4b ? Gemma4E4B.ModelFile : Gemma4E2B.ModelFile).Url, Gemma4.DefaultLocalSubfolder) { LocalFile = otherFile };
         }
 
-        using var model = new Gemma4E2B { VisionBackend = null, AudioBackend = null, MaxNumTokens = window };
+        using Gemma4 model = e4b ? new Gemma4E4B() : new Gemma4E2B();
+        model.VisionBackend = null;
+        model.AudioBackend = null;
+        model.MaxNumTokens = window;
         var load = Stopwatch.StartNew();
         await model.Init(modelFile, backend: mode == "cpu" ? "cpu" : mode == "npu" ? "npu" : "gpu", configureSettings: s =>
         {
@@ -98,7 +104,7 @@ public class UnitTestLongChatBenchmark
 
         var result = new
         {
-            Mode = mode, Window = window, ModelFile = Path.GetFileName(model.ModelPath), HistoryTokens = tokens, HistoryMessages = history.Count,
+            Model = e4b ? "E4B" : "E2B", Mode = mode, Window = window, ModelFile = Path.GetFileName(model.ModelPath), HistoryTokens = tokens, HistoryMessages = history.Count,
             LoadSeconds = Math.Round(loadSeconds, 1), ReadAndRecallSeconds = Math.Round(readSeconds, 1),
             Recall = recall.Text, RecallCorrect = recall.Text.Contains("7341"),
             FollowUpSeconds = Math.Round(followUpSeconds, 1), PlusOne = plusOne.Text, PlusOneCorrect = plusOne.Text.Contains("7342"),

@@ -691,7 +691,9 @@ To decide and build:
   `Gemma4.CreateEngineSettings` and measure the speed gained:
   - Windows (WebGPU): done 2026-12-16 (Performance.md, "The 2026-12-14 Gemma 4 E2B file"): the new E2B file answered
     right with fp16 at 4k and 8k where the old one failed; fp16 was no faster than fp32 there but used 13-26% less GPU
-    memory. The NPU (TensorRT-RTX) already runs bf16 activations and was right with both files. E4B not run.
+    memory. The NPU (TensorRT-RTX) already runs bf16 activations and was right with both files. E4B the same way
+    (Performance.md, "The 2026-12-14 Gemma 4 E4B file"): the old file failed once with fp16 (8k), the new one never;
+    fp16 saved 11-15% GPU memory with the new file.
   - Mac Catalyst (Metal): the test project as is on the Mac (`EMGU_LONGCHAT=gpu16:8192`); the quickest Metal check.
   - iOS (Metal): the iPad Air M4 or an iPhone, through a temporary self-test in the demo (the NUnit project doesn't run
     on a device), as the phone speculative-decoding and embedding numbers were measured.

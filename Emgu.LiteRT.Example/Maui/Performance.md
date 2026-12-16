@@ -235,7 +235,43 @@ programs held ~4 GB), sampled every 0.25 s.
   4k (3% slower) and 130 against 148 at 8k (12% slower, no run overlapping). The file is 96 MB smaller on disk
   (2.48 against 2.59 GB). The first, compiling, runs had suggested the opposite speed order: single runs mislead here.
 - **On the GPU the new file wrote faster:** 60-66 against 49-57 tokens/s (one or two runs each); loading took the same time.
-- Not measured: the new E4B file, windows above 8k, images and audio.
+- Not measured: windows above 8k, images and audio. E4B: the next section.
+
+### The 2026-12-14 Gemma 4 E4B file
+
+The same test, the same day and machine, with Gemma 4 E4B (`EMGU_LONGCHAT_MODEL=e4b`): the new file (revision `80a37bb0`,
+3.49 GB) and the pinned one (`f254b5ba`, 3.66 GB) as the control. One run per GPU row; the NPU three times per window (the
+range; the first run of the new file at each window compiled its engines). Other programs held ~4.2 GB of the 8 GB GPU.
+
+| E4B file | Backend | Window | "Secret code?" | "Plus one?" | History read and recalled | Writing a long answer | GPU memory | Process memory |
+|---|---|---|---|---|---|---|---|---|
+| new | GPU fp32 | 4k | 7341 ✓ | 7342 ✓ | 2.8 s | 55 tokens/s | 3,532 MB | 1.8 GB |
+| new | GPU fp16 | 4k | 7341 ✓ | 7342 ✓ | 2.9 s | 53 tokens/s | 3,144 MB | 1.9 GB |
+| new | GPU fp32 | 8k | 7341 ✓ | 7342 ✓ | 4.7 s | 54 tokens/s | 4,366 MB | 2.3 GB |
+| new | GPU fp16 | 8k | 7341 ✓ | 7342 ✓ | 4.1 s | 47 tokens/s | 3,690 MB | 2.1 GB |
+| new | NPU (bf16) | 4k | 7341 ✓ | 7342 ✓ | 0.9 s (22.4 s the first time) | 109-115 tokens/s | 2,917-2,983 MB | 1.5 GB |
+| new | NPU (bf16) | 8k | 7341 ✓ | 7342 ✓ | 1.4 s (62.2 s the first time) | 114-117 tokens/s | 3,069-3,089 MB | 1.4 GB |
+| old | GPU fp32 | 4k | 7341 ✓ | 7342 ✓ | 2.8 s | 38 tokens/s | 3,233 MB | 1.6 GB |
+| old | GPU fp16 | 4k | 7341 ✓ | 7342 ✓ | 4.6 s | 47 tokens/s | 3,205 MB | 1.6 GB |
+| old | GPU fp32 | 8k | 7341 ✓ | 7342 ✓ | 3.9 s | 46 tokens/s | 3,716 MB | 2.4 GB |
+| old | GPU fp16 | 8k | 7341 ✓ | **734** ✗ | 4.0 s | 50 tokens/s | 3,827 MB | 2.0 GB |
+| old | NPU (bf16) | 4k | 7341 ✓ | 7342 ✓ | 0.9-1.1 s | 107-118 tokens/s | 2,889-3,004 MB | 1.3 GB |
+| old | NPU (bf16) | 8k | 7341 ✓ | 7342 ✓ | 1.4 s | 105-109 tokens/s | 3,064-3,094 MB | 1.3 GB |
+
+- **The old file's fp16 error is E4B's too, but rarer:** only the 8k "plus one" ("734"), where E2B's old file failed at
+  both windows. The new file answered every question, fp16 included. As with E2B, one GPU: `Gemma4` keeps fp32.
+- **fp16 saves GPU memory with the new file only:** 388 MB (11%) at 4k and 676 MB (15%) at 8k, at about the same speed
+  (47-53 against 54-55 tokens/s). With the old file fp16 saved nothing (3,205 against 3,233 MB; 3,827 against 3,716).
+- **The new file on the GPU:** faster with fp32 (54-55 against 38-46 tokens/s) but larger with it (3,532 against 3,233 MB at
+  4k, 4,366 against 3,716 at 8k), about the same with fp16. Single runs.
+- **The NPU:** the fastest and smallest again, about 2x the GPU's writing speed (105-117 tokens/s) with 2.9-3.1 GB of GPU
+  memory. The two files are about the same there: writing 109-115 against 107-118 tokens/s at 4k and 114-117 against
+  105-109 at 8k, the same GPU memory, the new file 0.1-0.2 GB more process memory.
+- **E4B compiles its engines per window, E2B didn't:** the new file's first load at 4k and at 8k each compiled (262-267 s,
+  793 MB on disk for both); E2B's 8k runs reused its 4k engines. The first reply after a compile was slow too (22 s and
+  62 s to read the history, against 0.9-1.4 s afterwards). The old file's 8k engines were already on disk (from the coding
+  agent's runs, 2026-12-07), so only its 4k load compiled (249 s).
+- Not measured: windows above 8k, images and audio, the 12B (not updated on 2026-12-14).
 
 ## GPU (Ubuntu, Intel UHD 630)
 
