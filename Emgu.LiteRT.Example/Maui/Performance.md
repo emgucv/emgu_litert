@@ -189,6 +189,54 @@ window less ~1,200 tokens, then the model is asked for the secret code, for the 
 - Not measured: Gemma 4 E4B and 12B (the 12B is CPU-only on Windows, see `platforms/windows/GPU-MODEL-COMPATIBILITY.md`),
   16k and 32k windows, images and audio, or other GPUs.
 
+### The 2026-12-14 Gemma 4 E2B file: fp16, fp32 and the NPU
+
+Measured on 2026-12-16 on the same machine (LiteRT-LM v0.20.1, the source-built WebGPU accelerator, NVIDIA's TensorRT-RTX
+1.7.1 plugins for the "npu" backend, driver unchanged), `UnitTestLongChatBenchmark` as above (`EMGU_LONGCHAT=npu:<window>`
+for the NPU; `EMGU_LONGCHAT_FILE=<path>` loads a file other than the pinned one). The new file is the one litert-community
+published on 2026-12-14 ("Fixed the model quality issue when running on GPU"; TODO.md item 64); the old one, the pinned
+file, is the control. One fresh process per run; ranges are over several runs: the new file's GPU rows twice (the second
+time to sample GPU memory), the NPU rows four times (the first compiling the engines, then three with them compiled, old
+and new alternating). GPU memory is the peak `nvidia-smi` reported during the run less what was in use before it (other
+programs held ~4 GB), sampled every 0.25 s.
+
+| E2B file | Backend | Window | "Secret code?" | "Plus one?" | History read and recalled | Writing a long answer | GPU memory |
+|---|---|---|---|---|---|---|---|
+| new | GPU fp32 | 4k | 7341 ✓ | 7342 ✓ | 3.6-4.0 s | 60-63 tokens/s | 1,651 MB |
+| new | GPU fp16 | 4k | 7341 ✓ | 7342 ✓ | 4.2-7.4 s | 60-63 tokens/s | 1,435 MB |
+| new | GPU fp32 | 8k | 7341 ✓ | 7342 ✓ | 3.7-4.1 s | 60-62 tokens/s | 2,420 MB |
+| new | GPU fp16 | 8k | 7341 ✓ | 7342 ✓ | 3.8-4.3 s | 61-66 tokens/s | 1,802 MB |
+| new | NPU (bf16) | 4k | 7341 ✓ | 7342 ✓ | 0.6-0.8 s | 141-153 tokens/s | 1,272-1,299 MB |
+| new | NPU (bf16) | 8k | 7341 ✓ | 7342 ✓ | 0.8 s | 128-139 tokens/s | 1,317-1,366 MB |
+| old | GPU fp32 | 4k | 7341 ✓ | 7342 ✓ | 3.8 s | 49 tokens/s | |
+| old | GPU fp16 | 4k | 7341 ✓ | **73442** ✗ | 3.6 s | 54 tokens/s | |
+| old | GPU fp32 | 8k | 7341 ✓ | 7342 ✓ | 3.5 s | 57 tokens/s | |
+| old | GPU fp16 | 8k | **734141** ✗ | **7341** ✗ | 3.3 s | 49 tokens/s | |
+| old | NPU (bf16) | 4k | 7341 ✓ | 7342 ✓ | 0.5-0.7 s | 138-149 tokens/s | 1,244-1,322 MB |
+| old | NPU (bf16) | 8k | 7341 ✓ | 7342 ✓ | 0.8 s | 134-152 tokens/s | 1,318-1,366 MB |
+
+- **The new file fixes fp16 on this GPU:** it answered every question at 4k and 8k, while the old file garbled the
+  digits again as in October. One GPU, so `Gemma4` keeps its fp32 default until the others are checked (TODO.md item 64).
+- **fp16 is not faster here, but smaller:** the same writing speed as fp32 (60-66 tokens/s), and 13% less GPU memory at
+  4k (216 MB), 26% at 8k (618 MB): the saving grows with the window, as the conversation's cache halves. Process
+  memory was the same (1.2-1.4 GB).
+- **The NPU is 16-bit already:** `NvidiaTensorRt.Configure` sets NVIDIA's `LITERT_NVIDIA_TENSORRT_FP16_ACTIVATIONS=bf16`, as
+  their benchmark does. bf16 keeps fp32's exponent range (the plugin's comment: "sidestepping overflow in reductions and
+  exp-heavy regions"); it answered correctly with both files. The plugin's other choices are fp16 (any other value) and
+  32-bit (unset), but its fast paths (the CUDA weight GEMV, windowed cache reads, the local-attention plugin) need 16-bit
+  activations, so 32-bit isn't a practical option; fp16 wasn't tried.
+- **The NPU against the GPU:** it read the history about 5 times faster (0.5-0.8 s against 3.6-4.3 s), wrote 2-2.5 times
+  faster (128-153 tokens/s against 60-66) and used the least GPU memory (1.2-1.4 GB). Its first load of a file compiled
+  the engines (183-200 s, 447 MB on disk for the new file); later loads, 8k included, took 3.1-3.7 s without compiling
+  again. Each file has its own engine folder (named after the file), so the two files' engines didn't mix.
+- **On the NPU the new file uses no less memory, and writes slower.** The three runs with the engines compiled, averaged
+  (new against old): GPU memory 1,277 against 1,301 MB at 4k and 1,333 against 1,321 MB at 8k (the same, within the
+  spread); process memory 1.13 against 1.04 GB (90 MB more, the same in every run); writing 143 against 148 tokens/s at
+  4k (3% slower) and 130 against 148 at 8k (12% slower, no run overlapping). The file is 96 MB smaller on disk
+  (2.48 against 2.59 GB). The first, compiling, runs had suggested the opposite speed order: single runs mislead here.
+- **On the GPU the new file wrote faster:** 60-66 against 49-57 tokens/s (one or two runs each); loading took the same time.
+- Not measured: the new E4B file, windows above 8k, images and audio.
+
 ## GPU (Ubuntu, Intel UHD 630)
 
 Measured on 2026-12-16 with LiteRT-LM v0.20.1 and LiteRT's WebGPU accelerator built from source (`docs/native-builds.md`,

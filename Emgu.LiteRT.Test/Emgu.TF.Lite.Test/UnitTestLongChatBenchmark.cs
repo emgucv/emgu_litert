@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Emgu.LiteRT.LM;
 using Emgu.LiteRT.LM.Models;
+using Emgu.LiteRT.Util;
 using NUnit.Framework;
 
 namespace Emgu.TF.Lite.Test;
@@ -17,7 +18,8 @@ namespace Emgu.TF.Lite.Test;
 // that fills the context window (a fact at the start - "the secret code is 7341" - then filler) is loaded, and the
 // model is asked for the fact, for the fact plus one, and for a long answer. One configuration per process, as the
 // numbers there were taken (a fresh process per window size):
-//   EMGU_LONGCHAT=cpu:8192, gpu32:8192 (GPU with 32-bit activations, the Gemma4 default) or gpu16:8192 (16-bit)
+//   EMGU_LONGCHAT=cpu:8192, gpu32:8192 (GPU with 32-bit activations, the Gemma4 default), gpu16:8192 (16-bit)
+//   or npu:8192 (NVIDIA's TensorRT-RTX on Windows, NvidiaTensorRt; the first run of a window size compiles its engines)
 // On Windows the GPU needs the source-built WebGPU bundle next to libLiteRt (see UnitTest1.TestLiteRtMobilenetGpu).
 [TestFixture, NonParallelizable]
 public class UnitTestLongChatBenchmark
@@ -31,12 +33,27 @@ public class UnitTestLongChatBenchmark
         string[] config = (Environment.GetEnvironmentVariable("EMGU_LONGCHAT") ?? "cpu:4096").Split(':');
         string mode = config[0];
         int window = int.Parse(config[1], CultureInfo.InvariantCulture);
-        Assert.That(mode, Is.AnyOf("cpu", "gpu32", "gpu16"));
+        Assert.That(mode, Is.AnyOf("cpu", "gpu32", "gpu16", "npu"));
         LiteRtLmInvoke.SetMinLogLevel(LogSeverity.Warning);
+        if (mode == "npu")
+        {
+            NvidiaTensorRt.Installation trt = NvidiaTensorRt.Find();
+            if (!trt.IsAvailable)
+                Assert.Ignore("NVIDIA TensorRT-RTX isn't available: " + trt.Problem);
+        }
+
+        // EMGU_LONGCHAT_FILE=<path>: another E2B file already on disk (another revision, to compare with the pinned one).
+        string otherFile = Environment.GetEnvironmentVariable("EMGU_LONGCHAT_FILE");
+        DownloadableFile modelFile = null;
+        if (!string.IsNullOrEmpty(otherFile))
+        {
+            Assert.That(File.Exists(otherFile), Is.True, otherFile);
+            modelFile = new DownloadableFile(Gemma4E2B.ModelFile.Url, Gemma4.DefaultLocalSubfolder) { LocalFile = otherFile };
+        }
 
         using var model = new Gemma4E2B { VisionBackend = null, AudioBackend = null, MaxNumTokens = window };
         var load = Stopwatch.StartNew();
-        await model.Init(backend: mode == "cpu" ? "cpu" : "gpu", configureSettings: s =>
+        await model.Init(modelFile, backend: mode == "cpu" ? "cpu" : mode == "npu" ? "npu" : "gpu", configureSettings: s =>
         {
             s.NumThreads = 4;
             if (mode == "gpu16") s.ActivationDataType = ActivationDataType.Float16;
@@ -81,7 +98,7 @@ public class UnitTestLongChatBenchmark
 
         var result = new
         {
-            Mode = mode, Window = window, HistoryTokens = tokens, HistoryMessages = history.Count,
+            Mode = mode, Window = window, ModelFile = Path.GetFileName(model.ModelPath), HistoryTokens = tokens, HistoryMessages = history.Count,
             LoadSeconds = Math.Round(loadSeconds, 1), ReadAndRecallSeconds = Math.Round(readSeconds, 1),
             Recall = recall.Text, RecallCorrect = recall.Text.Contains("7341"),
             FollowUpSeconds = Math.Round(followUpSeconds, 1), PlusOne = plusOne.Text, PlusOneCorrect = plusOne.Text.Contains("7342"),

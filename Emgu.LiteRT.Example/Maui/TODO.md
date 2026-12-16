@@ -689,7 +689,9 @@ To decide and build:
   (`EMGU_LONGCHAT=gpu16:<window>` and `gpu32:<window>`, several windows) with the new file and the old one as the control,
   on every GPU the demo uses Gemma 4 on; if 16-bit is right everywhere, drop the Float32 default in
   `Gemma4.CreateEngineSettings` and measure the speed gained:
-  - Windows (WebGPU): the test project as is.
+  - Windows (WebGPU): done 2026-12-16 (Performance.md, "The 2026-12-14 Gemma 4 E2B file"): the new E2B file answered
+    right with fp16 at 4k and 8k where the old one failed; fp16 was no faster than fp32 there but used 13-26% less GPU
+    memory. The NPU (TensorRT-RTX) already runs bf16 activations and was right with both files. E4B not run.
   - Mac Catalyst (Metal): the test project as is on the Mac (`EMGU_LONGCHAT=gpu16:8192`); the quickest Metal check.
   - iOS (Metal): the iPad Air M4 or an iPhone, through a temporary self-test in the demo (the NUnit project doesn't run
     on a device), as the phone speculative-decoding and embedding numbers were measured.
