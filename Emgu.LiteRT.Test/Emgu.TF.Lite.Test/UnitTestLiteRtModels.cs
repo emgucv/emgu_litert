@@ -41,7 +41,7 @@ namespace Emgu.TF.Lite.Test
 
         private static bool HasGpuPlugin
         {
-            get { return File.Exists(Path.Combine(AppContext.BaseDirectory, "libLiteRtMetalAccelerator.dylib")); }
+            get { return UnitTest1.StageGpuPlugin(); }
         }
 
         [TestAttribute]

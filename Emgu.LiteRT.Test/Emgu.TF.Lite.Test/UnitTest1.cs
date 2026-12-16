@@ -95,6 +95,8 @@ namespace Emgu.TF.Lite.Test
                 }
                 return System.IO.File.Exists(System.IO.Path.Combine(baseDir, "libLiteRtWebGpuAccelerator.dll"));
             }
+            if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux))
+                return System.IO.File.Exists(System.IO.Path.Combine(baseDir, "libLiteRtWebGpuAccelerator.so"));
             return System.IO.File.Exists(System.IO.Path.Combine(baseDir, "libLiteRtMetalAccelerator.dylib"));
         }
 

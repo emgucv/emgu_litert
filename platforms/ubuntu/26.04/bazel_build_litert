@@ -106,6 +106,18 @@ cp -f bazel-bin/omniextern_linux/libomniextern.so ../lib/$OUT_FOLDER/libomniexte
 cp -f $GEMMA_PREBUILT ../lib/$OUT_FOLDER/libGemmaModelConstraintProvider.so || exit 1
 cp -f $DAWN_PREBUILT ../lib/$OUT_FOLDER/libwebgpu_dawn.so || exit 1
 
+# LiteRT's WebGPU accelerator, libLiteRtWebGpuAccelerator.so (the GPU for the CompiledModel API and LiteRT-LM; Dawn's
+# Vulkan backend), which libLiteRt.so dlopens by name when asked for the GPU. Built in a separate invocation with the same
+# flags, so it shares the build above's objects; the extra -rpath only changes its link. Bazel gives it a RUNPATH of its
+# own output folders only, so $ORIGIN lets it find libwebgpu_dawn.so beside it. NO_WEBGPU=1 skips it.
+if [ -z "$NO_WEBGPU" ]; then
+    bazel build --verbose_failures -c opt $BAZEL_CONFIG_FLAGS --define=litert_runtime_link_mode=dynamic \
+        --platform_suffix=-litert_lm_dynamic '--linkopt=-Wl,-rpath,$ORIGIN' "${@:1}" \
+        @litert//litert/runtime/accelerators/gpu:ml_drift_webgpu_accelerator_so || exit 1
+    cp -f bazel-bin/external/litert/litert/runtime/accelerators/gpu/libLiteRtWebGpuAccelerator.so ../lib/$OUT_FOLDER/libLiteRtWebGpuAccelerator.so || exit 1
+    chmod u+w ../lib/$OUT_FOLDER/libLiteRtWebGpuAccelerator.so
+fi
+
 bazel build --verbose_failures -c opt $BAZEL_CONFIG_FLAGS "${@:1}" //tfliteextern:litert_runtime_so //tfliteextern:tfliteextern_so || exit 1
 
 # Record the TFLite version - TensorFlow's TF_VERSION, from the TensorFlow source Bazel built against - next to the

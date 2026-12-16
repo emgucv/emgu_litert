@@ -29,6 +29,11 @@ namespace Emgu.LiteRT.Util
         // WebGPU one needs, first.
         private static readonly string[] MacPlugins = { "libwebgpu_dawn.dylib", "libLiteRtMetalAccelerator.dylib", "libLiteRtWebGpuAccelerator.dylib" };
 
+        // LiteRT's WebGPU accelerator plugin for Linux, after Dawn. libLiteRt.so has no RUNPATH, so its dlopen by file
+        // name doesn't look next to it either; the plugin has a SONAME, so once it is loaded by its full path that dlopen
+        // returns it.
+        private static readonly string[] LinuxPlugins = { "libwebgpu_dawn.so", "libLiteRtWebGpuAccelerator.so" };
+
         private static int _loaded;
 
         /// <summary>
@@ -42,19 +47,26 @@ namespace Emgu.LiteRT.Util
 #if (__IOS__ && !__MACCATALYST__) || UNITY_IPHONE
             // iOS links LiteRT into the app; there are no plugin files to load.
 #else
+            bool linux = false;
 #if !__MACCATALYST__
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            linux = RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
+            if (!linux && !RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
                 return;
 #endif
             foreach (string folder in NativeLibraryFolders())
             {
-                foreach (string plugin in MacPlugins)
+                foreach (string plugin in linux ? LinuxPlugins : MacPlugins)
                 {
                     string path = Path.Combine(folder, plugin);
                     try
                     {
                         if (File.Exists(path))
-                            dlopen(path, RtldNow);
+                        {
+                            if (linux)
+                                dlopenLinux(path, RtldNow);
+                            else
+                                dlopen(path, RtldNow);
+                        }
                     }
                     catch (Exception)
                     {
@@ -75,7 +87,9 @@ namespace Emgu.LiteRT.Util
                 baseFolder,
                 Path.Combine(baseFolder, "runtimes", "osx", "native"),
                 Path.Combine(baseFolder, "runtimes", "osx-arm64", "native"),
-                Path.Combine(baseFolder, "runtimes", "maccatalyst-arm64", "native")
+                Path.Combine(baseFolder, "runtimes", "maccatalyst-arm64", "native"),
+                Path.Combine(baseFolder, "runtimes", "linux-x64", "native"),
+                Path.Combine(baseFolder, "runtimes", "linux-arm64", "native")
             };
         }
 
@@ -83,5 +97,9 @@ namespace Emgu.LiteRT.Util
 
         [DllImport("libSystem.dylib")]
         private static extern IntPtr dlopen(String path, int mode);
+
+        // glibc's dlopen (libdl.so.2 still exists, as a stub, since glibc 2.34 moved it into libc).
+        [DllImport("libdl.so.2", EntryPoint = "dlopen")]
+        private static extern IntPtr dlopenLinux(String path, int mode);
     }
 }
