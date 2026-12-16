@@ -1343,15 +1343,15 @@ IF (HAVE_UBUNTU_X86_64_LITE OR HAVE_UBUNTU_ARM64_LITE)
   # ships in ${EMGU_TFLITE_UBUNTU_NUGET_ID}.
   IF (HAVE_UBUNTU_X86_64_LITE)
     SET(EMGU_LITERT_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_UBUNTU_NUGET_FILE_LIST}
-      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\*.so\" exclude=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\liblitert-lm.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libGemmaModelConstraintProvider.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libomniextern.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libwebgpu_dawn.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libtfliteextern.so\" target=\"runtimes\\ubuntu-x64\\native\" />")
+      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\*.so\" exclude=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\liblitert-lm.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libGemmaModelConstraintProvider.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libomniextern.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libwebgpu_dawn.so;..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libtfliteextern.so\" target=\"runtimes\\linux-x64\\native\" />")
     SET(EMGU_TFLITE_UBUNTU_NUGET_FILE_LIST "${EMGU_TFLITE_UBUNTU_NUGET_FILE_LIST}
-      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libtfliteextern.so\" target=\"runtimes\\ubuntu-x64\\native\" />")
+      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libtfliteextern.so\" target=\"runtimes\\linux-x64\\native\" />")
   ENDIF()
   IF (HAVE_UBUNTU_ARM64_LITE)
     SET(EMGU_LITERT_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_UBUNTU_NUGET_FILE_LIST}
-      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\*.so\" exclude=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\liblitert-lm.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libGemmaModelConstraintProvider.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libomniextern.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libwebgpu_dawn.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libtfliteextern.so\" target=\"runtimes\\ubuntu-arm64\\native\" />")
+      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\*.so\" exclude=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\liblitert-lm.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libGemmaModelConstraintProvider.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libomniextern.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libwebgpu_dawn.so;..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libtfliteextern.so\" target=\"runtimes\\linux-arm64\\native\" />")
     SET(EMGU_TFLITE_UBUNTU_NUGET_FILE_LIST "${EMGU_TFLITE_UBUNTU_NUGET_FILE_LIST}
-      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libtfliteextern.so\" target=\"runtimes\\ubuntu-arm64\\native\" />")
+      <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libtfliteextern.so\" target=\"runtimes\\linux-arm64\\native\" />")
   ENDIF()
   SET(EMGU_LITERT_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_UBUNTU_NUGET_FILE_LIST}
 	<file src=\"..\\..\\..\\miscellaneous\\nuget_icon.png\" target=\"icon.png\" />
@@ -1382,23 +1382,23 @@ ENDIF()
 # so a build that didn't produce it doesn't fail to pack an empty package.
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/native/liblitert-lm.so")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\liblitert-lm.so\" target=\"runtimes\\ubuntu-x64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libGemmaModelConstraintProvider.so\" target=\"runtimes\\ubuntu-x64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libwebgpu_dawn.so\" target=\"runtimes\\ubuntu-x64\\native\" />")
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\liblitert-lm.so\" target=\"runtimes\\linux-x64\\native\" />
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libGemmaModelConstraintProvider.so\" target=\"runtimes\\linux-x64\\native\" />
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libwebgpu_dawn.so\" target=\"runtimes\\linux-x64\\native\" />")
 ENDIF()
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/native/libomniextern.so")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libomniextern.so\" target=\"runtimes\\ubuntu-x64\\native\" />")
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libomniextern.so\" target=\"runtimes\\linux-x64\\native\" />")
 ENDIF()
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-arm64/native/liblitert-lm.so")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\liblitert-lm.so\" target=\"runtimes\\ubuntu-arm64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libGemmaModelConstraintProvider.so\" target=\"runtimes\\ubuntu-arm64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libwebgpu_dawn.so\" target=\"runtimes\\ubuntu-arm64\\native\" />")
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\liblitert-lm.so\" target=\"runtimes\\linux-arm64\\native\" />
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libGemmaModelConstraintProvider.so\" target=\"runtimes\\linux-arm64\\native\" />
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libwebgpu_dawn.so\" target=\"runtimes\\linux-arm64\\native\" />")
 ENDIF()
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-arm64/native/libomniextern.so")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libomniextern.so\" target=\"runtimes\\ubuntu-arm64\\native\" />")
+    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libomniextern.so\" target=\"runtimes\\linux-arm64\\native\" />")
 ENDIF()
 IF(NOT "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}" STREQUAL "")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
@@ -1893,8 +1893,11 @@ FOREACH(DEBIAN_LITE_ARCH "arm" "arm64")
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.runtime.debian.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Emgu.TF.Lite.runtime.debian-${DEBIAN_LITE_ARCH}/README.md)
 ENDFOREACH()
 
-# The Linux packages' native files are under distro RIDs (ubuntu-x64...), which .NET 8+ only matches with the full RID
-# graph: each package's build/<id>.props turns it on in the projects that reference it, as Emgu CV's packages do.
+# Each Linux package's build/<id>.props turns on the full RID graph in the projects that reference it, as Emgu CV's packages
+# do. The Ubuntu packages needed it while their files were under the distro RID ubuntu-x64; since 2026-12-15 every Linux
+# package uses portable RIDs (linux-x64, linux-arm64, linux-arm): on Ubuntu 26.04, Ubuntu's own .NET 10 (whose graph is
+# ubuntu.26.04-x64 -> linux-x64) didn't match ubuntu-x64, so an app built without a runtime identifier found none of
+# them (docs/packaging.md). The props stay, harmless, for apps that relied on them.
 FOREACH(LINUX_PACKAGE
     "Emgu.LiteRT.runtime.ubuntu|EMGU_LITERT_UBUNTU_NUGET_ID|EMGU_LITERT_UBUNTU_NUGET_FILE_LIST"
     "Emgu.LiteRT.LM.runtime.ubuntu|EMGU_LITERT_LM_UBUNTU_NUGET_ID|EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST"

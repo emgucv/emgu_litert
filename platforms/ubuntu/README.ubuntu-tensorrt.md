@@ -96,8 +96,6 @@ next to the model, releasing the engine before exit, speculative decoding); on L
 
 ## Not done yet
 
-- An app built without a runtime identifier doesn't find the Ubuntu packages' `runtimes/ubuntu-x64` files on
-  Ubuntu 26.04 (any Ubuntu package, not only these: `docs/packaging.md`).
 - Gemma 4 E4B and 12B, speculative decoding and the measurements of the Windows README, on Linux.
 - The chat demo: `ChatModelCatalog` offers the NPU on Windows only (there is no MAUI on Linux); the
   console `CodingAgent` uses it wherever `NvidiaTensorRt.Find()` succeeds.
