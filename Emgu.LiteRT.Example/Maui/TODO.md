@@ -659,3 +659,44 @@ Still open:
   a common base for the five detector pages and a shared skeleton drawing for `HandGesturePage`/`HolisticPage`; an
   async `CreateSkills` for the scheduled tasks (no `SecureStorage...GetAwaiter().GetResult()`); cancelling model
   downloads when a demo page is closed.
+
+## 64. Model upgrades: how the demo moves to a new version of a model it already has (e.g. Gemma 4)
+
+Google replaces model files in place: on 2026-12-14 litert-community published new Gemma 4 E2B and E4B files ("Fixed the
+model quality issue when running on GPU", the latest chat template, a streaming audio encoder, 96/160 MB smaller). The
+library pins every download to a revision and a SHA-256 (since 2026-12-15), so nothing changes until a pin is moved - but
+moving one is a model upgrade, and the demo has no plan for it yet. The new E2B file was tried on 2026-12-15 (CPU, GPU,
+NPU, pictures and audio, the agent tests; Linux and Windows) before any pin moved.
+
+What happens today when an app update moves a pin (read from the code, not tried in the app):
+- The file on the device no longer matches the new hash (`DownloadableFile.IsLocalFileValid`), so the model shows as not
+  downloaded, and loading it downloads the whole new file (2.5 GB for E2B) without asking, replacing the old one.
+- Caches named after the model file stay behind: the XNNPACK and GPU caches carry the file's time and size, so they are
+  rebuilt and the old ones are left as clutter (the Storage page counts them?); the TensorRT-RTX engine folder
+  (`Gemma4.TensorRtCacheFolder`, "<model>_tensorrt_rtx") is named after the file only, so engines compiled for the old
+  file might be reused for the new one - check, and key it by the hash if so.
+
+To decide and build:
+- [ ] Ask before the download ("A new version of Gemma 4 E2B is available, 2.48 GB: what changed"), Wi-Fi only by default,
+  and keep the old file working until the new one is downloaded and verified (accept either hash meanwhile: a pin with
+  an earlier accepted version).
+- [ ] Delete the old version's caches after the switch (XNNPACK, GPU program/weight caches, TensorRT-RTX engines).
+- [ ] Saved chats, search indexes and settings that name the model keep working (same model id, new file).
+- [ ] 16-bit activations on the GPU with the new Gemma 4 files: `Gemma4` forces 32-bit ones on the GPU because with
+  the default 16-bit ones E2B got the digits of a fact wrong after a long chat ("732"/"73342" for 7342 on the Pixel
+  Fold, the M1 and Windows; FEATURES.md, Performance.md), at ~1.2-1.5x the time. Google's notes for the 2026-12-14 files
+  say "Fixed the model quality issue when running on GPU" without saying which. Run `UnitTestLongChatBenchmark`
+  (`EMGU_LONGCHAT=gpu16:<window>` and `gpu32:<window>`, several windows) with the new file and the old one as the control,
+  on every GPU the demo uses Gemma 4 on; if 16-bit is right everywhere, drop the Float32 default in
+  `Gemma4.CreateEngineSettings` and measure the speed gained:
+  - Windows (WebGPU): the test project as is.
+  - Mac Catalyst (Metal): the test project as is on the Mac (`EMGU_LONGCHAT=gpu16:8192`); the quickest Metal check.
+  - iOS (Metal): the iPad Air M4 or an iPhone, through a temporary self-test in the demo (the NUnit project doesn't run
+    on a device), as the phone speculative-decoding and embedding numbers were measured.
+  - Android (OpenCL): the Pixel Fold and the Galaxy S10 (where 16-bit failed before), the same kind of self-test,
+    deployed with `tools/deploy_android`; the Android natives are built on the Mac.
+
+  On the Windows machine, `D:\tmp\emgu_e2b_old` holds a test build for the old file and `D:\tmp\emgu_e2b_test` one for
+  the new file.
+- [ ] A checklist for moving a pin (what the 2026-12-15 E2B trial ran: CPU, GPU, NPU, pictures and audio, thinking, the
+  agent and tool tests, on each platform the model is offered on), and where the release notes say which models changed.
