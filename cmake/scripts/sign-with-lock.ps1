@@ -41,7 +41,12 @@ if ($SkipIfSigned -and (Get-AuthenticodeSignature -LiteralPath $InputFile).Statu
 }
 
 $mutex = New-Object System.Threading.Mutex($false, "EmguLiteRTSignBinaryLock")
-[void]$mutex.WaitOne()
+try {
+    [void]$mutex.WaitOne()
+}
+catch [System.Threading.AbandonedMutexException] {
+    # A previous holder was killed mid-sign (e.g. a cancelled build). We own the mutex now.
+}
 try {
     $maxAttempts = 4
     for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
