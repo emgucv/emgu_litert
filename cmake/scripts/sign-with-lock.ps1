@@ -23,12 +23,22 @@
 # we know whether it was the last one, and real success is verified independently via
 # the file's actual Authenticode signature rather than trusted from EmguSign.bat's exit
 # code.
+#
+# -SkipIfSigned (the native DLLs, FindCodeSign.cmake's EMGU_SIGN_BINARY): leave a file that
+# already has a valid Authenticode signature alone. A native rebuild or a fresh copy from
+# LiteRT-LM's prebuilt folder replaces it with an unsigned file, which is then signed again.
 param(
     [Parameter(Mandatory = $true)][string]$SignExecutable,
     [Parameter(Mandatory = $true)][string]$InputFile,
     [Parameter(Mandatory = $true)][string]$OutputDir,
-    [Parameter(Mandatory = $true)][string]$SignToolExecutable
+    [Parameter(Mandatory = $true)][string]$SignToolExecutable,
+    [switch]$SkipIfSigned
 )
+
+if ($SkipIfSigned -and (Get-AuthenticodeSignature -LiteralPath $InputFile).Status -eq [System.Management.Automation.SignatureStatus]::Valid) {
+    Write-Output "Already signed: $InputFile"
+    exit 0
+}
 
 $mutex = New-Object System.Threading.Mutex($false, "EmguLiteRTSignBinaryLock")
 [void]$mutex.WaitOne()

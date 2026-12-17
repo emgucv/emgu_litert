@@ -85,11 +85,17 @@ MACRO(EMGU_SIGN_BINARY target file_full_path)
     # Emgu.LiteRT.LM.Agents in litert w/6 even after the .NET side alone was locked.
     IF(WIN32)
       file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/cmake/scripts/sign-with-lock.ps1" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
+      # -SkipIfSigned: a file that already has a valid signature is left alone, so a build signs
+      # each native DLL once, not on every build. EmguSign.bat's work folder goes under the
+      # build tree (one per source folder: win-x64 and win-x86 both have a tfliteextern.dll)
+      # rather than a signed/ folder next to the binary in lib/, and EmguSign.bat itself copies
+      # the signed file back over the input, so no copy_directory back is needed.
+      file(RELATIVE_PATH EMGU_SIGN_RELATIVE_DIR "${CMAKE_SOURCE_DIR}" "${EMGU_SIGN_WORKING_DIR}")
+      file(TO_NATIVE_PATH "${CMAKE_BINARY_DIR}/signed/${EMGU_SIGN_RELATIVE_DIR}" WIN_SIGNED_BINARY_DIRECTORY)
       add_custom_command(TARGET ${target}
         POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${WIN_SIGNED_BINARY_DIRECTORY}
-        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}" -SignExecutable "${EMGU_SIGN_EXECUTABLE}" -InputFile "${WIN_BINARY_FULL_PATH}" -OutputDir "${WIN_SIGNED_BINARY_DIRECTORY}" -SignToolExecutable "${SIGNTOOL_EXECUTABLE}"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/signed/${EMGU_SIGN_RELATIVE_DIR}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}" -SignExecutable "${EMGU_SIGN_EXECUTABLE}" -InputFile "${WIN_BINARY_FULL_PATH}" -OutputDir "${WIN_SIGNED_BINARY_DIRECTORY}" -SignToolExecutable "${SIGNTOOL_EXECUTABLE}" -SkipIfSigned
         WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
         COMMENT "Signing ${file_full_path}")
     ELSE()

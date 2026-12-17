@@ -31,16 +31,8 @@ IF(HAVE_LITE_BUILD)
     BUILD_DOTNET_PROJ(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/NetStandard/Emgu.TF.Lite.csproj" "" ALL)
     ADD_DEPENDENCIES(${PROJECT_NAME} Emgu.LiteRT.Util)
 
-    IF (EMGU_SIGN_FOUND)
-      IF (WIN32 AND HAVE_WINDESKTOP_X64_LITE)
-        EMGU_SIGN_BINARY(${PROJECT_NAME} ${LIBRARY_OUTPUT_PATH}/runtimes/win-x64/native/tfliteextern.dll)
-      ENDIF()
-  	IF (WIN32 AND HAVE_WINDESKTOP_X86_LITE)
-        EMGU_SIGN_BINARY(${PROJECT_NAME} ${LIBRARY_OUTPUT_PATH}/runtimes/win-x86/native/tfliteextern.dll)
-      ENDIF()
-      #Binary signing should be done during project build time
-      #EMGU_SIGN_BINARY(${PROJECT_NAME} ${LIBRARY_OUTPUT_PATH}/Emgu.TF.Lite.dll)
-    ENDIF()
+    # tfliteextern.dll is signed by Emgu.LiteRT.SignNative (root CMakeLists.txt) with the other
+    # native libraries; Emgu.TF.Lite.dll by its own PostProcessBinary target (SignBinary.Targets).
 
     INSTALL(
       DIRECTORY

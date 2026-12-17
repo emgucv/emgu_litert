@@ -24,6 +24,10 @@ INSTALL(
 IF (DOTNET_FOUND)
   PROJECT(Emgu.LiteRT.Util)
   BUILD_DOTNET_PROJ(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/NetStandard/Emgu.LiteRT.Util.csproj" "" ALL)
+  # Sign the native libraries (root CMakeLists.txt) before any managed project copies them.
+  IF(TARGET Emgu.LiteRT.SignNative)
+    ADD_DEPENDENCIES(${PROJECT_NAME} Emgu.LiteRT.SignNative)
+  ENDIF()
 
   INSTALL(
     DIRECTORY

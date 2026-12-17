@@ -920,6 +920,40 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   SET(EMGU_LITERT_MAUI_MACOS_NUGET_TITLE "Native runtime of ${EMGU_LITERT_NUGET_TITLE} for Maui MacOS")	
   
   
+  # Set before the first SignBinary.Targets below (the MAUI runtime projects): it used to be set
+  # further down, so their SignBinary.Targets came out empty and they were never signed.
+  #Sign Binary
+  SET(EMGU_LITERT_POST_PROCESS_BINARY "")
+  IF(EMGU_SIGN_FOUND AND WIN32)
+    file(TO_NATIVE_PATH ${EMGU_SIGN_EXECUTABLE} EMGU_SIGN_EXECUTABLE_NATIVE_PATH)
+    file(TO_NATIVE_PATH ${SIGNTOOL_EXECUTABLE} SIGNTOOL_EXECUTABLE_NATIVE_PATH)
+    # Every signed project's signing step funnels through this one wrapper, which
+    # takes a session-wide named Mutex before calling EmguSign.bat - see
+    # cmake/scripts/sign-with-lock.ps1 for why a CMake/MSBuild-level fix (serializing
+    # one project's own TargetFrameworks, or one top-level build invocation) isn't
+    # enough: unrelated top-level builds can still race here too.
+    #
+    # It signs the intermediate assembly in obj right after CoreCompile, and only when
+    # CoreCompile wrote a new one (Inputs/Outputs against a stamp touched after signing).
+    # It used to sign the copy in bin after PostBuildEvent, which runs on every build:
+    # the obj copy stayed unsigned, so each later visit of the project (the ~35 dotnet
+    # builds each walk the shared references again) copied the unsigned obj DLL over the
+    # signed one (a different size) and signed it again - 410 signings of 111 assemblies,
+    # Emgu.LiteRT.Util 23 times (2026-12-16). Now the signed obj DLL is what is copied to
+    # bin, so the two match and nothing is copied or signed again until a recompile.
+    file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/scripts/sign-with-lock.ps1" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
+	  SET(EMGU_LITERT_POST_PROCESS_BINARY "${EMGU_LITERT_POST_PROCESS_BINARY}
+	<Target Name=\"PostProcessBinary\" AfterTargets=\"CoreCompile\" BeforeTargets=\"CopyFilesToOutputDirectory\" Inputs=\"@(IntermediateAssembly)\" Outputs=\"$(ProjectDir)$(IntermediateOutputPath)$(AssemblyName).authenticode.stamp\" Condition=\"Exists('${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}')\">
+    <Message Text=\"Signing @(IntermediateAssembly->'%(FullPath)')\" Importance=\"high\" />
+	<MakeDir Directories=\"$(ProjectDir)$(IntermediateOutputPath)signed\"/>
+    <Exec Command='powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}\" -SignExecutable \"${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}\" -InputFile \"%(IntermediateAssembly.FullPath)\" -OutputDir \"$(ProjectDir)$(IntermediateOutputPath)signed\" -SignToolExecutable \"${SIGNTOOL_EXECUTABLE_NATIVE_PATH}\"' />
+	<Touch Files=\"$(ProjectDir)$(IntermediateOutputPath)$(AssemblyName).authenticode.stamp\" AlwaysCreate=\"true\" />
+	<ItemGroup>
+	  <FileWrites Include=\"$(ProjectDir)$(IntermediateOutputPath)$(AssemblyName).authenticode.stamp\" />
+	</ItemGroup>
+	</Target>")
+  ENDIF()
+
   #IF (HAVE_ANDROID_LITE)
 	CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.runtime.maui.android.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/Android/Directory.Build.props)
 	IF(EMGU_SIGN_FOUND AND WIN32)
@@ -1494,25 +1528,6 @@ IF(HAVE_LINUX_ARM64_LITE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/li
     </dependencies>")
 ENDIF()
 
-  #Sign Binary
-  SET(EMGU_LITERT_POST_PROCESS_BINARY "")
-  IF(EMGU_SIGN_FOUND AND WIN32)
-    file(TO_NATIVE_PATH ${EMGU_SIGN_EXECUTABLE} EMGU_SIGN_EXECUTABLE_NATIVE_PATH)
-    file(TO_NATIVE_PATH ${SIGNTOOL_EXECUTABLE} SIGNTOOL_EXECUTABLE_NATIVE_PATH)
-    # Every signed project's PostBuildEvent funnels through this one wrapper, which
-    # takes a session-wide named Mutex before calling EmguSign.bat - see
-    # cmake/scripts/sign-with-lock.ps1 for why a CMake/MSBuild-level fix (serializing
-    # one project's own TargetFrameworks, or one top-level build invocation) isn't
-    # enough: unrelated top-level builds can still race here too.
-    file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/scripts/sign-with-lock.ps1" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
-	  SET(EMGU_LITERT_POST_PROCESS_BINARY "${EMGU_LITERT_POST_PROCESS_BINARY}
-	<Target Name=\"PostProcessBinary\" AfterTargets=\"PostBuildEvent\" Condition=\"Exists('${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}')\">
-    <Message Text=\"Signing $(OutputPath)$(AssemblyName).dll\" Importance=\"high\" />
-	<MakeDir Directories=\"$(OutputPath)\\signed\"/>
-    <Exec Command='powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}\" -SignExecutable \"${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}\" -InputFile \"$(TargetDir)$(AssemblyName).dll\" -OutputDir \"$(TargetDir)signed\" -SignToolExecutable \"${SIGNTOOL_EXECUTABLE_NATIVE_PATH}\"' />
-	</Target>")
-  ENDIF()
-
 IF (HAVE_WINDESKTOP_X64_LITE)
     CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/${EMGU_WINDOWS_MSVCRT_X64_NUGET_ID}.Package.nuspec.in ${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/${EMGU_WINDOWS_MSVCRT_X64_NUGET_ID}/Package.nuspec)
 ENDIF()
@@ -1930,6 +1945,36 @@ ELSE()
   SET(UNMANAGED_CODE_BITNESS "32")
 ENDIF()
 
+
+# ----------------------------------------------------------------------------
+#  Sign the Windows native libraries
+# ----------------------------------------------------------------------------
+# One target, built before Emgu.LiteRT.Util (every managed project depends on it), so the
+# natives are signed before any project copies them into its output or a package. Each file is
+# signed only when it isn't already validly signed (EMGU_SIGN_BINARY passes -SkipIfSigned), so
+# a rebuild that doesn't replace them signs nothing. This includes Google's prebuilt
+# webgpu_dawn.dll and libGemmaModelConstraintProvider.dll, which ship unsigned: only the copies
+# in lib/ are signed, never the LiteRT-LM submodule's. The NVIDIA plugins keep LiteRT's .so names
+# on Windows; signtool signs them like any PE file (checked 2026-12-16).
+IF(WIN32 AND EMGU_SIGN_FOUND AND SIGNTOOL_FOUND)
+  SET(EMGU_LITERT_NATIVE_FILES_TO_SIGN
+    runtimes/win-x64/native/tfliteextern.dll
+    runtimes/win-x64/native/libLiteRt.dll
+    runtimes/win-x64/native/liblitert-lm.dll
+    runtimes/win-x64/native/libomniextern.dll
+    runtimes/win-x64/native/webgpu_dawn.dll
+    runtimes/win-x64/native/libGemmaModelConstraintProvider.dll
+    runtimes/win-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so
+    runtimes/win-x64/nvidia/libLiteRtDispatch_Nvidia.so
+    runtimes/win-x86/native/tfliteextern.dll
+    runtimes/win-x86/native/libLiteRt.dll)
+  ADD_CUSTOM_TARGET(Emgu.LiteRT.SignNative ALL)
+  FOREACH(EMGU_LITERT_NATIVE_FILE ${EMGU_LITERT_NATIVE_FILES_TO_SIGN})
+    IF(EXISTS "${LIBRARY_OUTPUT_PATH}/${EMGU_LITERT_NATIVE_FILE}")
+      EMGU_SIGN_BINARY(Emgu.LiteRT.SignNative "${LIBRARY_OUTPUT_PATH}/${EMGU_LITERT_NATIVE_FILE}")
+    ENDIF()
+  ENDFOREACH()
+ENDIF()
 
 # ----------------------------------------------------------------------------
 #  Build the managed dlls of Emgu TF
