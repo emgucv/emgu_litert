@@ -717,6 +717,9 @@ To decide and build:
     (true for the E2B and E4B files of 2026-12-14, found by their SHA-256, `LanguageModel.LoadingModelFile`) leaves the
     GPU activations at the default; the old files, 12B and MedGemma keep 32-bit (12B and MedGemma were not tried).
     Only the model-free test ran after the change; the demo was not run with it. Not tried: E4B on the S10.
+  - MedGemma 2 E4B on the Mac (`EMGU_LONGCHAT_MODEL=medgemma`), 2026-12-18: right in all four cases with fp32 and fp16;
+    fp16 read 8.5 s against 10.3 s (4k) and 18.3 s against 22.4 s (8k). That is no evidence either way (the Mac never
+    failed with the old Gemma files either), so MedGemma keeps fp32 until the phones or the iPad are tried.
   - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
     then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
     the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s
