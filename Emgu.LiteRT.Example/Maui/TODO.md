@@ -713,8 +713,10 @@ To decide and build:
     was right in all four cases, fp16 reading 5.1 s against 5.6 s (4k) and 16.6 s against 16.7-19.5 s (8k); one fp16 8k
     run in a process that had loaded the model three times before failed at engine creation (INTERNAL error), and the
     same case run alone was right. Not tried: E4B on the Fold (its low-memory kill) and the S10.
-  - All platforms tried agree for the new files (fp16 right, 0-40% faster): drop the Float32 default in
-    `Gemma4.CreateEngineSettings` for them (the old files keep fp32), after a run on the S10 with E4B if wanted.
+  - All platforms tried agree for the new files (fp16 right, 0-40% faster). Done 2026-12-18: `Gemma4.Accurate16BitOnGpu`
+    (true for the E2B and E4B files of 2026-12-14, found by their SHA-256, `LanguageModel.LoadingModelFile`) leaves the
+    GPU activations at the default; the old files, 12B and MedGemma keep 32-bit (12B and MedGemma were not tried).
+    Only the model-free test ran after the change; the demo was not run with it. Not tried: E4B on the S10.
   - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
     then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
     the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s

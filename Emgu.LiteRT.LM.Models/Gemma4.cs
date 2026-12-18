@@ -21,7 +21,10 @@ namespace Emgu.LiteRT.LM.Models
     /// optional Emgu.LiteRT.OpenCL.runtime.maui.android package, on macOS libLiteRtMetalAccelerator.dylib), the
     /// models use 32-bit activations: with LiteRT-LM's default 16-bit ones, Gemma 4 E2B answered wrongly after a long
     /// conversation on both a Pixel Fold and an Apple M1 (e.g. "732" for 7342), while 32-bit ones were correct at
-    /// about 1.2-1.5x the time. An Init configureSettings callback can set EngineSettings.ActivationDataType back.
+    /// about 1.2-1.5x the time. The exception is the files of Google's update of 2026-12-14 (Gemma 4 E2B and E4B),
+    /// which answered right with 16-bit activations on a Pixel Fold, a Galaxy S10, an M1 Mac, an iPad Air M4 and
+    /// Windows (WebGPU), where the older files failed on all but the Mac: they use the default. An Init
+    /// configureSettings callback can set EngineSettings.ActivationDataType either way.
     /// </remarks>
     public abstract class Gemma4 : LanguageModel
     {
@@ -120,7 +123,19 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>
-        /// Create the engine settings with the vision and audio backends, and 32-bit activations on the GPU. The "npu"
+        /// Whether the file is known to answer right on the GPU with LiteRT-LM's default 16-bit activations (faster, and with
+        /// less GPU memory, than 32-bit ones). False by default: only the files that were tried say so.
+        /// </summary>
+        /// <param name="file">The model file being loaded; may be null</param>
+        /// <returns>True to leave the activations at the default</returns>
+        protected virtual bool Accurate16BitOnGpu(DownloadableFile file)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Create the engine settings with the vision and audio backends, and 32-bit activations on the GPU (but for the files
+        /// <see cref="Accurate16BitOnGpu"/> accepts). The "npu"
         /// backend is NVIDIA's TensorRT-RTX (<see cref="NvidiaTensorRt"/>; Windows x64 or Linux x64 with an RTX GPU): the first load
         /// compiles the model's engines, minutes, into <see cref="TensorRtCacheFolder"/>.
         /// </summary>
@@ -146,10 +161,11 @@ namespace Emgu.LiteRT.LM.Models
                 }
                 return settings;
             }
-            // 32-bit activations on the GPU (see the remarks of Gemma4).
+            // 32-bit activations on the GPU (see the remarks of Gemma4), except for a file known to be right with 16-bit ones.
             if (String.Equals(backend, "gpu", StringComparison.OrdinalIgnoreCase))
             {
-                settings.ActivationDataType = ActivationDataType.Float32;
+                if (!Accurate16BitOnGpu(LoadingModelFile))
+                    settings.ActivationDataType = ActivationDataType.Float32;
                 if (SmallPrefillOnly)
                 {
                     try

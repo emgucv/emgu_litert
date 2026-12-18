@@ -98,13 +98,16 @@ public class UnitTestModelUpdate
     [Test]
     public void TheNewFileOnTheDeviceIsNoUpdateAndNoFileIsAFullDownload()
     {
-        var (current, _) = MakeModel("new version");
+        var (current, currentPath) = MakeModel("new version");
         using (current)
         {
             var state = new ModelLoadState(current);
             Assert.That(state.IsUpdateAvailable, Is.False);
             Assert.That(state.ModelFile.Sha256Hash, Is.EqualTo(Sha256("new version")));
         }
+        // Both models use the same file name in this folder: take the first one's file away.
+        File.Delete(currentPath);
+        File.Delete(currentPath + ".sha256ok");
         var (none, _) = MakeModel(null);
         using (none)
         {
@@ -246,5 +249,25 @@ public class UnitTestModelUpdate
         {
             await store.CloseAsync();
         }
+    }
+
+    private sealed class E2BProbe : Gemma4E2B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
+    private sealed class E4BProbe : Gemma4E4B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
+    private sealed class TwelveBProbe : Gemma4_12B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
+
+    [Test]
+    public void OnlyTheFilesOfThe20261214UpdateUse16BitActivationsOnTheGpu()
+    {
+        using var e2b = new E2BProbe();
+        using var e4b = new E4BProbe();
+        Assert.That(e2b.Accurate(Gemma4E2B.ModelFile), Is.True);
+        Assert.That(e2b.Accurate(Gemma4E2B.PreviousModelFile), Is.False, "the old file failed with 16-bit on the phones and the iPad");
+        Assert.That(e2b.Accurate(null), Is.False);
+        Assert.That(e2b.Accurate(new DownloadableFile("https://example.com/x.litertlm", "x")), Is.False, "a file without a hash is not known");
+        Assert.That(e2b.Accurate(Gemma4E4B.ModelFile), Is.False, "the other model's file is not E2B's");
+        Assert.That(e4b.Accurate(Gemma4E4B.ModelFile), Is.True);
+        Assert.That(e4b.Accurate(Gemma4E4B.PreviousModelFile), Is.False);
+        using var twelve = new TwelveBProbe();
+        Assert.That(twelve.Accurate(Gemma4E2B.ModelFile), Is.False, "12B was not tried with 16-bit");
     }
 }

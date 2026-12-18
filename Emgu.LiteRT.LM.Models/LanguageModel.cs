@@ -185,6 +185,12 @@ namespace Emgu.LiteRT.LM.Models
         public event EventHandler EngineReleasing;
 
         /// <summary>
+        /// The model file Init is loading (or last loaded), for CreateEngineSettings to tell the versions of a file apart (by
+        /// <see cref="DownloadableFile.Sha256Hash"/>); null before Init.
+        /// </summary>
+        protected DownloadableFile LoadingModelFile { get; private set; }
+
+        /// <summary>
         /// Create the engine settings in Init. The default uses the given backend for the main model only; models
         /// that accept images or audio override this to also set their vision / audio backends.
         /// </summary>
@@ -245,6 +251,7 @@ namespace Emgu.LiteRT.LM.Models
             cancellationToken.ThrowIfCancellationRequested();
 
             RaiseLoadStage(ModelLoadStage.LoadingEngine);
+            LoadingModelFile = modelFile;
             String modelPath = modelFile.LocalFile;
             // Loading a model can take a while; don't block the caller's thread.
             Engine engine = await Task.Run(() =>
