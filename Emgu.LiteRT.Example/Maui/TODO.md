@@ -707,7 +707,14 @@ To decide and build:
     windows ("73442" at 4k, "734" at 8k) and right with fp32; the NEW file was right with both, and fp16 read 1.5 s
     against 1.9 s at 4k and 4.3 s against 5.4 s at 8k (~20% faster). The new file only ran from a copy named
     `*.litertlm`: LiteRT-LM rejects a file name without that extension ("Unsupported or unknown file format").
-  - Not done: E4B on any platform. If it agrees, drop the Float32 default for the new files (the old ones keep 32-bit).
+  - E4B, 2026-12-18 (the new file copied from Hugging Face's revision `80a37bb0`, hash checked): Mac (M1) right in
+    every case, old file and new, fp32 and fp16, 4k and 8k; fp16 with the new file read 6.8 s against 8.7 s (4k) and
+    17.4 s against 22.1 s (8k). iPad Air M4: the OLD file with fp16 was wrong at 8k ("734") and right at 4k; the NEW file
+    was right in all four cases, fp16 reading 5.1 s against 5.6 s (4k) and 16.6 s against 16.7-19.5 s (8k); one fp16 8k
+    run in a process that had loaded the model three times before failed at engine creation (INTERNAL error), and the
+    same case run alone was right. Not tried: E4B on the Fold (its low-memory kill) and the S10.
+  - All platforms tried agree for the new files (fp16 right, 0-40% faster): drop the Float32 default in
+    `Gemma4.CreateEngineSettings` for them (the old files keep fp32), after a run on the S10 with E4B if wanted.
   - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
     then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
     the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s
