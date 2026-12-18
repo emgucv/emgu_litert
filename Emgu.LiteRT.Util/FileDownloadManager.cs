@@ -564,9 +564,13 @@ namespace Emgu.LiteRT.Util
                 // File.Delete also throws when a parent directory is missing. First-use model folders must
                 // exist before removing legacy files, not only later when the HTTP transfer starts.
                 Directory.CreateDirectory(downloadableFile.LocalFolder);
-                // A legacy partial/corrupt final file must not look downloaded in the UI.
-                File.Delete(downloadableFile.LocalFile);
-                File.Delete(downloadableFile.LocalFile + ".sha256ok");
+                // A legacy partial/corrupt final file must not look downloaded in the UI - but an older version that still works
+                // (an update) stays until the new file replaces it (PublishDownload).
+                if (!downloadableFile.KeepExistingFile)
+                {
+                    File.Delete(downloadableFile.LocalFile);
+                    File.Delete(downloadableFile.LocalFile + ".sha256ok");
+                }
                 for (int attempt = 0; ; attempt++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();

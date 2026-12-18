@@ -77,13 +77,13 @@ namespace Emgu.LiteRT.LM.Chat
                 // fixed at 4096 tokens, and the chat's instructions and tool groups take ~1.1-2.5k of them.
                 Model("Qwen35_4B", "Qwen3.5 4B", () => new Qwen35_4B(), Qwen35_4B.ModelFile, 2800,
                     "~2.8 GB download. Much more capable and can think before answering, but slow on the CPU.", gpu: windows, summarize: true),
-                Gemma("Gemma4E2B", "Gemma 4 E2B", () => new Gemma4E2B { SmallPrefillOnly = lowMemory }, Gemma4E2B.ModelFile, 2600,
-                    "~2.6 GB download. Understands images and speech, and can think before answering.", gpu: android || ios || mac || windows),
+                Gemma("Gemma4E2B", "Gemma 4 E2B", () => new Gemma4E2B { SmallPrefillOnly = lowMemory }, Gemma4E2B.ModelFile, 2367,
+                    "~2.5 GB download. Understands images and speech, and can think before answering.", gpu: android || ios || mac || windows),
                 // E4B on Android's GPU (the OpenCL plugin, as E2B): first tried on a Pixel Fold on 2026-10-27; a failed GPU
                 // load offers the CPU. On iOS (LiteRT's Metal accelerator, 2026-11-04) an iPad Air M4 wrote E2B at 55 tokens/s
                 // on the GPU against 29 on its CPU, E4B at 30 against 13.
-                Gemma("Gemma4E4B", "Gemma 4 E4B", () => new Gemma4E4B { SmallPrefillOnly = lowMemory }, Gemma4E4B.ModelFile, 3700,
-                    "~3.7 GB download. More capable than E2B, but slower and needs more memory.", gpu: android || ios || mac || windows),
+                Gemma("Gemma4E4B", "Gemma 4 E4B", () => new Gemma4E4B { SmallPrefillOnly = lowMemory }, Gemma4E4B.ModelFile, 3325,
+                    "~3.5 GB download. More capable than E2B, but slower and needs more memory.", gpu: android || ios || mac || windows),
             };
             // A ternary (INT2) Qwen3-8B-class model in 2.6 GB: text only, no thinking (its template ignores it), CPU only (the GPU
             // isn't tried). Its file is fixed at 4096 tokens. After the Gemma models so the first six stay as they were.
@@ -132,7 +132,7 @@ namespace Emgu.LiteRT.LM.Chat
                 if (e4b != null && e4b.Backends.Contains("gpu"))
                 {
                     e4b.Backends.Remove("cpu");
-                    e4b.Detail = "~3.7 GB download. More capable than E2B, but slower and needs more memory. On the GPU only on this device: its CPU runs out of memory for pictures.";
+                    e4b.Detail = "~3.5 GB download. More capable than E2B, but slower and needs more memory. On the GPU only on this device: its CPU runs out of memory for pictures.";
                 }
             }
             return models;

@@ -132,6 +132,8 @@ namespace Emgu.LiteRT.LM.Maui
 
         bool IChatPageHost.ModelReady => ModelReady;
 
+        ModelLoadState IChatPageHost.ModelLoad => _model?.IsRemote == true ? null : _chatView?.LoadState;
+
         bool IChatPageHost.IsBusy => IsWorking;
 
         bool IChatPageHost.IsReplying => Conversation?.IsBusy == true;

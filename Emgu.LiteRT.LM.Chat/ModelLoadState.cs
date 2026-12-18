@@ -3,11 +3,13 @@
 //----------------------------------------------------------------------------
 
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Emgu.LiteRT.LM;
 using Emgu.LiteRT.Util;
 using LanguageModel = Emgu.LiteRT.LM.Models.LanguageModel;
+using ModelCaches = Emgu.LiteRT.LM.Models.ModelCaches;
 using ModelLoadStage = Emgu.LiteRT.LM.Models.ModelLoadStage;
 
 namespace Emgu.LiteRT.LM.Chat
@@ -43,6 +45,20 @@ namespace Emgu.LiteRT.LM.Chat
         {
             Model = model ?? throw new ArgumentNullException(nameof(model));
             ModelFile = modelFile ?? model.DefaultModelFile;
+            // The file on the device is an older version that still works (LanguageModel.PreviousModelFiles; verified by its
+            // marker, so nothing is read): it is loaded as it is, and the new version is an update the app can offer.
+            if (modelFile == null && !ModelFile.IsLocalFileVerified)
+            {
+                foreach (DownloadableFile previous in model.PreviousModelFiles)
+                {
+                    if (previous.IsLocalFileVerified)
+                    {
+                        UpdateFile = ModelFile;
+                        ModelFile = previous;
+                        break;
+                    }
+                }
+            }
             model.LoadStageChanged += (s, stage) => Post(() => Stage = stage);
             model.OnDownloadProgressChanged += OnProgress;
             if (model.Initialized)
@@ -52,8 +68,68 @@ namespace Emgu.LiteRT.LM.Chat
         /// <summary>The model.</summary>
         public LanguageModel Model { get; }
 
-        /// <summary>The model's file.</summary>
-        public DownloadableFile ModelFile { get; }
+        /// <summary>
+        /// The model's file: the one to load. An older version on the device (<see cref="LanguageModel.PreviousModelFiles"/>)
+        /// while <see cref="UpdateFile"/> is set; the new one after <see cref="UpdateAsync"/>.
+        /// </summary>
+        public DownloadableFile ModelFile { get; private set; }
+
+        /// <summary>
+        /// The new version of the model's file when the device has an older one that still works (<see cref="ModelFile"/>),
+        /// else null. <see cref="UpdateAsync"/> downloads it.
+        /// </summary>
+        public DownloadableFile UpdateFile { get; private set; }
+
+        /// <summary>True when a newer version of the model's file than the one on the device is available.</summary>
+        public bool IsUpdateAvailable => UpdateFile != null;
+
+        // The cache identifier of the file an update replaces, kept until the new file has loaded and the old caches are deleted.
+        private string _replacedIdentifier;
+
+        /// <summary>
+        /// Update the model's file to its new version: downloads <see cref="UpdateFile"/> (the old file stays until the new
+        /// one is complete and verified), deletes the caches made for the old file once the new one has loaded
+        /// (<see cref="LanguageModel.DeleteCachesOfReplacedFile"/>) and loads it. A cancel before the new file is in place
+        /// goes back to the old version (<see cref="IsUpdateAvailable"/> again true). The model must not be loaded: release
+        /// its engine first (Windows can't replace a file that is in use).
+        /// </summary>
+        /// <returns>True if the new version is loaded</returns>
+        public async Task<bool> UpdateAsync()
+        {
+            DownloadableFile latest = UpdateFile;
+            if (latest == null)
+                return false;
+            if (Model.Initialized)
+                throw new InvalidOperationException("Release the model's engine before updating its file.");
+            DownloadableFile old = ModelFile;
+            try
+            {
+                if (File.Exists(old.LocalFile))
+                    _replacedIdentifier = ModelCaches.CacheIdentifier(old.LocalFile);
+            }
+            catch (IOException) { }
+            // The old file stays until the new one is complete and verified (the download deletes a file in its way otherwise).
+            latest.KeepExistingFile = true;
+            ModelFile = latest;
+            UpdateFile = null;
+            Raise(nameof(ModelFile));
+            Raise(nameof(UpdateFile));
+            Raise(nameof(IsUpdateAvailable));
+            Raise(nameof(IsDownloaded));
+            bool loaded = await LoadAsync();
+            if (!loaded && Error == null && !latest.IsLocalFileVerified && old.IsLocalFileVerified)
+            {
+                // Cancelled: the old file is still there and works.
+                ModelFile = old;
+                UpdateFile = latest;
+                _replacedIdentifier = null;
+                Raise(nameof(ModelFile));
+                Raise(nameof(UpdateFile));
+                Raise(nameof(IsUpdateAvailable));
+                Raise(nameof(IsDownloaded));
+            }
+            return loaded;
+        }
 
         /// <summary>The LiteRT-LM backend to load the model on: "cpu" (the default) or "gpu".</summary>
         public string Backend { get; set; } = "cpu";
@@ -182,6 +258,20 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>
+        /// The load in progress (or the last one): completes when it is done, however it ended. Completed if there was none.
+        /// Await it after <see cref="Cancel"/> before disposing the model: creating an engine can't be interrupted, and an
+        /// engine created after its model was disposed would never be freed.
+        /// </summary>
+        public Task PendingLoad => _loading ?? Task.CompletedTask;
+
+        /// <summary>
+        /// Awaited when a load starts, before anything else (the file check, the download, the engine): lets an app hold
+        /// the load back until the model it replaces has released its engine - two large engines in memory at once need
+        /// more RAM than a phone has. Null for no wait. A <see cref="Cancel"/> during the wait ends the load.
+        /// </summary>
+        public Func<Task> BeforeLoad { get; set; }
+
+        /// <summary>
         /// Stop loading (a partly downloaded file is deleted; creating the engine can't be interrupted, so a cancel then
         /// takes effect once it is done).
         /// </summary>
@@ -200,6 +290,12 @@ namespace Emgu.LiteRT.LM.Chat
             RaiseProgress();
             try
             {
+                Func<Task> before = BeforeLoad;
+                if (before != null)
+                {
+                    await before();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
                 // The app's downloader first (a background download, continuing a paused one), then the model's own
                 // Init, which finds the file there and verifies it.
                 if (Downloader != null && !ModelFile.IsLocalFileVerified)
@@ -210,6 +306,14 @@ namespace Emgu.LiteRT.LM.Chat
                     await Downloader(ModelFile, DisplayName ?? Model.GetType().Name, OnProgress, cancellationToken);
                 }
                 await Model.Init(ModelFile, Backend, ConfigureSettings, cancellationToken);
+                // The first load of an updated file: what was compiled for the old one is of no use.
+                string replaced = _replacedIdentifier;
+                if (replaced != null)
+                {
+                    _replacedIdentifier = null;
+                    string path = Model.ModelPath;
+                    await Task.Run(() => Model.DeleteCachesOfReplacedFile(path, replaced));
+                }
                 Stage = ModelLoadStage.Ready;
                 return true;
             }

@@ -96,6 +96,30 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>
+        /// Also deletes the TensorRT-RTX engines folder (<see cref="TensorRtCacheFolder"/>): it is named after the file only,
+        /// not its identifier, so engines compiled for the replaced file could be loaded for the new one.
+        /// </summary>
+        public override long DeleteCachesOfReplacedFile(String modelPath, String replacedIdentifier)
+        {
+            long deleted = base.DeleteCachesOfReplacedFile(modelPath, replacedIdentifier);
+            try
+            {
+                String folder = TensorRtCacheFolder(modelPath);
+                if (Directory.Exists(folder))
+                {
+                    foreach (String file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+                        deleted += new FileInfo(file).Length;
+                    Directory.Delete(folder, true);
+                }
+            }
+            catch (Exception e)
+            {
+                System.Diagnostics.Trace.WriteLine("Gemma4: could not delete " + TensorRtCacheFolder(modelPath) + ": " + e.Message);
+            }
+            return deleted;
+        }
+
+        /// <summary>
         /// Create the engine settings with the vision and audio backends, and 32-bit activations on the GPU. The "npu"
         /// backend is NVIDIA's TensorRT-RTX (<see cref="NvidiaTensorRt"/>; Windows x64 or Linux x64 with an RTX GPU): the first load
         /// compiles the model's engines, minutes, into <see cref="TensorRtCacheFolder"/>.

@@ -53,6 +53,40 @@ namespace Emgu.LiteRT.LM.Models
         public abstract DownloadableFile DefaultModelFile { get; }
 
         /// <summary>
+        /// Older versions of <see cref="DefaultModelFile"/> that still work: files of the same name (the same
+        /// <see cref="DownloadableFile.LocalFile"/>) whose SHA-256 is another. litert-community replaces its files in place,
+        /// so a build that moves its pin to a new file lists the old pin here: a copy on the device is loaded as it is, and
+        /// the app can offer the new version (<c>ModelLoadState.UpdateFile</c>) instead of downloading it unasked. Empty
+        /// for a model whose file never changed.
+        /// </summary>
+        public virtual IReadOnlyList<DownloadableFile> PreviousModelFiles
+        {
+            get { return Array.Empty<DownloadableFile>(); }
+        }
+
+        /// <summary>
+        /// What the new version of the file changed, in a sentence or two for the "update available" prompt; null if not
+        /// known. Describes <see cref="DefaultModelFile"/> against <see cref="PreviousModelFiles"/>.
+        /// </summary>
+        public virtual String UpdateNotes
+        {
+            get { return null; }
+        }
+
+        /// <summary>
+        /// Delete what was compiled for the model file that a new version replaced: the caches named after its identifier
+        /// (<see cref="ModelCaches.CacheIdentifier"/>, taken before the file was replaced), whichever backend wrote them. A
+        /// model with caches of another kind (Gemma 4's TensorRT-RTX engines) overrides it.
+        /// </summary>
+        /// <param name="modelPath">The model file (the new version)</param>
+        /// <param name="replacedIdentifier">The identifier of the file that was replaced</param>
+        /// <returns>The bytes deleted</returns>
+        public virtual long DeleteCachesOfReplacedFile(String modelPath, String replacedIdentifier)
+        {
+            return ModelCaches.DeleteForIdentifier(Path.GetDirectoryName(Path.GetFullPath(modelPath)), Path.GetFileName(modelPath), replacedIdentifier);
+        }
+
+        /// <summary>
         /// The local path of the model file, or null before Init
         /// </summary>
         public String ModelPath { get; private set; }
@@ -233,6 +267,14 @@ namespace Emgu.LiteRT.LM.Models
             {
                 engine.Dispose();
                 cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            // The model was disposed while its engine was being created (which can't be interrupted): nothing would ever
+            // free this engine, and a large one holds gigabytes.
+            if (Disposed)
+            {
+                engine.Dispose();
+                throw new ObjectDisposedException(GetType().Name);
             }
 
             CloseChatConversations();

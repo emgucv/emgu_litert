@@ -102,6 +102,39 @@ public class UnitTestDownloads
     }
 
     [Test, CancelAfter(20000)]
+    public async Task TestKeepExistingFileLeavesTheOldVersionUntilTheNewOneIsVerified()
+    {
+        byte[] old = new byte[1000];
+        using var server = new Server((r, n) => Response.Full(Data));
+        var file = FileFor(server);
+        file.KeepExistingFile = true;
+        Directory.CreateDirectory(_directory);
+        System.IO.File.WriteAllBytes(file.LocalFile, old);
+        var manager = Manager(file);
+        bool oldSeen = false;
+        manager.OnDownloadProgressChanged += (_, _, _) =>
+            oldSeen |= System.IO.File.Exists(file.LocalFile) && System.IO.File.ReadAllBytes(file.LocalFile).SequenceEqual(old);
+        await manager.Download(0, TestContext.CurrentContext.CancellationToken);
+        Check(oldSeen, "The old file was removed before the new one was verified");
+        Complete(file);
+    }
+
+    [Test, CancelAfter(20000)]
+    public async Task TestWithoutKeepExistingFileAFileInTheWayIsDeleted()
+    {
+        using var server = new Server((r, n) => Response.Full(Data));
+        var file = FileFor(server);
+        Directory.CreateDirectory(_directory);
+        System.IO.File.WriteAllBytes(file.LocalFile, new byte[1000]);
+        var manager = Manager(file);
+        bool oldSeen = false;
+        manager.OnDownloadProgressChanged += (_, _, _) => oldSeen |= System.IO.File.Exists(file.LocalFile);
+        await manager.Download(0, TestContext.CurrentContext.CancellationToken);
+        Check(!oldSeen, "A file in the way was kept");
+        Complete(file);
+    }
+
+    [Test, CancelAfter(20000)]
     public async Task TestDownloadPublishesOnlyAfterVerification()
     {
         using var server = new Server((r, n) => Response.Full(Data));

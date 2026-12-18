@@ -54,6 +54,14 @@ namespace Emgu.LiteRT.Util
         public String AccessToken { get; set; }
 
         /// <summary>
+        /// True to leave a file already at <see cref="LocalFile"/> alone while the download runs: it is an older version that still
+        /// works (<c>ModelLoadState.UpdateAsync</c>), and it is replaced only when the new file is complete and verified. False
+        /// (the default) deletes it first: a file there that doesn't match <see cref="Sha256Hash"/> is taken for a partial
+        /// download an older version of the library made straight into the final path.
+        /// </summary>
+        public bool KeepExistingFile { get; set; }
+
+        /// <summary>
         /// The token a download of this file sends: <see cref="AccessToken"/>, else (for a huggingface.co file)
         /// <see cref="HuggingFace.AccessToken"/>, else the HF_TOKEN environment variable, else null.
         /// </summary>

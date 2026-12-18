@@ -145,6 +145,9 @@ namespace Emgu.LiteRT.LM.Maui
             // The client holds the model's conversation; the old model goes with it.
             _client.Reset();
             LanguageModel previous = _modelInstance;
+            ModelLoadState previousState = _chatView.LoadState;
+            // The new model's load waits until the old one has let go of its engine.
+            TaskCompletionSource<bool> released = HoldLoads();
             _modelInstance = option.IsRemote ? null : NewInstance(option);
             // A new conversation for the model (OnConversationChanged) and its load card; a remote model's conversation
             // runs over the client alone.
@@ -154,8 +157,7 @@ namespace Emgu.LiteRT.LM.Maui
             if (Conversation != null && ReferenceEquals(Conversation, before))
                 ConfigureConversation(Conversation, option, _modelInstance);
             ApplyModelCapabilities();
-            if (previous != null)
-                _ = Task.Run(() => previous.Dispose());
+            _ = ReleaseAsync(previous, previousState, released);
             UpdateModelButton();
             _options.Settings.Set("model", option.Id);
             RememberBackend(option, backend);
@@ -171,6 +173,43 @@ namespace Emgu.LiteRT.LM.Maui
 
         private static string Backend(ChatModelOption option, string backend) =>
             option.Backends.Contains(backend) ? backend : option.Backends.FirstOrDefault() ?? "cpu";
+
+        // Loads wait on this: the engines of the models replaced so far are released (see HoldLoads).
+        private Task _enginesReleased = Task.CompletedTask;
+
+        // Called before a model is replaced: the load of the model that replaces it, and any after, waits for
+        // ReleaseAsync to finish with the old one. Two Gemma 4 E4B engines at once (the old one still being created while
+        // the new one starts) need 5-6 GB each on a phone, and Android kills the app for it.
+        private TaskCompletionSource<bool> HoldLoads()
+        {
+            TaskCompletionSource<bool> gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _enginesReleased = Task.WhenAll(_enginesReleased, gate.Task);
+            return gate;
+        }
+
+        // Releases a replaced model, off the UI thread. A load of it still running is cancelled and waited for first: creating
+        // an engine can't be interrupted, and the model must not be disposed before it ends (the engine would be created
+        // for a model that is gone). Then the loads held by HoldLoads go on.
+        private static Task ReleaseAsync(LanguageModel previous, ModelLoadState previousState, TaskCompletionSource<bool> gate)
+        {
+            previousState?.Cancel();
+            return Task.Run(async () =>
+            {
+                try
+                {
+                    if (previousState != null)
+                    {
+                        try { await previousState.PendingLoad.ConfigureAwait(false); }
+                        catch (Exception) { }
+                    }
+                    previous?.Dispose();
+                }
+                finally
+                {
+                    gate.TrySetResult(true);
+                }
+            });
+        }
 
         // A new, unloaded instance of the model with the context window chosen for it.
         private LanguageModel NewInstance(ChatModelOption option)
@@ -209,6 +248,8 @@ namespace Emgu.LiteRT.LM.Maui
                 RememberBackend(option, _backend);
                 _client.Reset();
                 LanguageModel previous = _modelInstance;
+                ModelLoadState previousState = _chatView.LoadState;
+                TaskCompletionSource<bool> released = HoldLoads();
                 _modelInstance = NewInstance(option);
                 // The same conversation, on the new engine (LoadStateCreated sets the card up); it is given the chat
                 // again with the next message.
@@ -217,9 +258,9 @@ namespace Emgu.LiteRT.LM.Maui
                 RereadNext = Conversation?.Messages.Any(m => m.Role != ChatMessageRole.Notice) == true;
                 UpdateModelButton();
                 RefreshModelList();
-                // Freeing an engine can take a moment: not on the UI thread.
-                if (previous != null)
-                    await Task.Run(() => previous.Dispose());
+                // Freeing an engine can take a moment: not on the UI thread. The new model's load (started by ReplaceModel)
+                // waits for it.
+                await ReleaseAsync(previous, previousState, released);
                 ModelLoadState state = _chatView.LoadState;
                 return state == null || await state.LoadAsync();
             }
@@ -293,6 +334,10 @@ namespace Emgu.LiteRT.LM.Maui
                 }
             };
             state.Backend = _backend;
+            // After the model this one replaces has released its engine. The task as it is now: a model that is itself
+            // replaced later must not wait for its replacement's wait (which waits for it to end).
+            Task replacedReleased = _enginesReleased;
+            state.BeforeLoad = () => replacedReleased;
             // The download goes on when the app leaves the screen, as far as the platform allows, and a paused one continues.
             state.Downloader = BackgroundDownloads.DownloadFileAsync;
             state.Hint = BackgroundDownloads.Hint;
@@ -461,16 +506,16 @@ namespace Emgu.LiteRT.LM.Maui
             using (BeginReload())
             {
                 await _chatView.PendingSend;
-                _chatView.LoadState?.Cancel();
                 _client.Reset();
                 LanguageModel previous = _modelInstance;
+                ModelLoadState previousState = _chatView.LoadState;
+                TaskCompletionSource<bool> released = HoldLoads();
                 _modelInstance = NewInstance(option);
                 _chatView.ReplaceModel(_modelInstance);
                 ConfigureConversation(Conversation, option, _modelInstance);
                 RereadNext = Conversation?.Messages.Any(m => m.Role != ChatMessageRole.Notice) == true;
                 RefreshModelList();
-                if (previous != null)
-                    await Task.Run(() => previous.Dispose());
+                await ReleaseAsync(previous, previousState, released);
             }
         }
 

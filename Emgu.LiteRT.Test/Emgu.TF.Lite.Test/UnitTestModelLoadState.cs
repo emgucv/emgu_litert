@@ -49,6 +49,49 @@ public class UnitTestModelLoadState
     }
 
     [Test]
+    public async Task TheLoadWaitsForBeforeLoadAndTheDownloaderStartsAfterIt()
+    {
+        using var model = new Qwen3();
+        var state = new ModelLoadState(model, MissingFile());
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool downloaderRan = false;
+        state.BeforeLoad = () => gate.Task;
+        state.Downloader = (file, name, progress, token) =>
+        {
+            downloaderRan = true;
+            throw new IOException("stop here");
+        };
+        Task<bool> load = state.LoadAsync();
+        await Task.Delay(100);
+        Assert.That(state.IsLoading, Is.True);
+        Assert.That(downloaderRan, Is.False, "The load went on before the model it replaces released its engine.");
+        gate.SetResult(true);
+        Assert.That(await load, Is.False);
+        Assert.That(downloaderRan, Is.True);
+    }
+
+    [Test]
+    public async Task ACancelDuringBeforeLoadEndsTheLoadAndPendingLoadCompletes()
+    {
+        using var model = new Qwen3();
+        var state = new ModelLoadState(model, MissingFile());
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool downloaderRan = false;
+        state.BeforeLoad = () => gate.Task;
+        state.Downloader = (file, name, progress, token) => { downloaderRan = true; return Task.CompletedTask; };
+        Assert.That(state.PendingLoad.IsCompleted, Is.True, "No load yet.");
+        Task<bool> load = state.LoadAsync();
+        Assert.That(state.PendingLoad.IsCompleted, Is.False);
+        state.Cancel();
+        gate.SetResult(true);
+        Assert.That(await load, Is.False);
+        await state.PendingLoad;
+        Assert.That(downloaderRan, Is.False);
+        Assert.That(state.HasError, Is.False);
+        Assert.That(state.IsLoading, Is.False);
+    }
+
+    [Test]
     public async Task ACancelledDownloadResetsTheStage()
     {
         using var model = new Qwen3();

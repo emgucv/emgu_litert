@@ -96,6 +96,9 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>True once the model is loaded and ready.</summary>
         bool ModelReady { get; }
 
+        /// <summary>The load state of the current on-device model (its file, the download, an update of the file), or null for a remote model.</summary>
+        Emgu.LiteRT.LM.Chat.ModelLoadState ModelLoad { get; }
+
         /// <summary>True while a reply is being written, or the page is busy with a feature's work (<see cref="SetBusy"/>).</summary>
         bool IsBusy { get; }
 

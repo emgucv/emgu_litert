@@ -145,6 +145,8 @@ namespace Emgu.LiteRT.LM.Maui
                 features.Add(new GoalsFeature(goals));
             // The token for MedGemma's gated download (the model catalog offers MedGemma).
             features.Add(new HuggingFaceTokenFeature());
+            // The new version of a model's file (Gemma 4's of 2026-12-14) offered when the device has the old one.
+            features.Add(new ModelUpdateFeature());
             return features;
         }
 

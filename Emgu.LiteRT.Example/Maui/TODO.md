@@ -677,11 +677,16 @@ What happens today when an app update moves a pin (read from the code, not tried
   file might be reused for the new one - check, and key it by the hash if so.
 
 To decide and build:
-- [ ] Ask before the download ("A new version of Gemma 4 E2B is available, 2.48 GB: what changed"), Wi-Fi only by default,
-  and keep the old file working until the new one is downloaded and verified (accept either hash meanwhile: a pin with
-  an earlier accepted version).
-- [ ] Delete the old version's caches after the switch (XNNPACK, GPU program/weight caches, TensorRT-RTX engines).
-- [ ] Saved chats, search indexes and settings that name the model keep working (same model id, new file).
+- [x] Ask before the download ("A new version of Gemma 4 E2B is available (2.5 GB): what changed"), Wi-Fi only, and keep
+  the old file working until the new one is downloaded and verified (2026-12-18, `ModelUpdateFeature`,
+  `LanguageModel.PreviousModelFiles`, `ModelLoadState.UpdateAsync`; `DownloadableFile.KeepExistingFile` leaves the old
+  file in place while the new one downloads). Tried on the Pixel Fold: the prompt, "Not now" (remembered per version),
+  Settings > "Update now", the 2.48 GB download, the load. Not tried on a device: a cancelled update, mobile data.
+- [x] Delete the old version's caches after the switch (`LanguageModel.DeleteCachesOfReplacedFile`, `ModelCaches.DeleteForIdentifier`;
+  Gemma4 also removes the TensorRT-RTX folder). Checked on the Fold: the old file's GPU program and weight caches were gone
+  after the update, the new file's were there.
+- [x] Saved chats, search indexes and settings that name the model keep working (same model id, new file): a chat saved
+  before the update was opened after it on the Fold and answered from its memory.
 - [ ] 16-bit activations on the GPU with the new Gemma 4 files: `Gemma4` forces 32-bit ones on the GPU because with
   the default 16-bit ones E2B got the digits of a fact wrong after a long chat ("732"/"73342" for 7342 on the Pixel
   Fold, the M1 and Windows; FEATURES.md, Performance.md), at ~1.2-1.5x the time. Google's notes for the 2026-12-14 files
@@ -697,8 +702,12 @@ To decide and build:
   - Mac Catalyst (Metal): the test project as is on the Mac (`EMGU_LONGCHAT=gpu16:8192`); the quickest Metal check.
   - iOS (Metal): the iPad Air M4 or an iPhone, through a temporary self-test in the demo (the NUnit project doesn't run
     on a device), as the phone speculative-decoding and embedding numbers were measured.
-  - Android (OpenCL): the Pixel Fold and the Galaxy S10 (where 16-bit failed before), the same kind of self-test,
-    deployed with `tools/deploy_android`; the Android natives are built on the Mac.
+  - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
+    then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
+    the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s
+    against 23.1 s at 8k; follow-up 0.6 s against 0.9 s). Not done: E4B (needs a second 3.5 GB download) and the Galaxy S10
+    (where 16-bit failed before). The Float32 default in `Gemma4.CreateEngineSettings` is still there: dropping it only
+    for the new files needs the S10 and E4B first.
 
   On the Windows machine, `D:\tmp\emgu_e2b_old` holds a test build for the old file and `D:\tmp\emgu_e2b_test` one for
   the new file.

@@ -73,6 +73,56 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>
+        /// Delete the caches of one version of a model file, found by the identifier in their names (the file itself is
+        /// gone or replaced, so its identifier is read before: <see cref="CacheIdentifier"/>). Unlike
+        /// <see cref="DeleteStale"/> it needs no cache of the current file, and it deletes the caches of every backend.
+        /// </summary>
+        /// <param name="folder">The folder of the caches</param>
+        /// <param name="prefix">The start of their names (the model file's name)</param>
+        /// <param name="identifier">The identifier to delete ("&lt;seconds&gt;_&lt;size&gt;")</param>
+        /// <returns>The bytes deleted</returns>
+        public static long DeleteForIdentifier(String folder, String prefix, String identifier)
+        {
+            long deleted = 0;
+            if (String.IsNullOrEmpty(folder) || String.IsNullOrEmpty(identifier) || !Directory.Exists(folder))
+                return 0;
+            try
+            {
+                prefix = prefix ?? String.Empty;
+                foreach (String path in Directory.GetFiles(folder))
+                {
+                    String name = Path.GetFileName(path);
+                    if (!name.StartsWith(prefix, StringComparison.Ordinal))
+                        continue;
+                    Match match = Identifier.Match(name, Math.Max(0, prefix.Length - 1));
+                    if (!match.Success || match.Groups[1].Value + "_" + match.Groups[2].Value != identifier)
+                        continue;
+                    try
+                    {
+                        long length = new FileInfo(path).Length;
+                        File.Delete(path);
+                        deleted += length;
+                    }
+                    catch (IOException e)
+                    {
+                        Trace.WriteLine("ModelCaches: could not delete " + path + ": " + e.Message);
+                    }
+                    catch (UnauthorizedAccessException e)
+                    {
+                        Trace.WriteLine("ModelCaches: could not delete " + path + ": " + e.Message);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Trace.WriteLine("ModelCaches: " + e.Message);
+            }
+            if (deleted > 0)
+                Trace.WriteLine(String.Format("ModelCaches: deleted {0:N0} bytes of the caches of the replaced {1}", deleted, prefix));
+            return deleted;
+        }
+
+        /// <summary>
         /// Delete the caches of older copies of the model file (<see cref="FindStale"/>), after an engine has loaded it
         /// (so the current file's caches are there). A file that can't be deleted (in use) is left.
         /// </summary>

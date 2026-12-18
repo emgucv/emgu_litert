@@ -172,7 +172,7 @@ public class UnitTestChatModelCatalog
         Assert.That(gemma.CanUseTools && gemma.AcceptsImages && gemma.AcceptsAudio && gemma.CanSummarize, Is.True);
         Assert.That(gemma.ContextWindow, Is.EqualTo(8192));
         Assert.That(gemma.MaxContextWindow, Is.EqualTo(32000));
-        Assert.That(gemma.DownloadSize, Is.EqualTo(2600L << 20));
+        Assert.That(gemma.DownloadSize, Is.EqualTo(2367L << 20));
         Assert.That(android.Single(o => o.Id == "Qwen35_0_8B_VL").CanThink, Is.False);
         Assert.That(android.Single(o => o.Id == "Qwen35_2B").CanThink, Is.False);
         // Qwen3.5 2B on the GPU on Windows only (an RTX 3070's WebGPU: TestQwen35_2BChatGpu); a Galaxy S10's GPU was slower than its CPU.
