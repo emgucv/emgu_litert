@@ -699,9 +699,15 @@ To decide and build:
     memory. The NPU (TensorRT-RTX) already runs bf16 activations and was right with both files. E4B the same way
     (Performance.md, "The 2026-12-14 Gemma 4 E4B file"): the old file failed once with fp16 (8k), the new one never;
     fp16 saved 11-15% GPU memory with the new file.
-  - Mac Catalyst (Metal): the test project as is on the Mac (`EMGU_LONGCHAT=gpu16:8192`); the quickest Metal check.
-  - iOS (Metal): the iPad Air M4 or an iPhone, through a temporary self-test in the demo (the NUnit project doesn't run
-    on a device), as the phone speculative-decoding and embedding numbers were measured.
+  - Mac (M1, Metal; the test project, `EMGU_LONGCHAT`, the new file through `EMGU_LONGCHAT_FILE`), 2026-12-18, E2B: every
+    case right, old file and new, fp32 and fp16, at 4k and 8k. fp16 with the new file read the history 20-25% faster
+    (2.2 s against 3.1 s at 4k, 6.1 s against 8.2 s at 8k) and wrote 38-42 against 32-33 tokens/s; the old file did not
+    fail with fp16 on the Mac.
+  - iPad Air M4 (Metal), 2026-12-18, a temporary self-test in the demo, E2B: the OLD file with fp16 was wrong at both
+    windows ("73442" at 4k, "734" at 8k) and right with fp32; the NEW file was right with both, and fp16 read 1.5 s
+    against 1.9 s at 4k and 4.3 s against 5.4 s at 8k (~20% faster). The new file only ran from a copy named
+    `*.litertlm`: LiteRT-LM rejects a file name without that extension ("Unsupported or unknown file format").
+  - Not done: E4B on any platform. If it agrees, drop the Float32 default for the new files (the old ones keep 32-bit).
   - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
     then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
     the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s
