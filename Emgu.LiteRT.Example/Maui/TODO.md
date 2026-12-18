@@ -705,9 +705,12 @@ To decide and build:
   - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
     then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
     the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s
-    against 23.1 s at 8k; follow-up 0.6 s against 0.9 s). Not done: E4B (needs a second 3.5 GB download) and the Galaxy S10
-    (where 16-bit failed before). The Float32 default in `Gemma4.CreateEngineSettings` is still there: dropping it only
-    for the new files needs the S10 and E4B first.
+    against 23.1 s at 8k; follow-up 0.6 s against 0.9 s). Galaxy S10 (Android 12) done the same day, E2B: the OLD file with
+    fp16 was wrong at 4k ("73412") but right at 8k, the NEW file right with fp16 at both (fp16 read 11.3 s against 20.4 s
+    at 4k, 32.6 s against 57.6 s at 8k: ~45% faster); the update through the app on the S10 kept the old file until the
+    new one was verified and left only the new file's caches. Not done: E4B (a second 3.5 GB download) and iOS/Mac
+    Catalyst. The Float32 default in `Gemma4.CreateEngineSettings` is still there: dropping it for the new files (the
+    old ones keep 32-bit) needs E4B and Metal checked first.
 
   On the Windows machine, `D:\tmp\emgu_e2b_old` holds a test build for the old file and `D:\tmp\emgu_e2b_test` one for
   the new file.
