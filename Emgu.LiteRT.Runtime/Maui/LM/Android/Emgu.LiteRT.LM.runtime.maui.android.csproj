@@ -13,8 +13,7 @@
     <PropertyGroup>
 
     <EmguTfLiteLinkTarget>MAUI Android LiteRT-LM Library</EmguTfLiteLinkTarget>
-    <!-- LiteRT-LM's native library (liblitert-lm.so) and the prebuilt libGemmaModelConstraintProvider.so it
-         depends on only ever exist for arm64-v8a and x86_64 - see Emgu.LiteRT.runtime.maui.android.csproj's
+    <!-- LiteRT-LM's native library (liblitert-lm.so) only ever exists for arm64-v8a and x86_64 - see Emgu.LiteRT.runtime.maui.android.csproj's
          own comment for why (that's where these items used to live, before being split out here). LiteRT-LM's
          "gpu" backend also needs LiteRT's GPU (OpenCL) accelerator, which is in the optional
          Emgu.LiteRT.OpenCL.runtime.maui.android package (Emgu.LiteRT.Runtime/Maui/OpenCL/Android). libomniextern.so,
@@ -35,9 +34,6 @@
     <EmbeddedNativeLibrary Include="$(TfLiteBinaryDir)\android\arm64-v8a\liblitert-lm.so" Condition="Exists('$(TfLiteBinaryDir)\android\arm64-v8a\liblitert-lm.so')">
       <Link>lib\arm64-v8a\liblitert-lm.so</Link>
     </EmbeddedNativeLibrary>
-    <EmbeddedNativeLibrary Include="$(TfLiteBinaryDir)\android\arm64-v8a\libGemmaModelConstraintProvider.so" Condition="Exists('$(TfLiteBinaryDir)\android\arm64-v8a\liblitert-lm.so')">
-      <Link>lib\arm64-v8a\libGemmaModelConstraintProvider.so</Link>
-    </EmbeddedNativeLibrary>
     <EmbeddedNativeLibrary Include="$(TfLiteBinaryDir)\android\arm64-v8a\libomniextern.so" Condition="Exists('$(TfLiteBinaryDir)\android\arm64-v8a\libomniextern.so')">
       <Link>lib\arm64-v8a\libomniextern.so</Link>
     </EmbeddedNativeLibrary>
@@ -46,9 +42,6 @@
   <ItemGroup Condition="'$(EmguTfLiteBuildAndroidx8664)'=='True'">
     <EmbeddedNativeLibrary Include="$(TfLiteBinaryDir)\android\x86_64\liblitert-lm.so" Condition="Exists('$(TfLiteBinaryDir)\android\x86_64\liblitert-lm.so')">
       <Link>lib\x86_64\liblitert-lm.so</Link>
-    </EmbeddedNativeLibrary>
-    <EmbeddedNativeLibrary Include="$(TfLiteBinaryDir)\android\x86_64\libGemmaModelConstraintProvider.so" Condition="Exists('$(TfLiteBinaryDir)\android\x86_64\liblitert-lm.so')">
-      <Link>lib\x86_64\libGemmaModelConstraintProvider.so</Link>
     </EmbeddedNativeLibrary>
     <EmbeddedNativeLibrary Include="$(TfLiteBinaryDir)\android\x86_64\libomniextern.so" Condition="Exists('$(TfLiteBinaryDir)\android\x86_64\libomniextern.so')">
       <Link>lib\x86_64\libomniextern.so</Link>

@@ -157,8 +157,7 @@
 		<ProjectReference Include="..\..\Emgu.LiteRT.LM.Maui.CV\Maui\Emgu.LiteRT.LM.Maui.CV.csproj" />
 		<!-- On Android, iOS and Mac Catalyst, LiteRT-LM's native library comes from the separate LiteRT-LM add-on
 		     runtimes (the base Emgu.LiteRT.runtime.maui.android/.ios/.macos only carry tfliteextern/libLiteRt):
-		     liblitert-lm.so and libGemmaModelConstraintProvider.so on Android, LiteRtLm.xcframework and
-		     GemmaModelConstraintProvider.xcframework on iOS, and on Mac Catalyst the macOS liblitert-lm.dylib (with
+		     liblitert-lm.so on Android, LiteRtLm.xcframework on iOS, and on Mac Catalyst the macOS liblitert-lm.dylib (with
 		     libLiteRt.dylib), loaded from the app bundle. -->
 		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'android'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\Android\Emgu.LiteRT.LM.runtime.maui.android.csproj" />
 		<!-- Optional: LiteRT's GPU (OpenCL) accelerator, so the chat can run Gemma 4 on the GPU (Settings, "Use the GPU");

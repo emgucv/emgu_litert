@@ -137,10 +137,11 @@ namespace Emgu.LiteRT.LM
 
         /// <summary>
         /// The C API version of the loaded liblitert-lm (litert_lm_get_api_version: 1.0.0 for LiteRT-LM v0.19.0, 1.1.0 for
-        /// v0.20.1), or null if it is older than 1.0.0, which this wrapper can't use. Loads liblitert-lm. The settings added in
+        /// v0.20.1, 1.2.0 for v0.21.0), or null if it is older than 1.0.0, which this wrapper can't use. Loads liblitert-lm. The settings added in
         /// 1.1.0 (EngineSettings.SelectedSignatures and EnableDebugger, ConversationOptionalArgs.ToolChoice,
         /// SpeculativeDecodingConfig.Lenience) throw EntryPointNotFoundException with a 1.0.0 library; check
-        /// ApiVersion >= 1.1 first if the app may run with an older one.
+        /// ApiVersion >= 1.1 first if the app may run with an older one. Version 1.2.0 removed the ModelSync options
+        /// Clean, CheckDiskSpace and AllowOfflineFallback (this wrapper no longer has them).
         /// </summary>
         public static Version ApiVersion
         {

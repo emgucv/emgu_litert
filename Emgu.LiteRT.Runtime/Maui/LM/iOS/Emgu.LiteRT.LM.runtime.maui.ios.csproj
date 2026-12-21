@@ -10,7 +10,6 @@
   <PropertyGroup>
     <TfLiteBinaryDir>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\..\..\lib))</TfLiteBinaryDir>
     <EmguLiteRtLmIOSFramework>$(TfLiteBinaryDir)\ios\LiteRtLm.xcframework</EmguLiteRtLmIOSFramework>
-    <EmguLiteRtLmGemmaIOSFramework>$(TfLiteBinaryDir)\ios\GemmaModelConstraintProvider.xcframework</EmguLiteRtLmGemmaIOSFramework>
     <EmguOmniExternIOSFramework>$(TfLiteBinaryDir)\ios\omniextern.xcframework</EmguOmniExternIOSFramework>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -30,14 +29,10 @@
 
   <ItemGroup>
     <!-- LiteRT-LM's C API (Emgu.LiteRT.LM), built by platforms/ios/bazel_build_xcframework: a dynamic framework
-         linked to LiteRt.framework, LiteRT's runtime, which the base Emgu.LiteRT.runtime.maui.ios embeds. It depends on
-         LiteRT-LM's prebuilt Gemma model constraint provider, which that script wraps into a framework of its own.
+         linked to LiteRt.framework, LiteRT's runtime, which the base Emgu.LiteRT.runtime.maui.ios embeds. (Up to LiteRT-LM
+         v0.20.1 it also needed a GemmaModelConstraintProvider.xcframework; v0.21.0 builds constrained decoding in.)
          Emgu.LiteRT.LM's DllImport names it by path (@rpath/LiteRtLm.framework/LiteRtLm). -->
     <NativeReference Condition="Exists('$(EmguLiteRtLmIOSFramework)')" Include="$(EmguLiteRtLmIOSFramework)">
-      <Kind>Framework</Kind>
-      <SmartLink>False</SmartLink>
-    </NativeReference>
-    <NativeReference Condition="Exists('$(EmguLiteRtLmGemmaIOSFramework)')" Include="$(EmguLiteRtLmGemmaIOSFramework)">
       <Kind>Framework</Kind>
       <SmartLink>False</SmartLink>
     </NativeReference>

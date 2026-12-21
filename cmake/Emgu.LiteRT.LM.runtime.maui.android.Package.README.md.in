@@ -1,6 +1,6 @@
 ## About this package
 
-This package contains the native Android runtime of Emgu LiteRT LM (liblitert-lm, and the prebuilt libGemmaModelConstraintProvider it depends on) for MAUI. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+This package contains the native Android runtime of Emgu LiteRT LM (liblitert-lm) for MAUI. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
 
 To run models on the GPU (`LanguageModel.Init(backend: "gpu")`), also install the optional `Emgu.LiteRT.OpenCL.runtime.maui.android` package, which adds LiteRT's GPU (OpenCL) accelerator; its README explains the Android manifest entry it needs.
 
