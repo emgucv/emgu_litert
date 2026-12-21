@@ -724,6 +724,11 @@ To decide and build:
     right with fp32 and fp16 (recall 7341, "plus one" 7342); fp16 load 23.6 s against 42.7 s, read 65.3 s against
     86.9 s, follow-up 3.4 s against 5.4 s. Still no failure to fix, so MedGemma keeps fp32; not tried:
     8k on the S10. The copy was removed from the S10 afterwards.
+  - MedGemma 2 E4B at 8192 on the S10 and at 4096 and 8192 on the Pixel Fold, 2026-12-21 (temporary self-test, one
+    run each): right in every case that ran. S10 8192: fp32 FAILED to create the engine (`litert_lm_engine_create`
+    UNKNOWN, a tensor buffer allocation in `state.cc`), fp16 worked (load 25.0 s, read 149.6 s, right). Fold 4096:
+    fp32 read 20.6 s, fp16 18.3 s; 8192: fp32 54.3 s, fp16 45.4 s (loads 218 s cold for the first, then 44-48 s). So
+    fp16 is also what lets MedGemma run at 8192 on the 7.6 GB S10.
   - MedGemma 2 E4B on the iPad Air M4 (GPU, 2026-12-20, temporary self-test, one run each): right in all four cases
     (4096 and 8192, fp32 and fp16). fp16 read 5.7 s against 6.6 s (4k) and 14.0 s against 18.9 s (8k). Nothing fails
     with fp32 on any device tried, so MedGemma keeps fp32 (an opt-in for fp16 would be about 15-25% faster reads).
