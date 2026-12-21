@@ -24,6 +24,7 @@
     <Compile Include="..\UnitTestDFine.cs" Link="UnitTestDFine.cs" />
     <Compile Include="..\UnitTestPicoDet.cs" Link="UnitTestPicoDet.cs" />
     <Compile Include="..\UnitTestDepthAnything.cs" Link="UnitTestDepthAnything.cs" />
+    <Compile Include="..\UnitTestSelfieSegmenter.cs" Link="UnitTestSelfieSegmenter.cs" />
     <Compile Include="..\UnitTestSpeakerVoiceprints.cs" Link="UnitTestSpeakerVoiceprints.cs" />
     <Compile Include="..\UnitTestSpeechDenoisers.cs" Link="UnitTestSpeechDenoisers.cs" />
     <Compile Include="..\UnitTestMcp.cs" Link="UnitTestMcp.cs" />
