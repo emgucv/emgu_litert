@@ -53,6 +53,22 @@ public class UnitTestChatModelCatalog
     }
 
     [Test]
+    public void Bonsai2IsOnlyOfferedOnAMacWithAGpu()
+    {
+        foreach (ChatPlatform platform in new[] { ChatPlatform.Android, ChatPlatform.iOS, ChatPlatform.Windows })
+            Assert.That(ChatModelCatalog.For(platform).Any(m => m.Id == "Bonsai2_9B"), Is.False, platform.ToString());
+        Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst, gpuAvailable: false).Any(m => m.Id == "Bonsai2_9B"), Is.False);
+        ChatModelOption mac = ChatModelCatalog.For(ChatPlatform.MacCatalyst).Single(m => m.Id == "Bonsai2_9B");
+        Assert.That(mac.Backends, Is.EqualTo(new[] { "gpu" }), "the CPU fails on its INT2 weights");
+        Assert.That(mac.AcceptsImages, Is.True);
+        Assert.That(mac.CanThink, Is.False);
+        Assert.That(mac.ModelFile.Sha256Hash, Is.EqualTo("a586a89d52486dc8ea081d39370d1ecf0d4caf722c269c21d0103d3a4536ba15").IgnoreCase);
+        Assert.That(new Emgu.LiteRT.LM.Models.Bonsai2_9B().MaxSupportedContextTokens, Is.EqualTo(4096));
+        Assert.That(new Emgu.LiteRT.LM.Models.Bonsai2_9B().SupportsImages, Is.True);
+        Assert.That(new Emgu.LiteRT.LM.Models.Bonsai2_9B { VisionBackend = null }.SupportsImages, Is.False);
+    }
+
+    [Test]
     public void Gemma4_12BIsOnlyOfferedOnDesktops()
     {
         Assert.That(ChatModelCatalog.For(ChatPlatform.Android).Any(m => m.Id == "Gemma4_12B"), Is.False);
