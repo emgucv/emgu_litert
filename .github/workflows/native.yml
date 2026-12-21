@@ -302,24 +302,28 @@ jobs:
       # liblitert-lm.dll delay-loads prebuilt/windows_x86_64/webgpu_dawn.dll (Git LFS), copied next to it. Since LiteRT-LM
       # v0.21.0 there is no prebuilt Gemma constraint provider: constrained decoding is built into liblitert-lm.dll.
       run: git -C LiteRT-LM lfs pull --include="prebuilt/windows_x86_64/webgpu_dawn.dll"
+    - name: Take WSL's bash.exe out of the way
+      # TensorFlow's tf_http_archive runs each patch_cmds as `ctx.execute(["bash", "-c", cmd])` (build_bazel_rules_android's
+      # `sed -i ...`, which LiteRT-LM v0.21.0's build fetches). Windows finds a bare `bash` in C:\Windows\System32 before
+      # any PATH folder, and there it is WSL's launcher, which exits 1 without a distribution (its UTF-16 message shows as
+      # nothing: "patch_cmds failed" with no stderr). Measured with a probe: bare `bash` gave rc=1, and rc=0 with sed
+      # 4.10 once the launcher was renamed; Git's bash (first on PATH) is then the one found. Putting Git's bash first on
+      # PATH did not help.
+      run: |
+        $f = "C:\Windows\System32\bash.exe"
+        if (Test-Path $f) {
+          takeown /f $f | Out-Null
+          icacls $f /grant "Administrators:F" | Out-Null
+          Rename-Item $f "bash.exe.disabled"
+        }
+        "bash now: " + ((Get-Command bash -All | ForEach-Object Source) -join ", ")
     - name: Build tfliteextern.dll, libLiteRt.dll and liblitert-lm.dll
       # The LiteRT-LM build's Rust objects come within a few characters of link.exe's 260-character path limit even under
       # short "o"/"u" output folders: under the checkout (D:\a\emgu_litert\emgu_litert) one went to 261 (LNK1181), so they go
       # directly under D:\. (A subst drive letter didn't help: Bazel resolves it to the real path.)
-      # TensorFlow's tf_http_archive runs each patch_cmds as `ctx.execute(["bash", "-c", cmd])`, which finds `bash` on PATH
-      # (e.g. `sed -i -e 's|@androidsdk//:sdk|:toolchain_type|g' toolchains/android_sdk/BUILD` for build_bazel_rules_android,
-      # which LiteRT-LM v0.21.0's build fetches) and failed on this runner ("patch_cmds failed", no stderr shown). The
-      # likely cause: PATH has C:\Windows\System32\bash.exe (WSL's launcher, which fails without a distribution) before a
-      # real bash. Git's bash goes first; its folder only has bash.exe, sh.exe and git.exe, so MSVC's link.exe is not shadowed.
       env:
         LITERT_LM_BAZEL_ROOT: D:\
-      run: |
-        "bash on PATH, in order:"
-        Get-Command bash -All -ErrorAction SilentlyContinue | ForEach-Object { "  " + $_.Source }
-        $env:PATH = "C:\Program Files\Git\bin;$env:PATH"
-        "bash now: " + (Get-Command bash).Source
-        & bash -c "command -v sed && sed --version | head -1"
-        powershell -NoProfile -ExecutionPolicy Bypass -File platforms\windows\bazel_build_litert.ps1 64
+      run: powershell -NoProfile -ExecutionPolicy Bypass -File platforms\windows\bazel_build_litert.ps1 64
     - name: Check the built libraries
       # The script doesn't stop at a failed Bazel build, so check that every library was written.
       run: |
