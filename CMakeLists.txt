@@ -1408,14 +1408,12 @@ IF (HAVE_UBUNTU_X86_64_LITE OR HAVE_UBUNTU_ARM64_LITE)
 ENDIF()
 
 # Emgu.LiteRT.LM.runtime.ubuntu: liblitert-lm.so (LiteRT-LM's C API, built by
-# platforms/ubuntu/{24.04,26.04}/bazel_build_litert) plus the prebuilt libGemmaModelConstraintProvider.so and (since
-# LiteRT-LM v0.19.0) libwebgpu_dawn.so
-# it depends on. Optional - guarded on EXISTS the same way the macOS packaging treats liblitert-lm.dylib,
+# platforms/ubuntu/{24.04,26.04}/bazel_build_litert) plus the prebuilt libwebgpu_dawn.so (since LiteRT-LM v0.19.0) it
+# depends on; since v0.21.0 no libGemmaModelConstraintProvider.so (constrained decoding is built into liblitert-lm.so). Optional - guarded on EXISTS the same way the macOS packaging treats liblitert-lm.dylib,
 # so a build that didn't produce it doesn't fail to pack an empty package.
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/native/liblitert-lm.so")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\liblitert-lm.so\" target=\"runtimes\\linux-x64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libGemmaModelConstraintProvider.so\" target=\"runtimes\\linux-x64\\native\" />
     <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-x64\\native\\libwebgpu_dawn.so\" target=\"runtimes\\linux-x64\\native\" />")
 ENDIF()
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-x64/native/libomniextern.so")
@@ -1425,7 +1423,6 @@ ENDIF()
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-arm64/native/liblitert-lm.so")
   SET(EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST "${EMGU_LITERT_LM_UBUNTU_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\liblitert-lm.so\" target=\"runtimes\\linux-arm64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libGemmaModelConstraintProvider.so\" target=\"runtimes\\linux-arm64\\native\" />
     <file src=\"..\\..\\..\\lib\\runtimes\\ubuntu-arm64\\native\\libwebgpu_dawn.so\" target=\"runtimes\\linux-arm64\\native\" />")
 ENDIF()
 IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/ubuntu-arm64/native/libomniextern.so")

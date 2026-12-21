@@ -12,7 +12,7 @@
 	<icon>icon.png</icon>
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
 	<summary>Native runtime (liblitert-lm) of Emgu LiteRT-LM for Ubuntu</summary>
-    <description>This package contains liblitert-lm.so, LiteRT-LM's own C API (used by Emgu.LiteRT.LM), and the prebuilt libGemmaModelConstraintProvider.so it depends on, for Ubuntu. It depends on ${EMGU_LITERT_UBUNTU_NUGET_ID} (libLiteRt.so), which liblitert-lm.so links against.</description>
+    <description>This package contains liblitert-lm.so, LiteRT-LM's own C API (used by Emgu.LiteRT.LM), and Google's prebuilt Dawn (libwebgpu_dawn.so) it depends on, for Ubuntu. It depends on ${EMGU_LITERT_UBUNTU_NUGET_ID} (libLiteRt.so), which liblitert-lm.so links against.</description>
     <releaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM for Ubuntu, built on LiteRT-LM ${LITERT_LM_VERSION}, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
 http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/</releaseNotes>
 	${EMGU_LITERT_LM_UBUNTU_NUGET_DEPENDENCY}

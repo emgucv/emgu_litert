@@ -18,6 +18,14 @@ fi
 
 echo Output folder is $OUT_FOLDER
 
+# WSL2 (the kernel's name says so, even under sudo, env -i or in a container): GPUs reach Linux only through
+# /usr/lib/wsl/lib (NVIDIA's libcuda.so.1 for WSL, and D3D12 - no Vulkan or OpenCL driver for the GPU).
+IS_WSL=0
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+    IS_WSL=1
+    echo "Running under WSL2"
+fi
+
 # Compile with clang, as LiteRT's own Linux CI does. Newer GCC (e.g. GCC 15 on Ubuntu 26.04) rejects some of
 # LiteRT's sources, such as tflite/kernels/internal/optimized/4bit/neon_fully_connected_aarch64_sdot.cc's
 # __attribute__((target("dotprod"))) on arm64 ("arch extension 'dotprod' should be prefixed by '+'").
@@ -73,12 +81,11 @@ cp -f litertextern/omniextern/omniextern.cc litertextern/omniextern/omniextern.h
 mkdir -p $WORKSPACE_DIR/omniextern_linux
 cp -f litertextern/omniextern/bazel_linux/BUILD litertextern/omniextern/bazel_android/omniextern.lds litertextern/omniextern/bazel_android/litert_lm.lds litertextern/omniextern/bazel_ios/static_archives.bzl $WORKSPACE_DIR/omniextern_linux/ || exit 1
 
-# liblitert-lm.so (LiteRT-LM's C API) needs LiteRT-LM's prebuilt libGemmaModelConstraintProvider.so and, since
-# LiteRT-LM v0.19.0, Google's prebuilt Dawn, libwebgpu_dawn.so (its WebGPU sampler links it; prebuilt/linux_<arch>, Git
-# LFS): both are deployed next to it.
-GEMMA_PREBUILT=prebuilt/linux_$PREBUILT_ARCH/libGemmaModelConstraintProvider.so
+# liblitert-lm.so (LiteRT-LM's C API) needs, since LiteRT-LM v0.19.0, Google's prebuilt Dawn, libwebgpu_dawn.so (its WebGPU
+# sampler links it; prebuilt/linux_<arch>, Git LFS), deployed next to it. LiteRT-LM v0.21.0 removed the prebuilt
+# libGemmaModelConstraintProvider.so (constrained decoding is LLGuidance, built from source into liblitert-lm.so).
 DAWN_PREBUILT=prebuilt/linux_$PREBUILT_ARCH/libwebgpu_dawn.so
-for PREBUILT in $GEMMA_PREBUILT $DAWN_PREBUILT; do
+for PREBUILT in $DAWN_PREBUILT; do
     if ! head -c 4 "$WORKSPACE_DIR/$PREBUILT" | grep -q ELF; then
         echo "$WORKSPACE_DIR/$PREBUILT is not an ELF library (a Git LFS pointer?) - run 'git -C $WORKSPACE_DIR lfs pull'"
         exit 1
@@ -103,7 +110,8 @@ cp -f bazel-bin/omniextern_linux/liblitert-lm.so ../lib/$OUT_FOLDER/liblitert-lm
 # libomniextern.so (speech recognition, images, speech) links against liblitert-lm.so, which exports the part of the
 # runtime it uses (see litertextern/omniextern/bazel_linux/BUILD), and against libLiteRt.so.
 cp -f bazel-bin/omniextern_linux/libomniextern.so ../lib/$OUT_FOLDER/libomniextern.so || exit 1
-cp -f $GEMMA_PREBUILT ../lib/$OUT_FOLDER/libGemmaModelConstraintProvider.so || exit 1
+# The Gemma constraint provider of LiteRT-LM v0.20.1 and earlier, which a previous build left: nothing links it now.
+rm -f ../lib/$OUT_FOLDER/libGemmaModelConstraintProvider.so
 cp -f $DAWN_PREBUILT ../lib/$OUT_FOLDER/libwebgpu_dawn.so || exit 1
 
 # LiteRT's WebGPU accelerator, libLiteRtWebGpuAccelerator.so (the GPU for the CompiledModel API and LiteRT-LM; Dawn's
@@ -111,6 +119,10 @@ cp -f $DAWN_PREBUILT ../lib/$OUT_FOLDER/libwebgpu_dawn.so || exit 1
 # flags, so it shares the build above's objects; the extra -rpath only changes its link. Bazel gives it a RUNPATH of its
 # own output folders only, so $ORIGIN lets it find libwebgpu_dawn.so beside it. NO_WEBGPU=1 skips it.
 if [ -z "$NO_WEBGPU" ]; then
+    if [ "$IS_WSL" = "1" ]; then
+        # The library is the same one a Linux machine with a GPU uses, so it is built anyway; only running it here is limited.
+        echo "Warning: under WSL2 Dawn (Vulkan) finds no GPU driver, only Mesa's software renderer (llvmpipe), if any: the WebGPU accelerator built here can't be checked on the GPU in WSL (docs/native-builds.md, Linux)"
+    fi
     bazel build --verbose_failures -c opt $BAZEL_CONFIG_FLAGS --define=litert_runtime_link_mode=dynamic \
         --platform_suffix=-litert_lm_dynamic '--linkopt=-Wl,-rpath,$ORIGIN' "${@:1}" \
         @litert//litert/runtime/accelerators/gpu:ml_drift_webgpu_accelerator_so || exit 1
@@ -135,7 +147,7 @@ cd ..
 cp -f $WORKSPACE_DIR/bazel-bin/tfliteextern/libLiteRt.so lib/$OUT_FOLDER/libLiteRt.so
 cp -f $WORKSPACE_DIR/bazel-bin/tfliteextern/libtfliteextern.so lib/$OUT_FOLDER/libtfliteextern.so
 # Strip debug info; --strip-unneeded keeps the dynamic symbol table, so the exported functions are unaffected.
-for LIB in libLiteRt libtfliteextern liblitert-lm libGemmaModelConstraintProvider libomniextern; do
+for LIB in libLiteRt libtfliteextern liblitert-lm libomniextern; do
     chmod u+w lib/$OUT_FOLDER/$LIB.so
     strip --strip-unneeded lib/$OUT_FOLDER/$LIB.so || exit 1
 done
@@ -191,6 +203,14 @@ build_tensorrt_plugins() {
         chmod u+w $nvidia_out/$(basename $PLUGIN)
         strip --strip-unneeded $nvidia_out/$(basename $PLUGIN) || return 1
     done
+    # $ORIGIN first (the packages put CUDA 12.9's libcudart and TensorRT-RTX beside them), then WSL2's driver folder before
+    # LiteRT's /usr/lib/x86_64-linux-gnu, where a native Linux NVIDIA driver package installed in WSL has a libcuda.so.1 that
+    # finds no GPU; Bazel's own folders dropped (platforms/ubuntu/set_nvidia_plugin_rpath.py). Every build gets the same RPATH:
+    # the WSL folder doesn't exist elsewhere.
+    python3 -I platforms/ubuntu/set_nvidia_plugin_rpath.py $nvidia_out/libLiteRtCompilerPlugin_Nvidia.so $nvidia_out/libLiteRtDispatch_Nvidia.so || return 1
+    if [ "$IS_WSL" = "1" ] && [ ! -e /usr/lib/wsl/lib/libcuda.so.1 ]; then
+        echo "Warning: under WSL2 but /usr/lib/wsl/lib/libcuda.so.1 is missing: install the NVIDIA driver on Windows to run the plugins here"
+    fi
     echo "TensorRT-RTX plugins copied to $nvidia_out"
 }
 if [ $SYSTEM_ARCH == "x86_64" ] && [ "$NO_TENSORRT" != "1" ]; then

@@ -125,6 +125,17 @@ use by the Windows desktop).
   the CLI's first runs compiled nothing ("no CUDA-capable device is detected") and ran on the CPU, quietly. Loading the right
   libraries first fixed it: `LD_PRELOAD=/usr/lib/wsl/lib/libcuda.so.1:/usr/local/cuda-12.9/lib64/libcudart.so.12:<SDK>/lib/libtensorrt_rtx.so.1`.
   Emgu.LiteRT.LM does the same by itself (`NvidiaTensorRt` loads them by full path before the plugins), so it isn't affected.
+  **Since 2026-12-21 the build rewrites the plugins' RPATH** (`platforms/ubuntu/set_nvidia_plugin_rpath.py`, after `strip`;
+  in place, since neither `patchelf` nor `chrpath` is installed by default): `$ORIGIN:/usr/lib/wsl/lib`, then the
+  absolute folders LiteRT gave (`/usr/lib/x86_64-linux-gnu` for the compiler plugin; LiteRT `e12b78b3`'s dispatch library
+  no longer has it), with Bazel's own sandbox folders dropped. `$ORIGIN` finds the packages' `libcudart.so.12` and
+  `libtensorrt_rtx.so.1` beside the plugins, and WSL2's `libcuda.so.1` now comes before the native driver's: `libcudart`
+  loads `libcuda.so.1` with `dlopen`, and glibc searches the DT_RPATH of the libraries that loaded it, the plugin's
+  included. Checked with `LD_DEBUG=libs`, without `LD_PRELOAD` or `LD_LIBRARY_PATH` (the plugins, CUDA 12.9's
+  `libcudart` and TensorRT-RTX in one folder): `libcuda.so.1` was found in `/usr/lib/wsl/lib` "RPATH from file
+  libLiteRtDispatch_Nvidia.so", and CUDA counted the RTX 3070. The native driver packages had been removed from this
+  machine by then, so the old failure itself was not reproduced. Every build gets the same RPATH (the WSL folder doesn't
+  exist elsewhere), so the packages don't depend on where they were built.
 - A second LiteRT environment logs "NPU accelerator could not be loaded and registered" after the engines are loaded;
   the model still runs on TensorRT-RTX (the dispatch's log lines, "AOT cache hit", and the speeds).
 
