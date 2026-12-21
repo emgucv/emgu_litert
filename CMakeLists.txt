@@ -1506,12 +1506,12 @@ ENDFOREACH()
 
 # Emgu.LiteRT.LM.runtime.debian-<release>-arm64: liblitert-lm.so and libomniextern.so from
 # platforms/debian/<release>/bazel_build_litert, as Emgu.LiteRT.LM.runtime.ubuntu-* above. By default they are built
-# without LiteRT-LM's prebuilt libGemmaModelConstraintProvider.so and libwebgpu_dawn.so (which need AES, so not
-# a Raspberry Pi 4); a LITERT_LM_PREBUILTS=1 build has them, so each file is guarded on EXISTS.
+# without LiteRT-LM's prebuilt libwebgpu_dawn.so (it needs AES, so not a Raspberry Pi 4; since v0.21.0 there is no
+# prebuilt libGemmaModelConstraintProvider.so); a LITERT_LM_PREBUILTS=1 build has it, so each file is guarded on EXISTS.
 SET(EMGU_LITERT_LM_DEBIAN_ARM64_NUGET_ID "${EMGU_LITERT_NUGET_ID}.LM.runtime.${EMGU_LITERT_DEBIAN_ID_ARM64}")
 SET(EMGU_LITERT_LM_DEBIAN_ARM64_NUGET_TITLE "Native ARM64 runtime (liblitert-lm) of ${EMGU_LITERT_NUGET_TITLE} for Debian (including Raspberry Pi OS)")
 IF(HAVE_LINUX_ARM64_LITE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/linux-arm64/native/liblitert-lm.so")
-  FOREACH(LM_LIB liblitert-lm libomniextern libGemmaModelConstraintProvider libwebgpu_dawn)
+  FOREACH(LM_LIB liblitert-lm libomniextern libwebgpu_dawn)
     IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/linux-arm64/native/${LM_LIB}.so")
       SET(EMGU_LITERT_LM_DEBIAN_ARM64_NUGET_FILE_LIST "${EMGU_LITERT_LM_DEBIAN_ARM64_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\linux-arm64\\native\\${LM_LIB}.so\" target=\"runtimes\\linux-arm64\\native\" />")
