@@ -65,6 +65,16 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>
+        /// The file of <see cref="ModelFile"/> answered right with 16-bit activations on the GPU on a Mac, an iPad Air M4, a Pixel
+        /// Fold and a Galaxy S10 (window 4096 and 8192; on the S10 at 8192 32-bit activations did not even load), so the GPU uses
+        /// LiteRT-LM's default. Only that file, found by its SHA-256. Not tried: Windows (WebGPU), the iPhone (the model does not fit).
+        /// </summary>
+        protected override bool Accurate16BitOnGpu(DownloadableFile file)
+        {
+            return file != null && file.Sha256Hash != null && String.Equals(file.Sha256Hash, ModelFile.Sha256Hash, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
         /// The model file downloaded when Init is called without one: ModelFile
         /// </summary>
         public override DownloadableFile DefaultModelFile

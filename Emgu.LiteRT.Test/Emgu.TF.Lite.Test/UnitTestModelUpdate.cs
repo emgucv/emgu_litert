@@ -253,6 +253,7 @@ public class UnitTestModelUpdate
 
     private sealed class E2BProbe : Gemma4E2B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
     private sealed class E4BProbe : Gemma4E4B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
+    private sealed class MedGemmaProbe : MedGemma2E4B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
     private sealed class TwelveBProbe : Gemma4_12B { public bool Accurate(DownloadableFile f) => Accurate16BitOnGpu(f); }
 
     [Test]
@@ -267,6 +268,10 @@ public class UnitTestModelUpdate
         Assert.That(e2b.Accurate(Gemma4E4B.ModelFile), Is.False, "the other model's file is not E2B's");
         Assert.That(e4b.Accurate(Gemma4E4B.ModelFile), Is.True);
         Assert.That(e4b.Accurate(Gemma4E4B.PreviousModelFile), Is.False);
+        using var med = new MedGemmaProbe();
+        Assert.That(med.Accurate(MedGemma2E4B.ModelFile), Is.True, "MedGemma was right with 16-bit on the Mac, the iPad, the Fold and the S10");
+        Assert.That(med.Accurate(null), Is.False);
+        Assert.That(med.Accurate(Gemma4E4B.ModelFile), Is.False, "the Gemma 4 E4B file is not MedGemma's");
         using var twelve = new TwelveBProbe();
         Assert.That(twelve.Accurate(Gemma4E2B.ModelFile), Is.False, "12B was not tried with 16-bit");
     }

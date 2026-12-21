@@ -715,7 +715,8 @@ To decide and build:
     same case run alone was right. Not tried: E4B on the Fold (its low-memory kill) and the S10.
   - All platforms tried agree for the new files (fp16 right, 0-40% faster). Done 2026-12-18: `Gemma4.Accurate16BitOnGpu`
     (true for the E2B and E4B files of 2026-12-14, found by their SHA-256, `LanguageModel.LoadingModelFile`) leaves the
-    GPU activations at the default; the old files, 12B and MedGemma keep 32-bit (12B and MedGemma were not tried).
+    GPU activations at the default; the old files and 12B keep 32-bit (12B was not tried). MedGemma 2 E4B's file got the
+    same rule on 2026-12-21 (`MedGemma2E4B.Accurate16BitOnGpu`, after the Mac, iPad, Fold and S10 runs below).
     Only the model-free test ran after the change; the demo was not run with it. Not tried: E4B on the S10.
   - MedGemma 2 E4B on the Mac (`EMGU_LONGCHAT_MODEL=medgemma`), 2026-12-18: right in all four cases with fp32 and fp16;
     fp16 read 8.5 s against 10.3 s (4k) and 18.3 s against 22.4 s (8k). That is no evidence either way (the Mac never
