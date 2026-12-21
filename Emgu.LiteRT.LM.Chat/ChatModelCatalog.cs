@@ -29,7 +29,7 @@ namespace Emgu.LiteRT.LM.Chat
     /// file allows, and the GPU where it was verified (Gemma 4 E2B with OpenCL on Android; the Gemma 4 models with Metal
     /// on a Mac and on iOS; all but Gemma 4 12B on Windows). Gemma 4 12B is offered on desktops only. Each call makes new options;
     /// an app takes the ones it wants by <see cref="ChatModelOption.Id"/> ("Qwen3", "Qwen35_0_8B_VL", "Qwen35_2B", "Qwen35_4B",
-    /// "Gemma4E2B", "Gemma4E4B", "Bonsai8B", "MedGemma2E4B", "Gemma4_12B" - lasting, since saved chats and settings keep them).
+    /// "Gemma4E2B", "Gemma4E4B", "Bonsai8B", "MedGemma2E4B", "Gemma4_12B", "Qwen4_35B_A3B" - lasting, since saved chats and settings keep them).
     /// <code>
     /// foreach (ChatModelOption model in ChatModelCatalog.For(ChatDevicePlatform.Current))
     ///     options.Models.Add(model);
@@ -108,6 +108,20 @@ namespace Emgu.LiteRT.LM.Chat
                     : windows ? "~6.9 GB download. Large desktop model for code and harder questions. CPU only on Windows: GPU image inference failed compatibility testing. Needs substantial system memory."
                         : "~6.9 GB download. The most capable - best for code and harder questions. Needs a Mac with 16 GB of memory.",
                     gpu: mac || ios));
+            // A 35B mixture-of-experts model in 20.5 GiB (its 2-bit file), for Macs with 16 GB of memory: Mac only, and only with a GPU
+            // (the CPU isn't tried). On a 16 GB M1 (2026-12-21, LiteRT-LM v0.21.0) it recalled a secret code at 4,096 and 16,384
+            // tokens, but a 15k-token history took 84 s to read and the free memory fell to 8% with 2 GB of swap, so the window is
+            // 8,192 by default and 16,384 at most. Its GPU cache adds ~10.5 GB next to the file.
+            if (mac && gpuAvailable)
+            {
+                ChatModelOption qwen4 = Model("Qwen4_35B_A3B", "Qwen4 35B-A3B", () => new Qwen4_35B_A3B(), Qwen4_35B_A3B.ModelFile, 20974,
+                    "~21 GB download, plus ~10 GB of GPU cache. The most capable, for a Mac with 16 GB of memory or more: slow to load (minutes the first time) and to read long chats. Text only.",
+                    gpu: true, summarize: true);
+                qwen4.Backends.Remove("cpu");
+                qwen4.ContextWindow = 8192;
+                qwen4.MaxContextWindow = 16384;
+                models.Add(qwen4);
+            }
             // Before the low-memory choice below, which keeps E4B's CPU when there is no GPU.
             if (!gpuAvailable)
                 foreach (ChatModelOption model in models)

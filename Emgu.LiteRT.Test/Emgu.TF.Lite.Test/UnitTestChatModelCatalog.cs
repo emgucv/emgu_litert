@@ -37,6 +37,22 @@ public class UnitTestChatModelCatalog
     }
 
     [Test]
+    public void Qwen4IsOnlyOfferedOnAMacWithAGpu()
+    {
+        foreach (ChatPlatform platform in new[] { ChatPlatform.Android, ChatPlatform.iOS, ChatPlatform.Windows })
+            Assert.That(ChatModelCatalog.For(platform).Any(m => m.Id == "Qwen4_35B_A3B"), Is.False, platform.ToString());
+        Assert.That(ChatModelCatalog.For(ChatPlatform.iOS, highMemory: true).Any(m => m.Id == "Qwen4_35B_A3B"), Is.False);
+        Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst, gpuAvailable: false).Any(m => m.Id == "Qwen4_35B_A3B"), Is.False);
+        ChatModelOption mac = ChatModelCatalog.For(ChatPlatform.MacCatalyst).Single(m => m.Id == "Qwen4_35B_A3B");
+        Assert.That(mac.Backends, Is.EqualTo(new[] { "gpu" }));
+        Assert.That(mac.ContextWindow, Is.EqualTo(8192));
+        Assert.That(mac.MaxContextWindow, Is.EqualTo(16384));
+        Assert.That(mac.DownloadSize, Is.EqualTo(20974L << 20));
+        Assert.That(mac.ModelFile.Sha256Hash, Is.EqualTo("d3fe1ebdecf0c0c317bb3044d8df3db90b491957f538f251a5eb436513f5153e").IgnoreCase);
+        Assert.That(ChatModelCatalog.For(ChatPlatform.MacCatalyst).Take(6).Select(m => m.Id), Does.Not.Contain("Qwen4_35B_A3B"));
+    }
+
+    [Test]
     public void Gemma4_12BIsOnlyOfferedOnDesktops()
     {
         Assert.That(ChatModelCatalog.For(ChatPlatform.Android).Any(m => m.Id == "Gemma4_12B"), Is.False);
@@ -149,7 +165,8 @@ public class UnitTestChatModelCatalog
             Assert.That(option.ModelFile, Is.Not.Null, option.DisplayName);
             bool gemma = option.Id.StartsWith("Gemma4", StringComparison.Ordinal) || option.Id == "MedGemma2E4B";
             Assert.That(option.CanUseTools, Is.EqualTo(gemma), option.DisplayName + " tools");
-            Assert.That(option.MaxContextWindow > 0, Is.EqualTo(gemma), option.DisplayName + " context window choice");
+            // Gemma's windows go up to ~32k, Qwen4 35B-A3B's (a file with no fixed size) to 16k, the most tried; the Qwen files are fixed.
+            Assert.That(option.MaxContextWindow > 0, Is.EqualTo(gemma || option.Id == "Qwen4_35B_A3B"), option.DisplayName + " context window choice");
             Assert.That(option.Create().GetType().Name, Is.EqualTo(option.Id), option.DisplayName + " instance");
         }
     }

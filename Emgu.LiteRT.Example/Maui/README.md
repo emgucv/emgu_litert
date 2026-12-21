@@ -152,7 +152,7 @@ dotnet build Emgu.LiteRT.Example/Maui/Maui.Demo.Lite.csproj -f net$N.0-android -
 
 **Reusing the Mac's models**: `tools/deploy_android [serial ...]` (all connected devices if none are given) builds,
 installs and starts the Debug app on each device, then copies the LiteRT-LM models this Mac already has - downloaded by
-the Mac Catalyst demo (`~/Documents/LiteRT-LM`) or the tests (`~/Library/Application Support/LiteRT-LM`) - into the
+the Mac Catalyst demo or the tests (both `~/Library/Application Support/LiteRT-LM` since 2026-12; the demo used `~/Documents/LiteRT-LM` before) - into the
 app's model folder, so the phone doesn't download them again. Only the models the Android app offers are copied (not
 Gemma 4 12B), only if missing (by size) and if the phone keeps 512 MB free; each is streamed through `adb exec-in run-as`
 (the app's folder is private, so it needs the debuggable Debug build), and the file's time and `.sha256ok` marker go
