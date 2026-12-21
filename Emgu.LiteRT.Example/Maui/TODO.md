@@ -730,6 +730,11 @@ To decide and build:
     UNKNOWN, a tensor buffer allocation in `state.cc`), fp16 worked (load 25.0 s, read 149.6 s, right). Fold 4096:
     fp32 read 20.6 s, fp16 18.3 s; 8192: fp32 54.3 s, fp16 45.4 s (loads 218 s cold for the first, then 44-48 s). So
     fp16 is also what lets MedGemma run at 8192 on the 7.6 GB S10.
+  - Gemma 4 12B on the Mac M1 (`EMGU_LONGCHAT_MODEL=12b`, Metal, 2026-12-21, one run each): fp32 right in both windows
+    (4096: 7341 then 7342; 8192: "7341", 7342); fp16 WRONG in both: 4096 recalled 7341 but "plus one" gave "735", and
+    8192 recalled "734" and answered "73.<channel|>7". Read time did not change (37.7 s against 38.2 s at 4k, 80.5 s
+    against 80.7 s at 8k), so 16-bit gains nothing for 12B on the Mac and 12B keeps fp32 (as does any file not in
+    `Accurate16BitOnGpu`).
   - MedGemma 2 E4B on the iPad Air M4 (GPU, 2026-12-20, temporary self-test, one run each): right in all four cases
     (4096 and 8192, fp32 and fp16). fp16 read 5.7 s against 6.6 s (4k) and 14.0 s against 18.9 s (8k). Nothing fails
     with fp32 on any device tried, so MedGemma keeps fp32 (an opt-in for fp16 would be about 15-25% faster reads).

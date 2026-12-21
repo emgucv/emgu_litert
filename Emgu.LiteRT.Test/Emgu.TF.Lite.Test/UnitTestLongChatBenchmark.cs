@@ -20,7 +20,7 @@ namespace Emgu.TF.Lite.Test;
 // numbers there were taken (a fresh process per window size):
 //   EMGU_LONGCHAT=cpu:8192, gpu32:8192 (GPU with 32-bit activations, the Gemma4 default), gpu16:8192 (16-bit)
 //   or npu:8192 (NVIDIA's TensorRT-RTX on Windows, NvidiaTensorRt; the first run of a window size compiles its engines)
-//   EMGU_LONGCHAT_MODEL=e4b runs Gemma 4 E4B instead of E2B; =medgemma runs MedGemma 2 E4B (its gated file must already be on disk).
+//   EMGU_LONGCHAT_MODEL=e4b runs Gemma 4 E4B instead of E2B; =medgemma runs MedGemma 2 E4B (its gated file must already be on disk); =12b runs Gemma 4 12B (its file must already be on disk).
 // On Windows the GPU needs the source-built WebGPU bundle next to libLiteRt (see UnitTest1.TestLiteRtMobilenetGpu).
 [TestFixture, NonParallelizable]
 public class UnitTestLongChatBenchmark
@@ -45,6 +45,7 @@ public class UnitTestLongChatBenchmark
 
         bool e4b = string.Equals(Environment.GetEnvironmentVariable("EMGU_LONGCHAT_MODEL"), "e4b", StringComparison.OrdinalIgnoreCase);
         bool medGemma = string.Equals(Environment.GetEnvironmentVariable("EMGU_LONGCHAT_MODEL"), "medgemma", StringComparison.OrdinalIgnoreCase);
+        bool twelveB = string.Equals(Environment.GetEnvironmentVariable("EMGU_LONGCHAT_MODEL"), "12b", StringComparison.OrdinalIgnoreCase);
 
         // EMGU_LONGCHAT_FILE=<path>: another file of the model already on disk (another revision, to compare with the pinned one).
         string otherFile = Environment.GetEnvironmentVariable("EMGU_LONGCHAT_FILE");
@@ -52,10 +53,10 @@ public class UnitTestLongChatBenchmark
         if (!string.IsNullOrEmpty(otherFile))
         {
             Assert.That(File.Exists(otherFile), Is.True, otherFile);
-            modelFile = new DownloadableFile((medGemma ? MedGemma2E4B.ModelFile : e4b ? Gemma4E4B.ModelFile : Gemma4E2B.ModelFile).Url, Gemma4.DefaultLocalSubfolder) { LocalFile = otherFile };
+            modelFile = new DownloadableFile((medGemma ? MedGemma2E4B.ModelFile : twelveB ? Gemma4_12B.ModelFile : e4b ? Gemma4E4B.ModelFile : Gemma4E2B.ModelFile).Url, Gemma4.DefaultLocalSubfolder) { LocalFile = otherFile };
         }
 
-        using Gemma4 model = medGemma ? new MedGemma2E4B() : e4b ? new Gemma4E4B() : new Gemma4E2B();
+        using Gemma4 model = medGemma ? new MedGemma2E4B() : twelveB ? new Gemma4_12B() : e4b ? new Gemma4E4B() : new Gemma4E2B();
         model.VisionBackend = null;
         model.AudioBackend = null;
         model.MaxNumTokens = window;
@@ -105,7 +106,7 @@ public class UnitTestLongChatBenchmark
 
         var result = new
         {
-            Model = medGemma ? "MedGemma" : e4b ? "E4B" : "E2B", Mode = mode, Window = window, ModelFile = Path.GetFileName(model.ModelPath), HistoryTokens = tokens, HistoryMessages = history.Count,
+            Model = medGemma ? "MedGemma" : twelveB ? "12B" : e4b ? "E4B" : "E2B", Mode = mode, Window = window, ModelFile = Path.GetFileName(model.ModelPath), HistoryTokens = tokens, HistoryMessages = history.Count,
             LoadSeconds = Math.Round(loadSeconds, 1), ReadAndRecallSeconds = Math.Round(readSeconds, 1),
             Recall = recall.Text, RecallCorrect = recall.Text.Contains("7341"),
             FollowUpSeconds = Math.Round(followUpSeconds, 1), PlusOne = plusOne.Text, PlusOneCorrect = plusOne.Text.Contains("7342"),
