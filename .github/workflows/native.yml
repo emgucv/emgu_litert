@@ -306,17 +306,19 @@ jobs:
       # The LiteRT-LM build's Rust objects come within a few characters of link.exe's 260-character path limit even under
       # short "o"/"u" output folders: under the checkout (D:\a\emgu_litert\emgu_litert) one went to 261 (LNK1181), so they go
       # directly under D:\. (A subst drive letter didn't help: Bazel resolves it to the real path.)
-      # Bazel's repository rules run `sed` (TensorFlow's tf_http_archive patch_cmds, e.g. `sed -i -e 's|@androidsdk//:sdk|
-      # :toolchain_type|g' toolchains/android_sdk/BUILD` for build_bazel_rules_android, which LiteRT-LM v0.21.0's build
-      # fetches), and failed on this runner ("patch_cmds failed") with no stderr shown. MSYS2's usr\bin has sed; it goes at
-      # the END of PATH, so MSVC's link.exe still wins over MSYS2's coreutils link.exe.
+      # TensorFlow's tf_http_archive runs each patch_cmds as `ctx.execute(["bash", "-c", cmd])`, which finds `bash` on PATH
+      # (e.g. `sed -i -e 's|@androidsdk//:sdk|:toolchain_type|g' toolchains/android_sdk/BUILD` for build_bazel_rules_android,
+      # which LiteRT-LM v0.21.0's build fetches) and failed on this runner ("patch_cmds failed", no stderr shown). The
+      # likely cause: PATH has C:\Windows\System32\bash.exe (WSL's launcher, which fails without a distribution) before a
+      # real bash. Git's bash goes first; its folder only has bash.exe, sh.exe and git.exe, so MSVC's link.exe is not shadowed.
       env:
         LITERT_LM_BAZEL_ROOT: D:\
       run: |
-        $sed = Get-Command sed -ErrorAction SilentlyContinue
-        if ($sed) { "sed on PATH: $($sed.Source)" } else { "sed is not on PATH" }
-        if (-not $sed) { $env:PATH = "$env:PATH;C:\msys64\usr\bin" }
-        & sed --version | Select-Object -First 1
+        "bash on PATH, in order:"
+        Get-Command bash -All -ErrorAction SilentlyContinue | ForEach-Object { "  " + $_.Source }
+        $env:PATH = "C:\Program Files\Git\bin;$env:PATH"
+        "bash now: " + (Get-Command bash).Source
+        & bash -c "command -v sed && sed --version | head -1"
         powershell -NoProfile -ExecutionPolicy Bypass -File platforms\windows\bazel_build_litert.ps1 64
     - name: Check the built libraries
       # The script doesn't stop at a failed Bazel build, so check that every library was written.
