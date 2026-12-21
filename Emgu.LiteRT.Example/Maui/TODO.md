@@ -722,8 +722,11 @@ To decide and build:
     failed with the old Gemma files either), so MedGemma keeps fp32 until the phones or the iPad are tried.
   - MedGemma 2 E4B on the Galaxy S10 (7.6 GB, OpenCL GPU, window 4096, 2026-12-20, temporary self-test, one run each):
     right with fp32 and fp16 (recall 7341, "plus one" 7342); fp16 load 23.6 s against 42.7 s, read 65.3 s against
-    86.9 s, follow-up 3.4 s against 5.4 s. Still no failure to fix, so MedGemma keeps fp32; not tried: the iPad
-    (offline when tried), 8k on the S10. The copy was removed from the S10 afterwards.
+    86.9 s, follow-up 3.4 s against 5.4 s. Still no failure to fix, so MedGemma keeps fp32; not tried:
+    8k on the S10. The copy was removed from the S10 afterwards.
+  - MedGemma 2 E4B on the iPad Air M4 (GPU, 2026-12-20, temporary self-test, one run each): right in all four cases
+    (4096 and 8192, fp32 and fp16). fp16 read 5.7 s against 6.6 s (4k) and 14.0 s against 18.9 s (8k). Nothing fails
+    with fp32 on any device tried, so MedGemma keeps fp32 (an opt-in for fp16 would be about 15-25% faster reads).
   - Android (OpenCL): Pixel Fold done 2026-12-18 (temporary self-test, GPU, window 4096 and 8192, secret code recall
     then "plus one"): the OLD E2B file with fp16 was wrong ("73442" at 4k; "734141" and "7341" at 8k) and right with fp32;
     the NEW file was right with both, and fp16 was 29-41% faster to read the history (4.8 s against 6.8 s at 4k, 13.5 s
