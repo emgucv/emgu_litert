@@ -53,12 +53,12 @@ jobs:
       # The build script compiles with clang when it's installed; Ubuntu 26.04's GCC rejects some LiteRT sources.
       run: command -v clang++ || (sudo apt-get update && sudo apt-get install -y clang)
     - name: Fetch LiteRT-LM's prebuilt libraries
-      # liblitert-lm.so depends on prebuilt/linux_<arch>/libGemmaModelConstraintProvider.so and (since LiteRT-LM
-      # v0.19.0) libwebgpu_dawn.so, which LiteRT-LM stores with Git LFS; the submodule checkout only has their pointer
-      # files (with Dawn's, the link failed: "libwebgpu_dawn.so:1: unknown directive: version").
+      # liblitert-lm.so depends on prebuilt/linux_<arch>/libwebgpu_dawn.so (since LiteRT-LM v0.19.0; since v0.21.0 the only
+      # prebuilt library: constrained decoding is built into liblitert-lm.so), which LiteRT-LM stores with Git LFS; the
+      # submodule checkout only has its pointer file (the link failed: "libwebgpu_dawn.so:1: unknown directive: version").
       run: >
         git -C LiteRT-LM lfs pull
-        --include=prebuilt/${{ matrix.prebuilt }}/libGemmaModelConstraintProvider.so,prebuilt/${{ matrix.prebuilt }}/libwebgpu_dawn.so
+        --include=prebuilt/${{ matrix.prebuilt }}/libwebgpu_dawn.so
     - name: Build libLiteRt.so, libtfliteextern.so and liblitert-lm.so
       # The script detects the host architecture (x86_64 or aarch64) and picks the Bazel configs and output folder.
       # The runner's ANDROID_* variables point at the SDK the "Free disk space" step removed; litert's WORKSPACE
@@ -105,13 +105,6 @@ jobs:
         [ -z "$NDK" ] && NDK=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
         echo "Using NDK $NDK"
-    - name: Fetch LiteRT-LM's prebuilt libraries
-      # liblitert-lm.so depends on prebuilt/android_<arch>/libGemmaModelConstraintProvider.so, which LiteRT-LM stores
-      # with Git LFS; the submodule checkout only has its pointer file. (LiteRT's OpenCL accelerator is built from source
-      # since LiteRT-LM v0.20.1, which no longer ships it prebuilt.)
-      run: >
-        git -C LiteRT-LM lfs pull
-        --include=prebuilt/android_${{ matrix.arch }}/libGemmaModelConstraintProvider.so
     - name: Build libLiteRt.so, libtfliteextern.so and liblitert-lm.so
       run: platforms/android/bazel_build_litert ${{ matrix.arch }}
     - uses: actions/upload-artifact@v7
@@ -182,13 +175,13 @@ jobs:
       with:
         submodules: true
     - name: Fetch LiteRT-LM's prebuilt libraries
-      # liblitert-lm.dylib depends on prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib and (since LiteRT-LM
-      # v0.19.0) libwebgpu_dawn.dylib (the packages carry it with the WebGPU accelerator); LiteRT-LM stores them with Git
-      # LFS, and the submodule checkout only has their pointer files. (LiteRT's Metal and WebGPU accelerators are built
-      # from source since LiteRT-LM v0.20.1, which no longer ships them prebuilt.)
+      # The packages carry libwebgpu_dawn.dylib with the WebGPU accelerator (since LiteRT-LM v0.19.0; since v0.21.0 the only
+      # prebuilt library: constrained decoding is built into liblitert-lm.dylib); LiteRT-LM stores it with Git LFS, and the
+      # submodule checkout only has its pointer file. (LiteRT's Metal and WebGPU accelerators are built from source since
+      # LiteRT-LM v0.20.1, which no longer ships them prebuilt.)
       run: >
         git -C LiteRT-LM lfs pull
-        --include=prebuilt/macos_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/macos_arm64/libwebgpu_dawn.dylib
+        --include=prebuilt/macos_arm64/libwebgpu_dawn.dylib
     - name: Build the universal libLiteRt, libtfliteextern, liblitert-lm and libomniextern dylibs
       run: platforms/macos/bazel_build_macos_fat
     - uses: actions/upload-artifact@v7
@@ -199,7 +192,6 @@ jobs:
           lib/runtimes/osx/native/libtfliteextern.dylib
           lib/runtimes/osx/native/liblitert-lm.dylib
           lib/runtimes/osx/native/libomniextern.dylib
-          lib/runtimes/osx/native/libGemmaModelConstraintProvider.dylib
           lib/runtimes/osx/native/libwebgpu_dawn.dylib
           lib/runtimes/osx/native/libLiteRtMetalAccelerator.dylib
           lib/runtimes/osx/native/libLiteRtWebGpuAccelerator.dylib
@@ -223,13 +215,6 @@ jobs:
       run: |
         sudo xcode-select -s /Applications/Xcode_27.2.app
         xcodebuild -version
-    - name: Fetch LiteRT-LM's prebuilt libraries
-      # LiteRtLm.framework links prebuilt/ios_{arm64,sim_arm64}/libGemmaModelConstraintProvider.dylib, which LiteRT-LM
-      # stores with Git LFS; the submodule checkout only has its pointer files. (LiteRT's Metal accelerator is built from
-      # source since LiteRT-LM v0.20.1, which no longer ships it prebuilt.)
-      run: >
-        git -C LiteRT-LM lfs pull
-        --include=prebuilt/ios_arm64/libGemmaModelConstraintProvider.dylib,prebuilt/ios_sim_arm64/libGemmaModelConstraintProvider.dylib
     - name: Build the iOS xcframeworks
       run: platforms/ios/bazel_build_xcframework
     - uses: actions/upload-artifact@v7
@@ -239,7 +224,6 @@ jobs:
           lib/ios/LiteRt.xcframework
           lib/ios/tfliteextern.xcframework
           lib/ios/LiteRtLm.xcframework
-          lib/ios/GemmaModelConstraintProvider.xcframework
           lib/ios/tflite_version.txt
         if-no-files-found: error
     - name: Install the .NET MAUI workloads
@@ -258,9 +242,12 @@ jobs:
         echo "IOS_TFM=net$(dotnet --version | cut -d. -f1).0-ios$V" >> "$GITHUB_ENV"
     - name: Build the MAUI demo for the iOS simulator
       # ValidateXcodeVersion=false: the runner's Xcode needn't be the exact version the .NET iOS SDK pack names.
+      # MtouchLink=SdkOnly (Link Framework SDKs Only): `dotnet workload install maui` installs the newest iOS pack, which
+      # needed Xcode 27.3 when the runner had 27.2 ("MT180: This version of Microsoft.iOS requires the iOS 27.3 SDK ...
+      # set the managed linker behaviour to Link Framework SDKs Only"); that mode avoids the SDK's newest APIs.
       run: >
         dotnet build Emgu.LiteRT.Example/Maui/Maui.Demo.Lite.csproj -f "$IOS_TFM" -c Debug
-        -p:RuntimeIdentifier=iossimulator-arm64 -p:ValidateXcodeVersion=false
+        -p:RuntimeIdentifier=iossimulator-arm64 -p:ValidateXcodeVersion=false -p:MtouchLink=SdkOnly
     - name: Check the app bundle's frameworks
       # Each framework must be embedded, be a simulator binary, and find the frameworks it links in the app's
       # Frameworks folder.
@@ -268,7 +255,7 @@ jobs:
         APP=$(ls -d Emgu.LiteRT.Example/Maui/bin/Debug/$IOS_TFM/iossimulator-arm64/*.app)
         echo "$APP"
         ls "$APP/Frameworks"
-        for NAME in LiteRt tfliteextern LiteRtLm GemmaModelConstraintProvider; do
+        for NAME in LiteRt tfliteextern LiteRtLm; do
           BIN="$APP/Frameworks/$NAME.framework/$NAME"
           [ -f "$BIN" ] || { echo "::error::$NAME.framework is missing from the app"; exit 1; }
           vtool -show-build "$BIN" | grep -q "platform IOSSIMULATOR" || { echo "::error::$NAME is not an iOS simulator binary"; exit 1; }
@@ -319,9 +306,18 @@ jobs:
       # The LiteRT-LM build's Rust objects come within a few characters of link.exe's 260-character path limit even under
       # short "o"/"u" output folders: under the checkout (D:\a\emgu_litert\emgu_litert) one went to 261 (LNK1181), so they go
       # directly under D:\. (A subst drive letter didn't help: Bazel resolves it to the real path.)
+      # Bazel's repository rules run `sed` (TensorFlow's tf_http_archive patch_cmds, e.g. `sed -i -e 's|@androidsdk//:sdk|
+      # :toolchain_type|g' toolchains/android_sdk/BUILD` for build_bazel_rules_android, which LiteRT-LM v0.21.0's build
+      # fetches), and failed on this runner ("patch_cmds failed") with no stderr shown. MSYS2's usr\bin has sed; it goes at
+      # the END of PATH, so MSVC's link.exe still wins over MSYS2's coreutils link.exe.
       env:
         LITERT_LM_BAZEL_ROOT: D:\
-      run: powershell -NoProfile -ExecutionPolicy Bypass -File platforms\windows\bazel_build_litert.ps1 64
+      run: |
+        $sed = Get-Command sed -ErrorAction SilentlyContinue
+        if ($sed) { "sed on PATH: $($sed.Source)" } else { "sed is not on PATH" }
+        if (-not $sed) { $env:PATH = "$env:PATH;C:\msys64\usr\bin" }
+        & sed --version | Select-Object -First 1
+        powershell -NoProfile -ExecutionPolicy Bypass -File platforms\windows\bazel_build_litert.ps1 64
     - name: Check the built libraries
       # The script doesn't stop at a failed Bazel build, so check that every library was written.
       run: |
