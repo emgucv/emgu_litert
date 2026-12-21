@@ -19,7 +19,8 @@ The packages: `Emgu.LiteRT.NVIDIA.runtime.ubuntu-<version>-x64` (the plugins), `
   WSL2 the Windows driver provides `libcuda.so.1` (`/usr/lib/wsl/lib`); install no Linux driver there.
 - **CUDA 12.9**, the toolkit only: NVIDIA's `cuda-toolkit-12-9` package (the `wsl-ubuntu` repository
   under WSL2: `cuda-keyring`, then `sudo apt-get install cuda-toolkit-12-9`; never `cuda` or
-  `cuda-drivers` there), in `/usr/local/cuda-12.9` (else set `CUDA_HOME`). LiteRT links CUDA 12's
+  `cuda-drivers` there; `platforms/ubuntu/26.04/apt_install_dependency.sh cuda` does this under WSL2, with `g++-14`,
+  and warns about an installed `libnvidia-compute-*`), in `/usr/local/cuda-12.9` (else set `CUDA_HOME`). LiteRT links CUDA 12's
   runtime (`libcudart.so.12`). Ubuntu's own `nvidia-cuda-toolkit` (12.4) is too old for TensorRT-RTX 1.7.
 - **TensorRT-RTX 1.7.1** (1.7.1.116), NVIDIA's *Linux x86_64 tarball for CUDA 12.9*
   (`TensorRT-RTX-1.7.1.116-Linux-x86_64-cuda-12.9-Release-external.tar.zst`, from

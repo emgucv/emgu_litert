@@ -50,6 +50,27 @@ cd "$(dirname "$0")"
 cd ../../..
 mkdir -p lib/$OUT_FOLDER
 
+# Under WSL2 a repository on a Windows drive (/mnt/c, /mnt/e...: drvfs) makes Bazel very slow, and its symlinks and file
+# permissions misbehave there: keep the clone on the Linux disk (e.g. ~/repo).
+if [ "$IS_WSL" = "1" ] && [[ "$(pwd -P)" == /mnt/* ]]; then
+    echo "Warning: the repository is on a Windows drive ($(pwd -P)): under WSL2 Bazel is very slow there and its symlinks can break; clone it on the Linux disk instead"
+fi
+# A cold build (a new LiteRT-LM or LiteRT) adds about 20 GB to Bazel's output (~/.cache/bazel, bazel_output/; 2026-12-21,
+# v0.21.0 with the NVIDIA plugins), and running out midway leaves a broken output base. Under WSL2 the virtual disk has a
+# fixed size and doesn't shrink when files are deleted. MIN_FREE_GB changes the threshold; it only warns.
+MIN_FREE_GB=${MIN_FREE_GB:-30}
+CHECKED_MOUNTS=""
+for FOLDER in . "${XDG_CACHE_HOME:-$HOME/.cache}"; do
+    [ -d "$FOLDER" ] || continue
+    MOUNT=$(df -P "$FOLDER" | awk 'NR==2 {print $6}')
+    case " $CHECKED_MOUNTS " in *" $MOUNT "*) continue ;; esac
+    CHECKED_MOUNTS="$CHECKED_MOUNTS $MOUNT"
+    FREE_GB=$(df -P -BG "$FOLDER" | awk 'NR==2 {sub("G", "", $4); print $4}')
+    if [ -n "$FREE_GB" ] && [ "$FREE_GB" -lt "$MIN_FREE_GB" ]; then
+        echo "Warning: only ${FREE_GB} GB free on the disk of $(cd "$FOLDER" && pwd -P) ($MOUNT); a cold build can need about 20 GB more for Bazel's output. Old output bases (~/.cache/bazel/_bazel_$USER/<hash>, bazel_output/) can be deleted; they are rebuilt when needed"
+    fi
+done
+
 # LiteRT-LM is a pristine third-party submodule (we don't own/patch it upstream), so the tfliteextern Bazel
 # package can't live there in git. Stage our tracked source into it here instead, each run. Build in the
 # LiteRT-LM submodule's workspace, against the LiteRT it pins (its WORKSPACE fetches LiteRT as the external
