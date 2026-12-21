@@ -1316,15 +1316,14 @@ IF(HAVE_MACOS_LITERT)
 		<dependency id=\"${EMGU_TFLITE_NUGET_ID}\" version=\"${EMGU_TFLITE_PACKAGE_VERSION}\" />
     </dependencies>")
   # LiteRT-LM's C API (built by platforms/macos/bazel_build_macos_fat, Apple Silicon only), P/Invoked directly by
-  # the Emgu.LiteRT.LM classes, plus the prebuilt libGemmaModelConstraintProvider.dylib it depends on (and, since v0.19.0,
-  # Dawn, which loads without it now: it ships with the WebGPU accelerator), and libomniextern.dylib (Emgu's C API over LiteRT-LM's OmniEngine:
+  # the Emgu.LiteRT.LM classes (since v0.21.0 with no libGemmaModelConstraintProvider.dylib; Dawn loads without it
+  # and ships with the WebGPU accelerator), and libomniextern.dylib (Emgu's C API over LiteRT-LM's OmniEngine:
   # Emgu.LiteRT.LM's speech recognition, text to image and text to speech), in their own package.
   SET(HAVE_MACOS_LITERT_LM OFF)
   IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/liblitert-lm.dylib")
     SET(HAVE_MACOS_LITERT_LM ON)
     SET(EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST "
-    <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\liblitert-lm.dylib\" target=\"runtimes\\osx\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libGemmaModelConstraintProvider.dylib\" target=\"runtimes\\osx\\native\" />")
+    <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\liblitert-lm.dylib\" target=\"runtimes\\osx\\native\" />")
     IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/runtimes/osx/native/libomniextern.dylib")
       SET(EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST "${EMGU_LITERT_LM_MACOS_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\osx\\native\\libomniextern.dylib\" target=\"runtimes\\osx\\native\" />")

@@ -16,7 +16,7 @@ namespace Emgu.LiteRT.LM
     /// assume which. An exception ends the sync with an error: a <see cref="LiteRtLmException"/> gives its
     /// <see cref="LiteRtLmException.Status"/> (throw one with <see cref="LiteRtLmStatusCode.Unavailable"/> or
     /// <see cref="LiteRtLmStatusCode.DeadlineExceeded"/> for a network that can't be reached, so
-    /// <see cref="ModelSyncOptions.AllowOfflineFallback"/> can use the cached model), any other exception
+    /// <see cref="ModelSync.CacheSync"/> can use the cached model), any other exception
     /// <see cref="LiteRtLmStatusCode.Unknown"/> (<see cref="OperationCanceledException"/>: <see cref="LiteRtLmStatusCode.Cancelled"/>).
     /// </summary>
     /// <param name="offset">The first byte wanted</param>
@@ -107,9 +107,6 @@ namespace Emgu.LiteRT.LM
     public class ModelSyncOptions : Emgu.LiteRT.Util.UnmanagedObject
     {
         private double? _fullDownloadThreshold;
-        private bool? _clean;
-        private bool? _checkDiskSpace;
-        private bool? _allowOfflineFallback;
 
         /// <summary>Create options with the engine's defaults.</summary>
         public ModelSyncOptions()
@@ -130,48 +127,6 @@ namespace Emgu.LiteRT.LM
                     throw new ArgumentNullException("value", "The value can't be unset; create new options instead.");
                 LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_model_sync_options_set_full_download_threshold(_ptr, value.Value), "litert_lm_model_sync_options_set_full_download_threshold");
                 _fullDownloadThreshold = value;
-            }
-        }
-
-        /// <summary>Whether to delete the local model before downloading when disk space is short (false by default).</summary>
-        public bool? Clean
-        {
-            get { return _clean; }
-            set
-            {
-                if (value == null)
-                    throw new ArgumentNullException("value", "The value can't be unset; create new options instead.");
-                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_model_sync_options_set_clean(_ptr, value.Value), "litert_lm_model_sync_options_set_clean");
-                _clean = value;
-            }
-        }
-
-        /// <summary>Whether to check that the disk has room before staging a download (true by default).</summary>
-        public bool? CheckDiskSpace
-        {
-            get { return _checkDiskSpace; }
-            set
-            {
-                if (value == null)
-                    throw new ArgumentNullException("value", "The value can't be unset; create new options instead.");
-                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_model_sync_options_set_check_disk_space(_ptr, value.Value), "litert_lm_model_sync_options_set_check_disk_space");
-                _checkDiskSpace = value;
-            }
-        }
-
-        /// <summary>
-        /// Whether <see cref="ModelSync.CacheSync"/> uses the model already in the cache when the fetcher fails with
-        /// <see cref="LiteRtLmStatusCode.Unavailable"/> or <see cref="LiteRtLmStatusCode.DeadlineExceeded"/> (true by default).
-        /// </summary>
-        public bool? AllowOfflineFallback
-        {
-            get { return _allowOfflineFallback; }
-            set
-            {
-                if (value == null)
-                    throw new ArgumentNullException("value", "The value can't be unset; create new options instead.");
-                LiteRtLmInvoke.CheckError(LiteRtLmInvoke.litert_lm_model_sync_options_set_allow_offline_fallback(_ptr, value.Value), "litert_lm_model_sync_options_set_allow_offline_fallback");
-                _allowOfflineFallback = value;
             }
         }
 
@@ -315,8 +270,8 @@ namespace Emgu.LiteRT.LM
         /// Bring the cached copy of a model up to date: the file <paramref name="modelId"/> in <paramref name="cacheDirectory"/> is
         /// updated from the remote one (created when it isn't there). When the fetcher can't reach the remote file
         /// (<see cref="LiteRtLmStatusCode.Unavailable"/> or <see cref="LiteRtLmStatusCode.DeadlineExceeded"/>) and
-        /// <see cref="ModelSyncOptions.AllowOfflineFallback"/> is on, an existing cached file with a valid header is returned.
-        /// A disk without room throws <see cref="LiteRtLmStatusCode.ResourceExhausted"/> unless <see cref="ModelSyncOptions.CheckDiskSpace"/> is off.
+        /// an existing cached file with a valid header is returned (always, since LiteRT-LM v0.21.0 / C API 1.2.0, which removed the
+        /// options that turned this and the disk check off). A disk without room throws <see cref="LiteRtLmStatusCode.ResourceExhausted"/>.
         /// </summary>
         /// <param name="cacheDirectory">The folder that holds the cached models; created if missing</param>
         /// <param name="modelId">The model's name in that folder</param>
@@ -505,15 +460,6 @@ namespace Emgu.LiteRT.LM
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_model_sync_options_set_full_download_threshold(IntPtr options, double threshold);
-
-        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
-        internal static extern LiteRtLmStatusCode litert_lm_model_sync_options_set_clean(IntPtr options, [MarshalAs(BoolMarshalType)] bool clean);
-
-        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
-        internal static extern LiteRtLmStatusCode litert_lm_model_sync_options_set_check_disk_space(IntPtr options, [MarshalAs(BoolMarshalType)] bool checkDiskSpace);
-
-        [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
-        internal static extern LiteRtLmStatusCode litert_lm_model_sync_options_set_allow_offline_fallback(IntPtr options, [MarshalAs(BoolMarshalType)] bool allowOfflineFallback);
 
         [DllImport(LiteRtLmLibrary, CallingConvention = LiteRtLmCallingConvention)]
         internal static extern LiteRtLmStatusCode litert_lm_model_sync_plan_create_from_file(

@@ -19,7 +19,7 @@
     <authors>${CPACK_PACKAGE_VENDOR}</authors>
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Mac Catalyst runtime package of Emgu LiteRT LM for MAUI</summary>
-    <Description>This package contains the native Mac Catalyst runtime of Emgu LiteRT LM for MAUI (Apple Silicon only): the macOS liblitert-lm.dylib, with the libGemmaModelConstraintProvider.dylib and libLiteRt.dylib it depends on, which a Mac Catalyst app loads from its bundle at run time. Depends on Emgu.LiteRT.runtime.maui.macos.</Description>
+    <Description>This package contains the native Mac Catalyst runtime of Emgu LiteRT LM for MAUI (Apple Silicon only): the macOS liblitert-lm.dylib, with the libLiteRt.dylib it depends on, which a Mac Catalyst app loads from its bundle at run time. Depends on Emgu.LiteRT.runtime.maui.macos.</Description>
     <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION} release of Emgu LiteRT LM for MAUI Mac Catalyst, built on LiteRT-LM ${LITERT_LM_VERSION}, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
 ${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html
 </PackageReleaseNotes>

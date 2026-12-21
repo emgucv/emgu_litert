@@ -159,7 +159,7 @@
 		     runtimes (the base Emgu.LiteRT.runtime.maui.android/.ios/.macos only carry tfliteextern/libLiteRt):
 		     liblitert-lm.so and libGemmaModelConstraintProvider.so on Android, LiteRtLm.xcframework and
 		     GemmaModelConstraintProvider.xcframework on iOS, and on Mac Catalyst the macOS liblitert-lm.dylib (with
-		     libGemmaModelConstraintProvider.dylib and libLiteRt.dylib), loaded from the app bundle. -->
+		     libLiteRt.dylib), loaded from the app bundle. -->
 		<ProjectReference Condition="'$(EmguTargetPlatform)' == 'android'" Include="..\..\Emgu.LiteRT.Runtime\Maui\LM\Android\Emgu.LiteRT.LM.runtime.maui.android.csproj" />
 		<!-- Optional: LiteRT's GPU (OpenCL) accelerator, so the chat can run Gemma 4 on the GPU (Settings, "Use the GPU");
 		     needs the libOpenCL.so <uses-native-library> in Platforms/Android/AndroidManifest.xml. -->
@@ -211,7 +211,7 @@
 	</ItemGroup>
 
 	<!-- Mac Catalyst: the Metal add-on (Emgu.LiteRT.Metal.runtime.maui.macos) references the LiteRT-LM add-on, which
-	     this project references too, so liblitert-lm.dylib, libLiteRt.dylib and libGemmaModelConstraintProvider.dylib
+	     this project references too, so liblitert-lm.dylib and libLiteRt.dylib
 	     reach the app twice, and the SDK's install_name_tool runs on each copy at once - a clean build failed with
 	     "cannot rename ... .tmp" (incremental builds skip that step). Keep one of each. -->
 	<Target Name="EmguRemoveDuplicateNativeReferences" BeforeTargets="_ComputeDynamicLibrariesToReidentify" Condition="'$(EmguTargetPlatform)' == 'maccatalyst'">

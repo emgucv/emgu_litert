@@ -112,19 +112,13 @@ public class UnitTestModelSync
             options.FullDownloadThreshold = 0.5;
             options.FullDownloadThreshold = 0.0;
             options.FullDownloadThreshold = 1.0;
-            options.Clean = true;
-            options.CheckDiskSpace = false;
-            options.AllowOfflineFallback = false;
-            Assert.That(options.Clean, Is.True);
-            Assert.That(options.CheckDiskSpace, Is.False);
-            Assert.That(options.AllowOfflineFallback, Is.False);
             foreach (double bad in new[] { -0.1, 1.1, double.NaN })
             {
                 LiteRtLmException e = Assert.Throws<LiteRtLmException>(() => options.FullDownloadThreshold = bad);
                 Assert.That(e.Status, Is.EqualTo(LiteRtLmStatusCode.InvalidArgument));
             }
             Assert.That(options.FullDownloadThreshold, Is.EqualTo(1.0), "a refused value leaves the setting as it was");
-            Assert.Throws<ArgumentNullException>(() => options.Clean = null);
+            Assert.Throws<ArgumentNullException>(() => options.FullDownloadThreshold = null);
         }
     }
 
@@ -263,12 +257,7 @@ public class UnitTestModelSync
         {
             throw new LiteRtLmException(LiteRtLmStatusCode.Unavailable, "fetch", "no network");
         };
-        Assert.That(ModelSync.CacheSync(cache, "model.litertlm", offline), Is.EqualTo(cached), "the offline fallback is on by default");
-        using (var options = new ModelSyncOptions { AllowOfflineFallback = false })
-        {
-            LiteRtLmException e = Assert.Throws<LiteRtLmException>(() => ModelSync.CacheSync(cache, "model.litertlm", offline, options));
-            Assert.That(e.Status, Is.EqualTo(LiteRtLmStatusCode.Unavailable));
-        }
+        Assert.That(ModelSync.CacheSync(cache, "model.litertlm", offline), Is.EqualTo(cached), "the offline fallback is always on (v0.21.0 removed the option)");
         // Nothing cached: nothing to fall back on.
         Assert.Throws<LiteRtLmException>(() => ModelSync.CacheSync(Path.Combine(_folder, "empty"), "model.litertlm", offline));
     }
