@@ -106,7 +106,7 @@ namespace Emgu.LiteRT.LM
                 Trace.WriteLine("LiteRtLmNativeLoader: " + fileName + " not found; DllImport searches as usual.");
                 return null;
             }
-            // A rooted path loads with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: libLiteRt.dll, libGemmaModelConstraintProvider.dll
+            // A rooted path loads with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: libLiteRt.dll
             // and the MSVC runtime are found next to it.
             if (Emgu.LiteRT.Util.Toolbox.LoadLibrary(path) == IntPtr.Zero)
             {

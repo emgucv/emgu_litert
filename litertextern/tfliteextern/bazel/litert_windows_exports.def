@@ -61,6 +61,8 @@ EXPORTS
     LiteRtBuilderBuildUnpackOpOption
     LiteRtBuilderBuildWeights
     LiteRtBuilderEraseOp
+    LiteRtBuilderIsSubgraphOutput
+    LiteRtBuilderSetOpInput
     LiteRtClearTensorBuffer
     LiteRtClearTensorBufferEvent
     LiteRtCompiledModelClearErrors
@@ -393,6 +395,7 @@ EXPORTS
     LiteRtGetTensorDefiningOp
     LiteRtGetTensorIndex
     LiteRtGetTensorName
+    LiteRtGetTensorSubgraph
     LiteRtGetTensorTypeId
     LiteRtGetTensorUse
     LiteRtGetTensorWeights

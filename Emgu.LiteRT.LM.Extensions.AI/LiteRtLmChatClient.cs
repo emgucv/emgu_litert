@@ -93,8 +93,8 @@ namespace Emgu.LiteRT.LM.Extensions.AI
 
         /// <summary>
         /// Whether to constrain generation when tools are given, so the model can only produce well-formed calls to the
-        /// given tools (or plain text): LiteRT-LM's constrained decoding, using its Gemma model constraint provider
-        /// (libGemmaModelConstraintProvider). On by default.
+        /// given tools (or plain text): LiteRT-LM's constrained decoding (since LiteRT-LM v0.21.0 LLGuidance, built into
+        /// the native library). On by default.
         /// </summary>
         public bool EnableConstrainedDecoding { get; set; } = true;
 
@@ -106,13 +106,11 @@ namespace Emgu.LiteRT.LM.Extensions.AI
 
         /// <summary>
         /// Whether to keep constrained decoding for a request that has both tools and thinking
-        /// (<see cref="ChatOptions.Reasoning"/>). On by default. Turn it off with a LiteRT-LM build on Windows that doesn't have
-        /// this repository's patch (platforms/windows/litert_lm_patches, applied by bazel_build_litert.ps1 unless
-        /// -NoLiteRtLmPatches): LiteRT-LM v0.19.0 wraps the constraint in a <c>ThinkingBudgetConstraint</c> then, which reads
-        /// the mask the prebuilt Gemma constraint provider made as if it had been built by the same C++ standard library, and the
-        /// Windows provider's <c>std::vector</c> has another layout than the MSVC-built liblitert-lm.dll's: an uncaught
-        /// <c>std::length_error</c> ends the process on the first decode step. Off, such a request is not constrained (the
-        /// model's tool calls are parsed as usual, without the guarantee of well-formed calls). See docs/litert-lm.md.
+        /// (<see cref="ChatOptions.Reasoning"/>). On by default. Off, such a request is not constrained (the model's tool
+        /// calls are parsed as usual, without the guarantee of well-formed calls). Up to LiteRT-LM v0.20.1 a Windows
+        /// liblitert-lm.dll built without this repository's patch ended the process in an uncaught <c>std::length_error</c>
+        /// here (the prebuilt Gemma constraint provider's mask had another <c>std::vector</c> layout); since v0.21.0 there is
+        /// no prebuilt provider and no need to turn it off. See docs/litert-lm.md.
         /// </summary>
         public bool EnableConstrainedDecodingWithThinking { get; set; } = true;
 

@@ -1891,10 +1891,9 @@ namespace Emgu.TF.Lite.Test
             await TestChatClientTools(true);
         }
 
-        // Tools and thinking together, with the client's defaults (constrained decoding on). On Windows this needs the
-        // liblitert-lm built from the patched LiteRT-LM tree (platforms/windows/litert_lm_patches, the script's default):
-        // with the pristine one LiteRT-LM v0.19.0's prebuilt constraint provider ended the process in an uncaught
-        // std::length_error (see docs/litert-lm.md; LiteRtLmChatClient.EnableConstrainedDecodingWithThinking = false avoids it).
+        // Tools and thinking together, with the client's defaults (constrained decoding on). Up to LiteRT-LM v0.20.1 the
+        // prebuilt constraint provider ended the process in an uncaught std::length_error on Windows unless liblitert-lm
+        // was patched (see docs/litert-lm.md); v0.21.0 has no prebuilt provider (passed on Windows 2026-12-21).
 #if !TEST_MODELS
 #if VS_TEST
         [Ignore()]

@@ -70,7 +70,7 @@ Step logs are under `.tmp/wgpu/logs`; a failure names the relevant log.
 Deploy the runtime, accelerator, Dawn, and shader compiler DLLs together beside
 the executable. Without `dxcompiler.dll` and `dxil.dll` the GPU engine fails to
 create ("DynamicLib.Open: dxcompiler.dll", then "Device could not be created").
-An existing compatible `liblitert-lm.dll` and `libGemmaModelConstraintProvider.dll`
+An existing compatible `liblitert-lm.dll`
 from the normal Windows native build are still needed for chat. This script does
 not build managed code.
 

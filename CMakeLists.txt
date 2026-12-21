@@ -1212,8 +1212,8 @@ IF (HAVE_WINDESKTOP_LITE)
   SET(EMGU_TFLITE_WINDOWS_NUGET_FILE_LIST "${EMGU_TFLITE_WINDOWS_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\win-x64\\native\\tfliteextern.dll\" target=\"runtimes\\win-x64\\native\" />
 	")
-  # liblitert-lm.dll/libGemmaModelConstraintProvider.dll (bazel_build_litert.ps1) are x64-only and
-  # only built when Bazel can build //c:litert-lm (needs LiteRT-LM's Windows Gemma prebuilt) - guard
+  # liblitert-lm.dll (bazel_build_litert.ps1) is x64-only and not built with -TfliteexternOnly (since
+  # LiteRT-LM v0.21.0 there is no prebuilt libGemmaModelConstraintProvider.dll to ship with it) - guard
   # the whole Emgu.LiteRT.LM.runtime.windows package (not just its file list, unlike libLiteRt.dll
   # above) on EXISTS, since unlike tfliteextern/libLiteRt this package has nothing to ship at all
   # when it's missing.
@@ -1222,7 +1222,6 @@ IF (HAVE_WINDESKTOP_LITE)
     SET(HAVE_WINDOWS_LITERT_LM ON)
     SET(EMGU_LITERT_LM_WINDOWS_NUGET_FILE_LIST "${EMGU_LITERT_LM_WINDOWS_NUGET_FILE_LIST}
     <file src=\"..\\..\\..\\lib\\runtimes\\win-x64\\native\\liblitert-lm.dll\" target=\"runtimes\\win-x64\\native\" />
-    <file src=\"..\\..\\..\\lib\\runtimes\\win-x64\\native\\libGemmaModelConstraintProvider.dll\" target=\"runtimes\\win-x64\\native\" />
 	")
     # Not webgpu_dawn.dll (Google's prebuilt Dawn, 13 MB): since LiteRT-LM v0.19.0 liblitert-lm.dll delay-loads it,
     # for its WebGPU sampler only, so it loads and runs on the CPU without it. It ships in the optional
@@ -1952,7 +1951,7 @@ ENDIF()
 # natives are signed before any project copies them into its output or a package. Each file is
 # signed only when it isn't already validly signed (EMGU_SIGN_BINARY passes -SkipIfSigned), so
 # a rebuild that doesn't replace them signs nothing. This includes Google's prebuilt
-# webgpu_dawn.dll and libGemmaModelConstraintProvider.dll, which ship unsigned: only the copies
+# webgpu_dawn.dll, which ships unsigned: only the copies
 # in lib/ are signed, never the LiteRT-LM submodule's. The NVIDIA plugins keep LiteRT's .so names
 # on Windows; signtool signs them like any PE file (checked 2026-12-16).
 IF(WIN32 AND EMGU_SIGN_FOUND AND SIGNTOOL_FOUND)
@@ -1962,7 +1961,6 @@ IF(WIN32 AND EMGU_SIGN_FOUND AND SIGNTOOL_FOUND)
     runtimes/win-x64/native/liblitert-lm.dll
     runtimes/win-x64/native/libomniextern.dll
     runtimes/win-x64/native/webgpu_dawn.dll
-    runtimes/win-x64/native/libGemmaModelConstraintProvider.dll
     runtimes/win-x64/nvidia/libLiteRtCompilerPlugin_Nvidia.so
     runtimes/win-x64/nvidia/libLiteRtDispatch_Nvidia.so
     runtimes/win-x86/native/tfliteextern.dll

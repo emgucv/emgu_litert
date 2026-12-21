@@ -21,11 +21,9 @@
     For Arch "64" only, also builds liblitert-lm.dll (LiteRT-LM's C API), the same way
     bazel_build_macos and platforms/android/bazel_build_litert do: via
     //c:litert-lm with --define=litert_runtime_link_mode=dynamic (so it links against the
-    libLiteRt.dll built above instead of bundling LiteRT's runtime itself), copied alongside
-    LiteRT-LM's prebuilt libGemmaModelConstraintProvider.dll (prebuilt/windows_x86_64/, Git LFS -
-    the one external dependency that restricts this to x64, same as the arm64-only/
-    arm64-v8a+x86_64-only restrictions on macOS/Android). Skipped with a warning if that prebuilt
-    is missing or looks like an un-pulled Git LFS pointer.
+    libLiteRt.dll built above instead of bundling LiteRT's runtime itself). Since LiteRT-LM v0.21.0
+    constrained decoding is built into it (LLGuidance, from source): there is no prebuilt Gemma
+    constraint provider any more. Only x64 has been built and tested.
 
 .PARAMETER Arch
     "32", "64" (default), "ARM", or "ARM64" - matches the .bat's %1.
@@ -43,13 +41,13 @@
 .PARAMETER NoLiteRtLmPatches
     By default liblitert-lm.dll, omniextern.dll (and the accelerator, with -Gpu) are built from a patched copy of the LiteRT-LM
     tree (the folder "p" next to the "o"/"u" build folders, built with its own output base "q"), made from the submodule with
-    platforms\windows\litert_lm_patches\*.patch; the submodule is not edited. Two of the patches only make LiteRT-LM v0.20.1 compile
-    with MSVC (ml-drift-msvc-narrowing, engine-fd-msvc; without them the build fails, see docs\native-builds.md). The other makes LiteRT-LM never read the words of
-    a BitmapLogitMask that the prebuilt libGemmaModelConstraintProvider.dll made (its std::vector is laid out differently from
-    the MSVC STL's: thinking with tools ended the process with a std::length_error); see docs\litert-lm.md. compiler-lib-dir
-    adds litert_lm_engine_settings_set_litert_compiler_lib_dir to the C API, which the NPU backend (NVIDIA TensorRT-RTX,
-    NvidiaTensorRt) needs; see platforms\windows\README.windows-tensorrt.md. This switch builds from the pristine submodule
-    instead (then LiteRtLmChatClient.EnableConstrainedDecodingWithThinking must be off, and the NPU isn't available).
+    platforms\windows\litert_lm_patches\*.patch; the submodule is not edited. compiler-lib-dir adds
+    litert_lm_engine_settings_set_litert_compiler_lib_dir to the C API, which the NPU backend (NVIDIA TensorRT-RTX,
+    NvidiaTensorRt) needs; see platforms\windows\README.windows-tensorrt.md. highway-before-tf (LiteRT-LM v0.21.0) declares
+    Highway before TensorFlow's workspace does, so LiteRT-LM's own patch for MSVC is used and liblitert-lm.dll links (without
+    it: LNK2019 on __imp_hwy::*; docs\native-builds.md, "LiteRT-LM v0.21.0"). (The v0.20.1 MSVC patches are fixed
+    upstream, and the BitmapLogitMask one went with the prebuilt Gemma constraint provider; docs\native-builds.md.) This switch
+    builds from the pristine submodule instead (then the NPU isn't available).
 
 .PARAMETER StaticTfliteextern
     Build tfliteextern.dll the old way, with its own copy of the TFLite runtime (5 MB). By default (x64) it is a thin wrapper
@@ -356,23 +354,10 @@ Write-Host "Using BAZEL_LLVM=$BazelLlvm"
 # labels to @litert//... while staging, the same way the macOS/Android scripts do via sed.
 $WorkspaceDir = "LiteRT-LM"
 
-# liblitert-lm.dll (LiteRT-LM's C API) is built for x64 only: it needs LiteRT-LM's prebuilt
-# libGemmaModelConstraintProvider.dll, which only exists for windows_x86_64 (prebuilt/windows_x86_64,
-# stored with Git LFS) - same restriction as the macOS (arm64-only) and Android (arm64-v8a/x86_64-only)
-# scripts, which depend on the equivalent per-platform prebuilt.
-$BuildLitertLm = $false
-$GemmaPrebuilt = Join-Path $WorkspaceDir "prebuilt\windows_x86_64\libGemmaModelConstraintProvider.dll"
-# Its import library is linked into liblitert-lm.dll, and is a Git LFS file too: a pointer file in its place
-# fails the link at the very end (LNK1107, "invalid or corrupt file").
-$GemmaImportLib = Join-Path $WorkspaceDir "prebuilt\windows_x86_64\libGemmaModelConstraintProvider.lib"
-if ($Arch -eq "64") {
-    $GemmaMissing = @($GemmaPrebuilt, $GemmaImportLib) | Where-Object { -not ((Test-Path $_) -and ((Get-Item $_).Length -gt 1024)) }
-    if (-not $GemmaMissing) {
-        $BuildLitertLm = $true
-    } else {
-        Write-Warning "$($GemmaMissing -join ', ') missing or too small (a Git LFS pointer?) - run 'git -C $WorkspaceDir lfs pull'. Skipping liblitert-lm.dll."
-    }
-}
+# liblitert-lm.dll (LiteRT-LM's C API) is built for x64 only. Until LiteRT-LM v0.21.0 that was because it needed the
+# prebuilt libGemmaModelConstraintProvider.dll (windows_x86_64 only); v0.21.0 builds constrained decoding from source
+# (LLGuidance) and has no such prebuilt, but the other architectures have not been tried.
+$BuildLitertLm = ($Arch -eq "64")
 
 if ($TfliteexternOnly) { $BuildLitertLm = $false }
 
@@ -537,7 +522,8 @@ if ($BuildLitertLm) {
     Set-Location $RepoRoot
 
     Copy-Item (Join-Path $LmWorkspaceDir "bazel-bin\omniextern\liblitert-lm.dll") "$NativeOutDir\liblitert-lm.dll" -Force
-    Copy-Item $GemmaPrebuilt "$NativeOutDir\libGemmaModelConstraintProvider.dll" -Force
+    # LiteRT-LM v0.21.0 has no prebuilt Gemma constraint provider: remove the copy an older build left here.
+    Remove-Item "$NativeOutDir\libGemmaModelConstraintProvider.dll" -ErrorAction SilentlyContinue
     # Since LiteRT-LM v0.19.0 liblitert-lm.dll delay-loads webgpu_dawn.dll (Google's prebuilt Dawn, for its WebGPU sampler; Git LFS
     # like the Gemma library): it loads and runs on the CPU without it, and needs it for the GPU. Copied for local runs and
     # for bazel_build_windows_gpu.ps1, whose bundle (Emgu.LiteRT.WebGPU.runtime.windows) ships it.
