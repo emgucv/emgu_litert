@@ -230,6 +230,8 @@ public sealed class LiteRtLmChatPage : ChatPage
             AutoSave = false,
             Settings = MoveSearchModelSetting(new ChatSettingsAdapter()),
             ShowBackButton = true,
+            // The title has a row of its own in ChatTemplates.xaml, so it stays on narrow screens too.
+            ShowTitleWhenNarrow = true,
             ShowCpuThreads = true,
             ReplySpeaker = parts.Camera.ReplySpeaker,
             ConfigureEngine = settings =>
