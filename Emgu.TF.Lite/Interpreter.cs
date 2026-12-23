@@ -255,7 +255,7 @@ namespace Emgu.TF.Lite
         internal static extern IntPtr tfeInterpreterCreate();
 
         [DllImport(ExternLibrary, CallingConvention = TfLiteInvoke.TfLiteCallingConvention)]
-        internal static extern IntPtr tfeInterpreterCreateFromModel(ref IntPtr interpreter, IntPtr model, IntPtr opResolver);
+        internal static extern void tfeInterpreterCreateFromModel(ref IntPtr interpreter, IntPtr model, IntPtr opResolver);
 
         [DllImport(ExternLibrary, CallingConvention = TfLiteInvoke.TfLiteCallingConvention)]
         internal static extern Status tfeInterpreterAllocateTensors(IntPtr interpreter);

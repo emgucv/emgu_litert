@@ -476,6 +476,12 @@ namespace Emgu.TF.Lite
             bool libraryLoaded = true;
 #if !(UNITY_ANDROID || UNITY_IOS || UNITY_EDITOR || UNITY_STANDALONE)
 
+            #region Check for WebAssembly
+            // tfliteextern is linked into the app: there is no library to load.
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Create("BROWSER")))
+                return libraryLoaded;
+            #endregion
+
             #region Check for MAUI iOS and Mac Catalyst
             // DllImport finds the library: iOS's framework by its path, Mac Catalyst's libtfliteextern.dylib in the app
             // bundle's Contents/MonoBundle (as it finds Emgu.LiteRT.LM's liblitert-lm.dylib).

@@ -94,7 +94,8 @@ TfeModel* tfeFlatBufferModelBuildFromFile(char* filename) {
   }
   // tellg() is -1 for something that isn't a file (a directory) or that can't be read: not a size to allocate.
   std::streamsize size = file.tellg();
-  const std::streamsize maxModelSize = static_cast<std::streamsize>(4) * 1024 * 1024 * 1024;
+  // 64-bit whatever the platform: std::streamsize is 32-bit on 32-bit Android and WebAssembly, where 4 GB wraps to 0.
+  const long long maxModelSize = 4LL * 1024 * 1024 * 1024;
   if (size < 0 || size > maxModelSize) {
     tfeReportErrorf("'%s' is not a model file of a size that can be loaded.", filename);
     return nullptr;
