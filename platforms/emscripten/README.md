@@ -8,7 +8,7 @@ dotnet workload install wasm-tools      # once; .NET 11
 platforms/emscripten/cmake_build_litert
 ```
 
-The sample, `Emgu.LiteRT.Example/HelloWorld.Blazor`, uses the package from `platforms/nuget`:
+The sample, `Emgu.LiteRT.Example/HelloWorld.Blazor` (live at https://emgucv.github.io/emgu_litert/), uses the package from `platforms/nuget`:
 
 ```bash
 dotnet run --project Emgu.LiteRT.Example/HelloWorld.Blazor/HelloWorld.Blazor.csproj

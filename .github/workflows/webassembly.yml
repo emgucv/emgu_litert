@@ -1,5 +1,6 @@
 # Builds tfliteextern for WebAssembly and its NuGet package with platforms/emscripten/cmake_build_litert, publishes the Blazor sample
-# with that package (its link step is where a wrong Emscripten or a missing symbol shows), and uploads both as artifacts.
+# with that package (its link step is where a wrong Emscripten or a missing symbol shows), and uploads both as artifacts. A push to
+# main also deploys the sample to GitHub Pages: https://emgucv.github.io/emgu_litert/
 name: WebAssembly
 
 on:
@@ -9,7 +10,7 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
-# The job only reads the repository (checkout); nothing here writes to it or to pull requests.
+# The build only reads the repository (checkout); only the deploy job can write, and only to GitHub Pages.
 permissions:
   contents: read
 
@@ -49,3 +50,32 @@ jobs:
         name: webassembly-blazor-sample
         path: publish-demo/wwwroot
         if-no-files-found: error
+    - name: Prepare the sample for GitHub Pages
+      run: |
+        cd publish-demo/wwwroot
+        # A project's site is served from a folder: https://emgucv.github.io/emgu_litert/
+        sed -i 's#<base href="/" />#<base href="/emgu_litert/" />#' index.html
+        grep -q '<base href="/emgu_litert/" />' index.html
+        # The compressed copies still have the old address, and GitHub Pages does not use them.
+        rm -f index.html.br index.html.gz
+        # A page for unknown addresses: the app itself, as Blazor does its own routing.
+        cp index.html 404.html
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: publish-demo/wwwroot
+
+  deploy-sample:
+    name: Deploy the sample to GitHub Pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - id: deployment
+      uses: actions/deploy-pages@v4
