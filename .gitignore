@@ -10,6 +10,7 @@ obj/
 /build/
 /lib/
 /litertextern/tfliteextern/build/
+/platforms/emscripten/build/
 # Bazel output tree (--output_user_root) used by the macOS/iOS/Android Bazel build scripts
 /bazel_output/
 /litert_lm_patched/
@@ -71,6 +72,7 @@ Directory.Build.props
 /Emgu.LiteRT.Runtime/Maui/Metal/Mac/docs/
 /Emgu.LiteRT.Runtime/Maui/Metal/iOS/docs/
 /Emgu.LiteRT.Runtime/Maui/WebGPU/Mac/docs/
+/Emgu.LiteRT.Runtime/WebAssembly/docs/
 /platforms/nuget/*/Package.nuspec
 # Generated from cmake/UseRidGraph.props.in for the Linux packages
 /platforms/nuget/*/*.props

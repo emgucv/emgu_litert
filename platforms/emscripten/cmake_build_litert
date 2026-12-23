@@ -1,0 +1,111 @@
+#!/bin/bash
+# Builds tfliteextern for WebAssembly (lib/runtimes/browser-wasm/native/tfliteextern.a) and packs it as the
+# Emgu.TF.Lite.runtime.webassembly NuGet package (platforms/nuget/), for Blazor WebAssembly apps.
+#
+# It compiles with the Emscripten that the .NET SDK's wasm-tools workload installs, not one from the PATH: an app links the
+# library with that one, and objects of different Emscripten versions don't mix. So a package fits the .NET version it was
+# built with.
+#
+# Needs .NET 11 and its workload (dotnet workload install wasm-tools), CMake, git, curl and a C++ compiler for this machine
+# (flatc, which generates TFLite's schema headers, runs here). The first configure downloads TFLite's dependencies.
+#
+# Usage: platforms/emscripten/cmake_build_litert [extra CMake arguments, e.g. -DFETCHCONTENT_SOURCE_DIR_XNNPACK=<folder>]
+set -e
+cd "$(dirname "$0")"
+REPO_ROOT="$(cd ../.. && pwd)"
+BUILD_ROOT="$PWD/build"
+OUTPUT_DIR="$REPO_ROOT/lib/runtimes/browser-wasm/native"
+
+# --- The workload's Emscripten ----------------------------------------------------------------------------------------
+DOTNET_VERSION="$(dotnet --version)"
+DOTNET_MAJOR="${DOTNET_VERSION%%.*}"
+if [ "$DOTNET_MAJOR" -lt 11 ]; then
+  echo "ERROR: needs .NET 11 or later (dotnet --version: $DOTNET_VERSION); .NET 10 links with another exception handling." >&2
+  exit 1
+fi
+# "11.0.101 [/usr/local/share/dotnet/sdk]": the packs are next to the sdk folder.
+DOTNET_ROOT_DIR="$(dirname "$(dotnet --list-sdks | grep -F "$DOTNET_VERSION [" | head -1 | sed 's/.*\[\(.*\)\]$/\1/')")"
+
+# find_pack <kind: Sdk, Cache, Node, Python> <Emscripten version or *>: the newest such pack of this .NET version. Packs of
+# several .NET versions can be installed side by side; the folder below the pack's name is the .NET version (11.0.1).
+find_pack() {
+  local packs
+  for packs in "$DOTNET_ROOT_DIR/packs" "$HOME/.dotnet/packs"; do
+    # shellcheck disable=SC2086 # $2 may be a wildcard
+    ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.$2.$1.*/"$DOTNET_MAJOR".* 2>/dev/null
+  done | sort -V | tail -1
+}
+SDK_PACK="$(find_pack Sdk '*')"
+if [ -z "$SDK_PACK" ]; then
+  echo "ERROR: no Emscripten for .NET $DOTNET_MAJOR in $DOTNET_ROOT_DIR/packs. Install it: dotnet workload install wasm-tools" >&2
+  exit 1
+fi
+EMSCRIPTEN_VERSION="$(echo "$SDK_PACK" | sed -n 's#.*/Microsoft\.NET\.Runtime\.Emscripten\.\([0-9.]*\)\.Sdk\..*#\1#p')"
+CACHE_PACK="$(find_pack Cache "$EMSCRIPTEN_VERSION")"
+NODE_PACK="$(find_pack Node "$EMSCRIPTEN_VERSION")"
+PYTHON_PACK="$(find_pack Python "$EMSCRIPTEN_VERSION")"
+
+export DOTNET_EMSCRIPTEN_LLVM_ROOT="$SDK_PACK/tools/bin"
+export DOTNET_EMSCRIPTEN_BINARYEN_ROOT="$SDK_PACK/tools"
+export DOTNET_EMSCRIPTEN_NODE_JS="$NODE_PACK/tools/bin/node"
+[ -x "$DOTNET_EMSCRIPTEN_NODE_JS" ] || DOTNET_EMSCRIPTEN_NODE_JS="$(command -v node)"
+# The macOS and Windows packs bring a Python; on Linux emcc uses the system's.
+[ -x "$PYTHON_PACK/tools/bin/python3" ] && export EMSDK_PYTHON="$PYTHON_PACK/tools/bin/python3"
+export PYTHONDONTWRITEBYTECODE=1   # the packs' folder is not ours to write to
+export PATH="$SDK_PACK/tools/emscripten:$PATH"
+
+# Emscripten's compiled system libraries: a writable copy of the workload's.
+export EM_CACHE="$BUILD_ROOT/em_cache_$EMSCRIPTEN_VERSION"
+if [ ! -d "$EM_CACHE/sysroot" ]; then
+  mkdir -p "$BUILD_ROOT"
+  rm -rf "$EM_CACHE"
+  cp -R "$CACHE_PACK/tools/emscripten/cache" "$EM_CACHE"
+  chmod -R u+w "$EM_CACHE"
+fi
+echo "Emscripten $EMSCRIPTEN_VERSION of .NET $DOTNET_VERSION: $SDK_PACK"
+
+# --- The TFLite version -----------------------------------------------------------------------------------------------
+# TfLiteVersion() and the package version are TensorFlow's, which LiteRT's CMake doesn't have. Read it from the TensorFlow commit
+# the Bazel builds of the other platforms use, so every platform's package has the same version.
+TENSORFLOW_REF="$(sed -n 's/^TENSORFLOW_REF = "\([0-9a-f]*\)".*/\1/p' "$REPO_ROOT/LiteRT-LM/WORKSPACE")"
+TF_VERSION="$(curl -fsSL --retry 3 \
+  "https://raw.githubusercontent.com/tensorflow/tensorflow/$TENSORFLOW_REF/tensorflow/tf_version.bzl" \
+  | sed -n 's/^TF_VERSION = "\([0-9.]*\).*/\1/p')"
+if [ -z "$TF_VERSION" ]; then
+  echo "ERROR: could not read the TensorFlow version of $TENSORFLOW_REF" >&2
+  exit 1
+fi
+
+# --- flatc for this machine -------------------------------------------------------------------------------------------
+GENERATOR=()
+command -v ninja >/dev/null && GENERATOR=(-G Ninja)
+JOBS="$(getconf _NPROCESSORS_ONLN)"
+if [ ! -x "$BUILD_ROOT/host/bin/flatc" ]; then
+  cmake "${GENERATOR[@]}" -S "$REPO_ROOT/litert/tflite/tools/cmake/native_tools/flatbuffers" -B "$BUILD_ROOT/flatc" \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$BUILD_ROOT/host" "$@"
+  cmake --build "$BUILD_ROOT/flatc" --parallel "$JOBS"
+fi
+
+# --- tfliteextern -----------------------------------------------------------------------------------------------------
+# The flags .NET links with: SIMD, and the standard WebAssembly exceptions (not the legacy ones; the browser refuses a mix).
+FLAGS="-msimd128 -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0"
+# EMSCRIPTEN_SYSTEM_PROCESSOR: Emscripten's toolchain says x86, which makes TFLite use its SSE code.
+# Relaxed SIMD and its revectorized kernels: .NET doesn't turn the feature on, and not every browser has it.
+emcmake cmake "${GENERATOR[@]}" -S "$REPO_ROOT/litertextern/tfliteextern" -B "$BUILD_ROOT/tfliteextern" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" \
+  -DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm32 \
+  -DTFLITE_HOST_TOOLS_DIR="$BUILD_ROOT/host" \
+  -DTFLITEEXTERN_TF_VERSION="$TF_VERSION" \
+  -DTFLITE_ENABLE_GPU=OFF -DTFLITE_ENABLE_MMAP=OFF -DTFLITE_ENABLE_EXTERNAL_DELEGATE=OFF \
+  -DXNNPACK_ENABLE_WASMRELAXEDSIMD=OFF -DXNNPACK_ENABLE_WASM_REVECTORIZE=OFF \
+  "$@"
+cmake --build "$BUILD_ROOT/tfliteextern" --target tfliteextern_archive --parallel "$JOBS"
+ls -l "$OUTPUT_DIR"
+
+# --- The NuGet packages -----------------------------------------------------------------------------------------------
+# CMake generates the projects' Directory.Build.props (package version, target framework). Building the runtime project also
+# builds and packs what it depends on: Emgu.TF.Lite and Emgu.LiteRT.Util.
+cmake -S "$REPO_ROOT" -B "$REPO_ROOT/build"
+dotnet build "$REPO_ROOT/Emgu.LiteRT.Runtime/WebAssembly/Emgu.TF.Lite.runtime.webassembly.csproj" -c Release
+ls -l "$REPO_ROOT"/platforms/nuget/Emgu.TF.Lite.runtime.webassembly.*.nupkg

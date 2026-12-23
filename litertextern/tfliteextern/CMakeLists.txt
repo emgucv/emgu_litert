@@ -90,6 +90,12 @@ ELSE()
     "TF_VERSION_SUFFIX=\"${TFLITEEXTERN_TF_VERSION_SUFFIX}\"")
 ENDIF()
 
+IF(EMSCRIPTEN)
+  # flatbuffers' check for strtof_l etc. fails under Emscripten, but its header turns them on for the code that includes it:
+  # without this, flatbuffers::ClassicLocale is used there and missing from the library.
+  SET(FLATBUFFERS_LOCALE_INDEPENDENT 1)
+ENDIF()
+
 IF(TFLITEEXTERN_LINK_LITERT)
   ADD_SUBDIRECTORY(${LITERT_SOURCE_DIR_ABS}/litert ${CMAKE_CURRENT_BINARY_DIR}/litert)
 ELSE()
@@ -165,7 +171,21 @@ IF (WIN32)
     endif()
   ENDIF()
 ENDIF()
-add_library(tfliteextern SHARED ${TFLITEEXTERN_HDRS} ${TFLITEEXTERN_SOURCES} ${TFLITEEXTERN_VER_RC})
+IF(EMSCRIPTEN)
+  # WebAssembly (platforms/emscripten/cmake_build_litert): a .NET app links native code into dotnet.native.wasm, so
+  # tfliteextern is a static library, merged with everything it needs into one archive below.
+  # cpuinfo's own CMake leaves this file out for the wasm32 processor, though its init.c calls it.
+  get_target_property(TFLITEEXTERN_CPUINFO_DIR cpuinfo SOURCE_DIR)
+  SET(TFLITEEXTERN_CPUINFO_INIT "${TFLITEEXTERN_CPUINFO_DIR}/src/emscripten/init.c")
+  SET_SOURCE_FILES_PROPERTIES(${TFLITEEXTERN_CPUINFO_INIT} PROPERTIES
+    COMPILE_DEFINITIONS "CPUINFO_LOG_LEVEL=2"
+    INCLUDE_DIRECTORIES "${TFLITEEXTERN_CPUINFO_DIR}/include;${TFLITEEXTERN_CPUINFO_DIR}/src")
+  add_library(tfliteextern STATIC ${TFLITEEXTERN_HDRS} ${TFLITEEXTERN_SOURCES} ${TFLITEEXTERN_CPUINFO_INIT})
+  # Not among tensorflow-lite's libraries when cross-compiling.
+  target_link_libraries(tfliteextern flatbuffers)
+ELSE()
+  add_library(tfliteextern SHARED ${TFLITEEXTERN_HDRS} ${TFLITEEXTERN_SOURCES} ${TFLITEEXTERN_VER_RC})
+ENDIF()
 
 
 # TF_MAJOR_VERSION etc. are defined before LiteRT's directories are added, see above.
@@ -211,7 +231,9 @@ ELSE()
   ENDIF()
 ENDIF()
 
-IF(WIN32)
+IF(EMSCRIPTEN)
+  SET(BINARY_OUTPUT_SUBFOLDER "runtimes/browser-wasm/native")
+ELSEIF(WIN32)
   IF (IS_ARM64)
     SET(BINARY_OUTPUT_SUBFOLDER "runtimes/win-arm64/native")
   ELSEIF (TARGET_ARCH_64)
@@ -259,7 +281,21 @@ IF(NOT TFLITEEXTERN_OUTPUT_DIRECTORY)
   SET(TFLITEEXTERN_OUTPUT_DIRECTORY_RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/${BINARY_OUTPUT_SUBFOLDER})
   GET_FILENAME_COMPONENT(TFLITEEXTERN_OUTPUT_DIRECTORY "${TFLITEEXTERN_OUTPUT_DIRECTORY_RELATIVE}" ABSOLUTE)
 ENDIF()
-set_target_properties( tfliteextern PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${TFLITEEXTERN_OUTPUT_DIRECTORY} )
+IF(EMSCRIPTEN)
+  # The build tree keeps libtfliteextern.a (only the wrapper); the merged archive goes to the output folder. A target of its own,
+  # not a POST_BUILD step: a static library isn't built again when only the libraries it needs changed.
+  FILE(MAKE_DIRECTORY ${TFLITEEXTERN_OUTPUT_DIRECTORY})
+  ADD_CUSTOM_TARGET(tfliteextern_archive ALL
+    COMMAND ${CMAKE_COMMAND}
+      -DAR=${CMAKE_AR}
+      -DBUILD_DIR=${CMAKE_BINARY_DIR}
+      -DOUTPUT_FILE=${TFLITEEXTERN_OUTPUT_DIRECTORY}/tfliteextern.a
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/merge_static_libs.cmake
+    COMMENT "Merging the static libraries into ${TFLITEEXTERN_OUTPUT_DIRECTORY}/tfliteextern.a")
+  ADD_DEPENDENCIES(tfliteextern_archive tfliteextern)
+ELSE()
+  set_target_properties( tfliteextern PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${TFLITEEXTERN_OUTPUT_DIRECTORY} )
+ENDIF()
 set_target_properties( tfliteextern PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${TFLITEEXTERN_OUTPUT_DIRECTORY} )
 set_target_properties( tfliteextern PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${TFLITEEXTERN_OUTPUT_DIRECTORY} )
 set_target_properties( tfliteextern PROPERTIES RUNTIME_OUTPUT_DIRECTORY_DEBUG ${TFLITEEXTERN_OUTPUT_DIRECTORY} )

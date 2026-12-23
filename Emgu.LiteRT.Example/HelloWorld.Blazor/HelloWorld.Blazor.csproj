@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <!-- No TargetFramework here: the generated Directory.Build.props sets net<major>.0 of the dotnet CMake found, and references
+         the Emgu.TF.Lite.runtime.webassembly package. -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The native build generates unsafe code for the P/Invokes. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- BL0016 wants a try/catch around each JS call; the page's callers have one. -->
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
+    <!-- platforms/nuget: where platforms/emscripten/cmake_build_litert puts the runtime package. -->
+    <RestoreSources>$(RestoreSources);$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\platforms\nuget));https://api.nuget.org/v3/index.json</RestoreSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="$(BundledNETCoreAppPackageVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="$(BundledNETCoreAppPackageVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Emgu.TF.Lite\NetStandard\Emgu.TF.Lite.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\Emgu.LiteRT.Test\Emgu.TF.Lite.Test\grace_hopper.jpg" Link="wwwroot\grace_hopper.jpg" />
+  </ItemGroup>
+
+</Project>

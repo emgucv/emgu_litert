@@ -1,0 +1,104 @@
+@page "/"
+@using System.Diagnostics
+@using System.Runtime.InteropServices
+@implements IDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h1>Emgu TF Lite in the browser</h1>
+<p>MobileNet names what is in a picture. The model runs in this page: the picture is not sent anywhere.</p>
+
+<InputFile OnChange="OpenPicture" accept="image/*" disabled="@(_interpreter == null)" />
+<img src="@_picture" alt="The picture" />
+<p id="status">@_status</p>
+<table id="results">
+    @foreach (var (label, probability) in _results)
+    {
+        <tr><td>@label</td><td>@probability.ToString("P1")</td></tr>
+    }
+</table>
+
+@code {
+    // The model Emgu.TF.Lite.Models.Mobilenet uses. raw.githubusercontent.com lets other sites' pages read it (CORS);
+    // the github.com/.../raw/ address does not.
+    private const string ModelFolder =
+        "https://raw.githubusercontent.com/emgucv/models/master/mobilenet_v1_1.0_224_float_2017_11_08/";
+    private const int Size = 224;
+
+    private IJSObjectReference? _module;
+    private FlatBufferModel? _model;
+    private XNNPackDelegate? _delegate;
+    private Interpreter? _interpreter;
+    private string[] _labels = [];
+    private string _picture = "grace_hopper.jpg";
+    private string _status = "Downloading the model (17 MB)...";
+    private List<(string Label, float Probability)> _results = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./image.js");
+            _labels = (await Http.GetStringAsync(ModelFolder + "labels.txt")).Split('\n', StringSplitOptions.TrimEntries);
+            _model = new FlatBufferModel(await Http.GetByteArrayAsync(ModelFolder + "mobilenet_v1_1.0_224.tflite"));
+            _interpreter = new Interpreter(_model);
+            // XNNPACK's WebAssembly SIMD kernels: about 4 times as fast as TF Lite's own on this model.
+            _delegate = new XNNPackDelegate();
+            Check(_interpreter.ModifyGraphWithDelegate(_delegate));
+            Check(_interpreter.AllocateTensors());
+            await Recognize();
+        }
+        catch (Exception e)
+        {
+            _status = e.ToString();
+        }
+    }
+
+    private async Task OpenPicture(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var stream = e.File.OpenReadStream(50 * 1024 * 1024);
+            using var bytes = new MemoryStream();
+            await stream.CopyToAsync(bytes);
+            _picture = $"data:{e.File.ContentType};base64,{Convert.ToBase64String(bytes.ToArray())}";
+            await Recognize();
+        }
+        catch (Exception ex)
+        {
+            _results.Clear();
+            _status = ex.Message;
+        }
+    }
+
+    private async Task Recognize()
+    {
+        byte[] rgba = await _module!.InvokeAsync<byte[]>("readPixels", _picture, Size, Size);
+        float[] input = new float[Size * Size * 3];
+        for (int i = 0; i < Size * Size; i++)
+            for (int c = 0; c < 3; c++)
+                input[i * 3 + c] = (rgba[i * 4 + c] - 127.5f) / 127.5f;
+        Marshal.Copy(input, 0, _interpreter!.Inputs[0].DataPointer, input.Length);
+
+        var watch = Stopwatch.StartNew();
+        Check(_interpreter.Invoke());
+        watch.Stop();
+
+        float[] output = (float[])_interpreter.Outputs[0].GetData(false);
+        _results = output.Select((p, i) => (_labels[i], p)).OrderByDescending(r => r.p).Take(5).ToList();
+        _status = $"TensorFlow Lite {TfLiteInvoke.Version}: {watch.Elapsed.TotalMilliseconds:F0} ms";
+    }
+
+    private static void Check(Status status)
+    {
+        if (status != Status.Ok)
+            throw new InvalidOperationException($"TensorFlow Lite returned {status}");
+    }
+
+    public void Dispose()
+    {
+        _interpreter?.Dispose();
+        _delegate?.Dispose();
+        _model?.Dispose();
+    }
+}

@@ -1,0 +1,6 @@
+<Project>
+  <!-- Links tfliteextern into the app's dotnet.native.wasm (the wasm-tools workload does the linking). -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <NativeFileReference Include="$(MSBuildThisFileDirectory)native\tfliteextern.a" />
+  </ItemGroup>
+</Project>

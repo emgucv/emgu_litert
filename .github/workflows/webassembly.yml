@@ -1,0 +1,51 @@
+# Builds tfliteextern for WebAssembly and its NuGet package with platforms/emscripten/cmake_build_litert, publishes the Blazor sample
+# with that package (its link step is where a wrong Emscripten or a missing symbol shows), and uploads both as artifacts.
+name: WebAssembly
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+# The job only reads the repository (checkout); nothing here writes to it or to pull requests.
+permissions:
+  contents: read
+
+concurrency:
+  group: webassembly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Package and Blazor sample
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        # litert, and LiteRT-LM for the versions the build reads. Non-recursive, and without Git LFS.
+        submodules: true
+        # The packages' version ends with the commit count.
+        fetch-depth: 0
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 11.0.x
+    - name: Install the .NET WebAssembly tools
+      # Its Emscripten compiles the library and links the app.
+      run: dotnet workload install wasm-tools
+    - name: Build the native library and the NuGet package
+      run: platforms/emscripten/cmake_build_litert
+    - name: Publish the Blazor sample
+      run: dotnet publish Emgu.LiteRT.Example/HelloWorld.Blazor/HelloWorld.Blazor.csproj -c Release -o publish-demo
+    - uses: actions/upload-artifact@v7
+      with:
+        name: webassembly-nuget-package
+        path: platforms/nuget/Emgu.TF.Lite.runtime.webassembly.*.nupkg
+        if-no-files-found: error
+    - uses: actions/upload-artifact@v7
+      with:
+        name: webassembly-blazor-sample
+        path: publish-demo/wwwroot
+        if-no-files-found: error

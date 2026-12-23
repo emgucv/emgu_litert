@@ -274,6 +274,8 @@ CHECK_BINARY_EXIST("lib/runtimes/ubuntu-x64/native" "libtfliteextern.so" HAVE_UB
 CHECK_BINARY_EXIST("lib/runtimes/ubuntu-arm64/native" "libtfliteextern.so" HAVE_UBUNTU_ARM64_LITE OFF)
 CHECK_BINARY_EXIST("lib/runtimes/linux-arm/native" "libtfliteextern.so" HAVE_LINUX_ARM_LITE OFF)
 CHECK_BINARY_EXIST("lib/runtimes/linux-arm64/native" "libtfliteextern.so" HAVE_LINUX_ARM64_LITE OFF)
+# WebAssembly: the static library platforms/emscripten/cmake_build_litert builds, for Blazor WebAssembly apps.
+CHECK_BINARY_EXIST("lib/runtimes/browser-wasm/native" "tfliteextern.a" HAVE_WEBASSEMBLY_LITE OFF)
 CHECK_BINARY_EXIST("lib/android/arm64-v8a" "libtfliteextern.so" HAVE_ANDROID_ARM64_V8A_LITE OFF)
 CHECK_BINARY_EXIST("lib/android/armeabi-v7a" "libtfliteextern.so" HAVE_ANDROID_ARMEABI_V7A_LITE OFF)
 CHECK_BINARY_EXIST("lib/android/x86" "libtfliteextern.so" HAVE_ANDROID_X86_LITE OFF)
@@ -686,6 +688,11 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
   SET(EMGU_TFLITE_NUGET_ID "Emgu.TF.Lite")
   SET(EMGU_TFLITE_NUGET_TITLE "Emgu TF Lite")
 
+  # tfliteextern.a (TensorFlow Lite with it, statically) for Blazor WebAssembly apps, with a .targets file that links it into
+  # the app, as Emgu CV's Emgu.CV.runtime.webassembly. Depends on the managed Emgu.TF.Lite.
+  SET(EMGU_TFLITE_WEBASSEMBLY_NUGET_ID "${EMGU_TFLITE_NUGET_ID}.runtime.webassembly")
+  SET(EMGU_TFLITE_WEBASSEMBLY_NUGET_TITLE "Native runtime (tfliteextern) of Emgu TF Lite for WebAssembly")
+
   # Emgu.TF.Lite.ImageIO/ -
   # NativeImageIO/JpegData, its own managed package - a literal package id, not derived from
   # EMGU_LITERT_NUGET_ID like its siblings, since the project itself isn't named Emgu.LiteRT.*.
@@ -964,6 +971,15 @@ SET(EMGU_LITERT_MAUI_WINDOWS_DST_FOLDER "${EMGU_LITERT_MAUI_DOTNET_VERSION}-wind
     ENDIF()
     CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.runtime.maui.android.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/Android/docs/README.md)
   #ENDIF()
+
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.runtime.webassembly.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/WebAssembly/Directory.Build.props)
+  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.runtime.webassembly.Package.README.md.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/WebAssembly/docs/README.md)
+  IF(EMGU_SIGN_FOUND AND WIN32)
+    CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SignBinary.Targets.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/WebAssembly/SignBinary.Targets)
+  ENDIF()
+  IF(EMGU_NUGET_SIGN_FOUND AND WIN32)
+    CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SignPkg.Targets.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/WebAssembly/SignPkg.Targets)
+  ENDIF()
 
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.LiteRT.OpenCL.runtime.maui.android.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Runtime/Maui/OpenCL/Android/Directory.Build.props)
   IF(EMGU_SIGN_FOUND AND WIN32)
@@ -1932,6 +1948,7 @@ CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.Inception.Console.
 
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.CVInterop.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Example/CVInterop.Lite/Directory.Build.props)
 
+CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.HelloWorld.Blazor.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Example/HelloWorld.Blazor/Directory.Build.props)
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Emgu.TF.Lite.CodingAgent.Directory.Build.props.in ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.Example/CodingAgent/Directory.Build.props)
 
 IF(TARGET_ARCH_64)

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Emgu.TF.Lite.runtime.webassembly package. The assembly is empty: the package is the native library and the .targets file
+       that links it into the app. Package settings and the target framework are in the generated Directory.Build.props. -->
+  <PropertyGroup>
+    <TfLiteBinaryDir>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\lib))</TfLiteBinaryDir>
+    <OutputPath>$(TfLiteBinaryDir)\Build\$(AssemblyName)\$(Platform)\$(Configuration)\</OutputPath>
+    <TfLiteWebAssemblyLibrary>$(TfLiteBinaryDir)\runtimes\browser-wasm\native\tfliteextern.a</TfLiteWebAssemblyLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NuGet imports build/<package id>.targets into the app's project. -->
+    <None Include="Emgu.TF.Lite.runtime.webassembly.targets" Pack="True" PackagePath="build/" />
+    <None Include="$(TfLiteWebAssemblyLibrary)" Pack="True" PackagePath="build/native/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Emgu.TF.Lite\NetStandard\Emgu.TF.Lite.csproj" />
+  </ItemGroup>
+
+  <Target Name="CheckWebAssemblyLibrary" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(TfLiteWebAssemblyLibrary)')"
+           Text="$(TfLiteWebAssemblyLibrary) is missing: build it with platforms/emscripten/cmake_build_litert" />
+  </Target>
+
+</Project>

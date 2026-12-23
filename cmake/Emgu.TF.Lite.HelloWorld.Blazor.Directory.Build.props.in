@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net${DOTNET_VERSION_MAJOR}.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- tfliteextern compiled to WebAssembly, and the .targets file that links it into the app. Build it first:
+         platforms/emscripten/cmake_build_litert -->
+    <PackageReference Include="${EMGU_TFLITE_WEBASSEMBLY_NUGET_ID}" Version="${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}" />
+  </ItemGroup>
+</Project>

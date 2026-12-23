@@ -182,6 +182,22 @@ Writes `lib/android/<abi>/libtfliteextern.so` and `libLiteRt.so` (`arm64-v8a`, `
 - **macOS**: set `ANDROID_HOME` to the Android Studio SDK, usually `~/Library/Android/sdk` (no default — the Linux path doesn't exist there). Verified with NDK 28.0.12916984 for all four ABIs.
 - **The demo's .apk through CMake**: once `lib/android/` has the libraries, `cmake --build . --target Example.Maui.Demo.Android` in `build/` (also part of the default build on macOS and Windows, as Emgu CV's MAUI demo is) builds the runtime packages, then `Maui.Demo.Lite.csproj` for the Android target framework, and copies `com.emgu.litert-Signed.apk` to `package/` (`cmake/CopyMauiApk.cmake`). It needs the Android SDK; `-DEMGU_LITERT_BUILD_MAUI_DEMO_ANDROID=OFF` leaves it out. After changing the native libraries delete `Emgu.LiteRT.Example/Maui/bin` and `obj` first (see CLAUDE.md, Pitfalls). Tried 2026-11-21 on macOS: 2 min 39 s, a 113 MB .apk.
 
+### WebAssembly (from macOS or Linux)
+```bash
+dotnet workload install wasm-tools      # once; .NET 11
+platforms/emscripten/cmake_build_litert
+```
+Builds `lib/runtimes/browser-wasm/native/tfliteextern.a` and the `Emgu.TF.Lite.runtime.webassembly` package (2026-12-23; modelled on Emgu CV's `platforms/emscripten`). About 4 minutes on an Apple Silicon Mac.
+
+- **Scope**: the Interpreter API (`Emgu.TF.Lite`) on the CPU, one thread, with XNNPACK and WebAssembly SIMD. No `libLiteRt` (`CompiledModel`), LiteRT-LM or GPU.
+- **Emscripten**: the one the wasm-tools workload installs (6.0.2 with .NET 11.0.1), because the app's link step uses it. A package therefore fits the .NET version it was built with. .NET 10's (3.1.56) uses the legacy WebAssembly exceptions; the script refuses it.
+- **Flags**: `-msimd128 -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0`, as .NET links. Chrome refuses a module that mixes the two kinds of exceptions. `EMSCRIPTEN_SYSTEM_PROCESSOR=wasm32`, or TFLite takes its x86 SSE code.
+- **`litertextern/tfliteextern/CMakeLists.txt`** builds a static library under Emscripten, and `cmake/merge_static_libs.cmake` merges it with the ~100 archives it needs into one file. It also compiles cpuinfo's `src/emscripten/init.c`, which cpuinfo's CMake leaves out for wasm32, and sets `FLATBUFFERS_LOCALE_INDEPENDENT`, which flatbuffers' check gets wrong there (undefined symbol `flatbuffers::ClassicLocale::instance_` in the app's link otherwise).
+- **`tfliteextern.cc`** always asks TFLite for one thread there (its default starts 4, and `std::thread` throws) and turns its INFO log lines off (Blazor shows its error banner for anything on stderr).
+- **P/Invoke signatures must match the C functions exactly**, return type included: WebAssembly stops with "function signature mismatch" where other platforms ignore it.
+- **Extra arguments** go to CMake, e.g. `-DFETCHCONTENT_SOURCE_DIR_XNNPACK=<folder>` to use local copies of the dependencies.
+- **Checked** 2026-12-23 in Chrome on a Mac with the published sample: MobileNet v1 takes 26-28 ms with XNNPACK (about 92 ms without, measured on the prototype); `dotnet.native.wasm` is 7.7 MB, 1.8 MB with Brotli. Other browsers and phones have not been tried.
+
 ### CMake (cross-platform)
 ```bash
 mkdir build && cd build
@@ -196,4 +212,5 @@ Platform-specific `.sln` files live under `Solution/`:
 
 ## CI
 
+- `.github/workflows/webassembly.yml` runs `platforms/emscripten/cmake_build_litert` on Ubuntu, publishes `Emgu.LiteRT.Example/HelloWorld.Blazor` with the package, and uploads the package and the published sample as artifacts. It does not run the sample.
 - `.github/workflows/native.yml`'s `ios` job builds the iOS xcframeworks (`bazel_build_xcframework`), then the MAUI demo for the iOS simulator (`-f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:ValidateXcodeVersion=false`, no signing needed), and checks that the `.app`'s `Frameworks` folder holds all four as simulator binaries, with every `@rpath/*.framework` each one links also embedded. Its `windows` job runs `bazel_build_litert.ps1 64` on `windows-latest` (its own Bazelisk, passed to the script as `BAZEL_COMMAND`, which runs LiteRT-LM's `.bazelversion` - the runner's `bazel.exe` ran 9.x regardless of `USE_BAZEL_VERSION` - Python 3.12, `BAZEL_SH` = MSYS2's bash, `LITERT_LM_BAZEL_ROOT=D:\` so the LiteRT-LM build's output folders sit directly under the drive root and its paths stay under 260 characters - a `subst` drive letter didn't work, since Bazel resolves it to the real path, and under the checkout one Rust object reached 261; with that, the build reached the link of `liblitert-lm.dll`, which needs LiteRT-LM's `libGemmaModelConstraintProvider.dll` and its import library `.lib` - both Git LFS files, both pulled; with only the `.lib`'s pointer file the link failed with LNK1107 after 80 minutes, and the script now checks both before building), checks that all four DLLs were written - the script carries on past a failed Bazel build - and runs the whole test suite, `Native` tests included.

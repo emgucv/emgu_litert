@@ -10,6 +10,26 @@
 
 #include "tflite/schema/schema_generated.h"
 
+#ifdef __EMSCRIPTEN__
+#include "tflite/minimal_logging.h"
+
+// TFLite logs to stderr, which a Blazor WebAssembly app shows as "An unhandled error has occurred": leave its INFO lines out
+// ("Created TensorFlow Lite XNNPACK delegate for CPU.").
+[[maybe_unused]] static const tflite::LogSeverity tfePreviousLogSeverity =
+    tflite::logging_internal::MinimalLogger::SetMinimumLogSeverity(tflite::TFLITE_LOG_WARNING);
+#endif
+
+// The thread count to give TFLite. WebAssembly built without -pthread has no threads: std::thread throws, and TFLite's default
+// (-1) starts a pool of 4.
+static int tfeEffectiveNumThreads(int numThreads) {
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+  (void)numThreads;
+  return 1;
+#else
+  return numThreads;
+#endif
+}
+
 // ---------------------------------------------------------------------------
 // Error reporting
 // ---------------------------------------------------------------------------
@@ -175,7 +195,7 @@ static bool tfeInterpreterRecreate(TfeInterpreter* interpreter) {
   if (!interpreter->model || !interpreter->model->model) return false;
 
   TfLiteInterpreterOptions* options = TfLiteInterpreterOptionsCreate();
-  TfLiteInterpreterOptionsSetNumThreads(options, interpreter->numThreads);
+  TfLiteInterpreterOptionsSetNumThreads(options, tfeEffectiveNumThreads(interpreter->numThreads));
   TfLiteInterpreterOptionsSetErrorReporter(options, tfeReportError, nullptr);
   interpreter->interpreter =
       TfLiteInterpreterCreate(interpreter->model->model, options);
@@ -543,7 +563,7 @@ TfLiteDelegate* tfeXNNPackDelegateCreateDefault() {
 TfLiteDelegate* tfeXNNPackDelegateCreate(int numThreads) {
 #ifndef WITHOUT_XNNPACK
   TfLiteXNNPackDelegateOptions opt = TfLiteXNNPackDelegateOptionsDefault();
-  opt.num_threads = numThreads;
+  opt.num_threads = tfeEffectiveNumThreads(numThreads);
   return tfeTrackDelegate(TfLiteXNNPackDelegateCreate(&opt), tfeXNNPackDelegateDeleter);
 #else
   return 0;

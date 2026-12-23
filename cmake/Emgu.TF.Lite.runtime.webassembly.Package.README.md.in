@@ -1,0 +1,15 @@
+## About this package
+
+This package adds TensorFlow Lite to Blazor WebAssembly apps: `tfliteextern.a`, TensorFlow Lite and the native wrapper that `Emgu.TF.Lite` calls, compiled to WebAssembly. Its `.targets` file links it into the app. It is the ${EMGU_TFLITE_PACKAGE_VERSION} release, built on TensorFlow Lite ${EMGU_TFLITE_VERSION}, part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+
+It depends on `Emgu.TF.Lite`, so referencing this package is enough for an app that uses the Interpreter API.
+
+## Using it
+
+- The app must target .NET ${DOTNET_VERSION_MAJOR}, the version this package was compiled for, and the machine that builds it needs the workload: `dotnet workload install wasm-tools`.
+- Load models from bytes (`new FlatBufferModel(byte[])`), for example downloaded with `HttpClient`.
+- It runs on the CPU with one thread, whatever thread count is set, and uses WebAssembly SIMD. Add an `XNNPackDelegate` for speed.
+- `Emgu.LiteRT` (`CompiledModel`) and `Emgu.LiteRT.LM` are not available in the browser.
+
+For online documentation please visit
+<http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/>
