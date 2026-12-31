@@ -13,8 +13,9 @@
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
 	<summary>Runtime package of tfliteextern (Emgu TF Lite's TensorFlow Lite C API wrapper) for Ubuntu</summary>
     <description>This package contains libtfliteextern.so, the native TensorFlow Lite Interpreter C API wrapper used by Emgu.TF.Lite, for Ubuntu ${UBUNTU_LITE_VERSION} (${UBUNTU_LITE_ARCH}). It depends on ${EMGU_LITERT_UBUNTU_NUGET_ID} (libLiteRt.so, which contains TensorFlow Lite itself), which Emgu.LiteRT's CompiledModel API P/Invokes directly.</description>
-    <releaseNotes>This is the ${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite for Ubuntu, built on TensorFlow Lite ${EMGU_TFLITE_VERSION}, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/</releaseNotes>
+    <releaseNotes>This is the ${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite for Ubuntu, ${EMGU_TFLITE_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</releaseNotes>
     <readme>docs/README.md</readme>
 	${EMGU_TFLITE_UBUNTU_NUGET_DEPENDENCY}
     <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved.</copyright>

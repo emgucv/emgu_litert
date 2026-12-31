@@ -13,8 +13,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Emgu CV based image input for Emgu LiteRT models: YOLOX, PicoDet, D-FINE, COCO SSD, MediaPipe hands and pose detectors, and Mat input for MobileNet and Inception</summary>
     <Description>Ready-to-use detectors that take Emgu CV images (Mat): COCO SSD MobileNet V3, YOLOX-Nano, PicoDet-S, D-FINE-N, MediaPipe hand gestures and body pose, running on LiteRT (Emgu.LiteRT.Models) with a checked GPU path where the platform has one, plus Mat input for the Interpreter-based MobileNet and Inception (Emgu.TF.Lite.Models). Needs an Emgu CV runtime package.</Description>
-    <PackageReleaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT Models CV, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT Models CV, ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 	
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

@@ -22,8 +22,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>A MAUI chat control for the on-device Emgu LiteRT LM language models, or any IChatClient, restyled with XAML templates.</summary>
     <Description>A MAUI chat control (ChatView) for the Emgu LiteRT LM language models running on the device, or any IChatClient: streamed replies with Markdown, code blocks and maths, the model's thinking, attachments, the model download and loading, and staying within the context window. Built with XAML control templates, message templates and styles, so apps can restyle any part of it. Android, iOS, Mac Catalyst and Windows.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

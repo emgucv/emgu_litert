@@ -1,16 +1,16 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_BASED_ON}. It contains:
 
 - `Emgu.TF.Lite.dll`: the Interpreter API (`Emgu.TF.Lite` namespace), wrapping TensorFlow Lite through the `tfliteextern` native library.
 - `Emgu.LiteRT.dll`: the CompiledModel API (`Emgu.LiteRT` namespace), calling LiteRT's own runtime library (`libLiteRt`) directly.
 - `Emgu.LiteRT.Util.dll`: shared utilities (`Emgu.LiteRT.Util` namespace) used by both.
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
 
 Release note can be found at
-<${NUGET_EMGU_URL}/wiki/index.php/Emgu_TF_Version_History#Emgu.TF-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}>
+<${EMGU_LITERT_RELEASE_NOTE_URL}>
 
 ## Note
 

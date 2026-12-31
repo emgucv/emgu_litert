@@ -1,6 +1,6 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_LM_BASED_ON}. It contains:
 
 - `Emgu.LiteRT.LM.Agents.CV.dll`: ready-made visual agents for the camera monitors of `${EMGU_LITERT_LM_AGENTS_NUGET_ID}` (`IVisualAgent`, in `Emgu.LiteRT.LM.Agents.Vision`), on the detectors of `${EMGU_LITERT_MODELS_CV_NUGET_ID}`:
 
@@ -31,4 +31,7 @@ var runtime = new VisualMonitorRuntime(registry, yourActions);
 Each agent owns its detector (disposing the agent disposes it), prepares it on the CPU unless asked to try the GPU, and copies each frame into an Emgu CV image; the camera is the app's. The pose, face and holistic agents read postures and expressions for fun triggers: they don't identify anyone, detect falls, or judge tiredness or attention. Needs an Emgu CV runtime package for the platform.
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

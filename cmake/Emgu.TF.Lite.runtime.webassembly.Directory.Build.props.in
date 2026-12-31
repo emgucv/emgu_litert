@@ -15,8 +15,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Runtime package of tfliteextern (Emgu TF Lite's TensorFlow Lite C API wrapper) for Blazor WebAssembly apps</summary>
     <Description>This package contains tfliteextern.a, TensorFlow Lite and the wrapper Emgu.TF.Lite calls, compiled to WebAssembly, and links it into Blazor WebAssembly apps. The app needs .NET ${DOTNET_VERSION_MAJOR} and its wasm-tools workload.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite for WebAssembly, built on TensorFlow Lite ${EMGU_TFLITE_VERSION}, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html
+    <PackageReleaseNotes>This is the ${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite for WebAssembly, ${EMGU_TFLITE_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}
 </PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>

@@ -16,8 +16,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Optional GPU (WebGPU) accelerator of Emgu LiteRT for MAUI Mac Catalyst</summary>
     <Description>LiteRT's GPU (WebGPU) accelerator plugin, libLiteRtWebGpuAccelerator.dylib, with the Dawn library it needs, libwebgpu_dawn.dylib, for MAUI Mac Catalyst (Apple Silicon): lets LiteRT-LM run models on the Mac's GPU through WebGPU. Optional, and an alternative to the Metal accelerator: LiteRT uses it first when both are installed. Depends on Emgu.LiteRT.LM.runtime.maui.macos, whose libLiteRt.dylib loads it.</Description>
-    <PackageReleaseNotes>This is the GPU (WebGPU) accelerator of Emgu LiteRT for MAUI Mac Catalyst, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html
+    <PackageReleaseNotes>This is the GPU (WebGPU) accelerator of Emgu LiteRT for MAUI Mac Catalyst, ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}
 </PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>

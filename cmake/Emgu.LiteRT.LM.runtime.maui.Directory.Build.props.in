@@ -26,8 +26,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Runtime package of Emgu LiteRT LM for MAUI</summary>
     <Description>This package contains the native LiteRT-LM (liblitert-lm) runtime add-on of Emgu LiteRT for MAUI. Currently Android, iOS, Mac Catalyst (Apple Silicon) and Windows are supported.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION} release of Emgu LiteRT LM for MAUI, built on LiteRT-LM ${LITERT_LM_VERSION}, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION} release of Emgu LiteRT LM for MAUI, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}
 </PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>

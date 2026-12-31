@@ -1,6 +1,6 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_LM_BASED_ON}. It contains:
 
 - `Emgu.LiteRT.LM.Maui.dll`: `ChatPage`, a whole chat page for an app - the model picker, saved chats, memories, a settings sheet, and an agent whose skills an app adds or removes - and `ChatView`, the MAUI chat control it is built on, for the on-device `${EMGU_LITERT_LM_MODELS_NUGET_ID}` language models, or any `IChatClient`. The view shows the user's messages and the replies - streamed as they are written, with their thinking, tool steps, Markdown, code blocks with Copy, and maths - a message box with Send and Stop, an attach button for images and audio, a microphone for voice messages, and for an on-device model a card that downloads and loads it. Replies can be read aloud.
 
@@ -133,4 +133,7 @@ Message templates bind to `ChatMessageItem` (`Text`, `Thinking`, `Steps`, `Attac
 
 ## Documentation
 
-${NUGET_EMGU_URL}/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

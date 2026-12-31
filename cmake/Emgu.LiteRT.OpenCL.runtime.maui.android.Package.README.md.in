@@ -1,6 +1,6 @@
 ## About this package
 
-This optional package adds LiteRT's GPU (OpenCL) accelerator, `libLiteRtOpenClAccelerator.so`, to Emgu LiteRT for MAUI Android. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+This optional package adds LiteRT's GPU (OpenCL) accelerator, `libLiteRtOpenClAccelerator.so`, to Emgu LiteRT for MAUI Android. It is ${EMGU_LITERT_BASED_ON}.
 
 LiteRT's runtime, `libLiteRt.so` (from `Emgu.LiteRT.runtime.maui.android`, which this package depends on), loads the accelerator when a model is asked to run on the GPU:
 
@@ -44,4 +44,7 @@ await model.Init(backend: "gpu",
 The first load on the GPU takes about 30 s, because it compiles GPU programs and converts the weights. The result is kept as a cache next to the model file (`*_mldrift_program_cache.bin`, `*_mldrift_weight_cache.bin`, about 0.8 GB for Gemma 4 E2B), so later loads take a few seconds.
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

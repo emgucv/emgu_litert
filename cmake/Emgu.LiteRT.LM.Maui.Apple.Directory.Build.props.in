@@ -22,8 +22,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Apple Intelligence for the Emgu LiteRT LM MAUI chat page: Apple's on-device model (Foundation Models) as the chat's remote model option.</summary>
     <Description>The AppleIntelligenceFeature of the Emgu LiteRT LM MAUI chat page (ChatPage): Apple's on-device language model (the Foundation Models framework, Apple Intelligence) in place of a model of the app's own, chatting through the same agent, saved chats and compaction, over Microsoft.Maui.Essentials.AI's IChatClient. Nothing is downloaded and nothing leaves the device; it needs iOS 26 or macOS 26 or later on a device with Apple Intelligence turned on. iOS and Mac Catalyst (the other platforms build, without the model).</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI Apple, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI Apple, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

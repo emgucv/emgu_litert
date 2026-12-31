@@ -1,6 +1,6 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_LM_BASED_ON}. It contains:
 
 - `Emgu.LiteRT.LM.Agents.Documents.dll`: documents for a chat agent's questions about them, in namespace `Emgu.LiteRT.LM.Agents.Documents`.
 
@@ -27,4 +27,7 @@ foreach (DocumentPicture picture in content.Images)
 `DocumentLibrarySearch` searches every document a user saved, for `AgentTools.SearchDocuments`: read the saved passages with their embeddings from your store (`DocumentLibraryPassage`), narrow them to a document the model named (`Named`), embed the request as a query only if any are left, and `Rank` keeps the best (cosine similarity at least 0.5 and within 0.12 of the best, as much as a character budget holds); `Format` quotes them with their document and page, as data, not instructions.
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

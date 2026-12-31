@@ -493,8 +493,7 @@ FILE(WRITE "emgutf.version.txt" "${CPACK_PACKAGE_VERSION}${LICENSE_LABEL}")
 #SET(CPACK_PACKAGE_DEPENDENCY_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.*")
 SET(CPACK_PACKAGE_DEPENDENCY_VERSION "${CPACK_PACKAGE_VERSION}")
 
-# Emgu.TF.Lite (the TFLite Interpreter API), Emgu.LiteRT.Tflite.Models (its models) and
-# Emgu.TF.Lite.runtime.windows (the tfliteextern runtime) are
+# Emgu.TF.Lite (the TFLite Interpreter API), Emgu.TF.Lite.Models, Emgu.TF.Lite.ImageIO and Emgu.TF.Lite.runtime.* (tfliteextern) are
 # versioned with the TFLite version - TensorFlow's TF_VERSION - instead of LiteRT's. Each native build records it in a
 # tflite_version.txt next to its libraries (the Bazel build scripts from the TensorFlow source Bazel built against,
 # litertextern/tfliteextern/CMakeLists.txt from the one LiteRT's CMake downloads). Without any, fall back to LiteRT's.
@@ -520,7 +519,7 @@ ENDFOREACH()
 LIST(REMOVE_DUPLICATES EMGU_TFLITE_VERSIONS_FOUND)
 LIST(LENGTH EMGU_TFLITE_VERSIONS_FOUND EMGU_TFLITE_VERSION_COUNT)
 IF(EMGU_TFLITE_VERSION_COUNT GREATER 1)
-  MESSAGE(WARNING "The native builds in lib/ report different TFLite versions (${EMGU_TFLITE_VERSIONS_FOUND}; see their tflite_version.txt), using ${EMGU_TFLITE_VERSION} for the TFLite-versioned packages (Emgu.TF.Lite, Emgu.LiteRT.Tflite.Models, Emgu.TF.Lite.runtime.windows)")
+  MESSAGE(WARNING "The native builds in lib/ report different TFLite versions (${EMGU_TFLITE_VERSIONS_FOUND}; see their tflite_version.txt), using ${EMGU_TFLITE_VERSION} for the TFLite-versioned packages (Emgu.TF.Lite*)")
 ENDIF()
 IF(EMGU_TFLITE_VERSION STREQUAL "")
   SET(EMGU_TFLITE_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
@@ -528,6 +527,15 @@ IF(EMGU_TFLITE_VERSION STREQUAL "")
 ENDIF()
 SET(EMGU_TFLITE_PACKAGE_VERSION "${EMGU_TFLITE_VERSION}.${EMGU_LITERT_GITVERSION}")
 MESSAGE(STATUS "Emgu.TF.Lite* package version (TFLite ${EMGU_TFLITE_VERSION}): ${EMGU_TFLITE_PACKAGE_VERSION}")
+
+# What each family of packages is based on, for their README.md and release notes: the LiteRT-LM, LiteRT or TensorFlow Lite version it
+# is numbered with. All of them link to the documentation and release note of one Emgu LiteRT release, named after LiteRT's version;
+# these are not Emgu TF's addresses (wiki/files/emgutf, Emgu_TF_Version_History).
+SET(EMGU_LITERT_LM_BASED_ON "based on the ${LITERT_LM_VERSION} release of Emgu LiteRT LM")
+SET(EMGU_LITERT_BASED_ON "based on the ${LITERT_VERSION} release of Emgu LiteRT")
+SET(EMGU_TFLITE_BASED_ON "based on the ${EMGU_TFLITE_VERSION} version of Emgu TF Lite")
+SET(EMGU_LITERT_DOCUMENT_URL "${NUGET_EMGU_URL}/wiki/files/emgulitert/${LITERT_VERSION}/document/index.html")
+SET(EMGU_LITERT_RELEASE_NOTE_URL "${NUGET_EMGU_URL}/wiki/index.php/Emgu_LiteRT_Version_History#Emgu.LiteRT-${LITERT_VERSION}")
 
 SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/${LICENSE_FILE_NAME}")
 

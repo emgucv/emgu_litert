@@ -13,8 +13,9 @@
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
 	<summary>ARM runtime package of Emgu TF Lite for Debian (including Raspberry Pi OS)</summary>
     <description>This package contains the ARM native runtime of Emgu TF Lite for Debian (including Raspberry Pi OS)</description>
-    <releaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite for ARM architecture Debian (including Raspberry Pi OS). For online documentation please visit
-http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/</releaseNotes>
+    <releaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT for ARM architecture Debian (including Raspberry Pi OS), ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</releaseNotes>
 	${EMGUTF_LITE_DEBIAN_NUGET_DEPENDENCY}
     <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved.</copyright>
     <tags>tensorflow lite emgu emgutf ai </tags>

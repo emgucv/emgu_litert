@@ -1,5 +1,7 @@
 ## About this package
 
+This package is ${EMGU_LITERT_LM_BASED_ON}.
+
 LiteRT's NVIDIA compiler plugin and dispatch library, built from LiteRT's source (`litert/vendors/nvidia`), for Emgu.LiteRT.LM on Windows x64: they run LiteRT-LM models on NVIDIA RTX GPUs through NVIDIA's TensorRT for RTX, as LiteRT-LM's "npu" backend.
 
 ```csharp
@@ -18,3 +20,9 @@ using (Gemma4E2B model = new Gemma4E2B())
 
 For more information, please visit
 <${EMGUTF_MAIN_WEB_URL}>
+
+For online documentation please visit
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

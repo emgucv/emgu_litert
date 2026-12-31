@@ -22,8 +22,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>The live camera and the camera and sound monitors of the Emgu LiteRT LM MAUI chat page, with Emgu CV: watching for objects, gestures, postures and expressions, alerts, photos and clips, and counting exercises.</summary>
     <Description>The CameraFeature and ExerciseFeature of the Emgu LiteRT LM MAUI chat page (ChatPage): the live camera the model looks through, camera monitors that watch for objects, hand gestures, body postures and facial expressions with the visual agents and alert with a chime, spoken words, a sound, a snapshot, a photo or a clip, sound monitors that listen for a doorbell, a dog or a baby, background monitoring on Android, and counting jumping jacks, squats and high knees with the body pose. Android, iOS, Mac Catalyst and Windows; needs Emgu CV.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI CV, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI CV, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

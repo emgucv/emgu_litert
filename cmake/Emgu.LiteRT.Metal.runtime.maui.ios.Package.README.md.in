@@ -1,6 +1,6 @@
 ## About this package
 
-This optional package adds LiteRT's GPU (Metal) accelerator, `LiteRtMetalAccelerator.xcframework`, to Emgu LiteRT for MAUI iOS. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+This optional package adds LiteRT's GPU (Metal) accelerator, `LiteRtMetalAccelerator.xcframework`, to Emgu LiteRT for MAUI iOS. It is ${EMGU_LITERT_BASED_ON}.
 
 It depends on `${EMGU_LITERT_MAUI_IOS_NUGET_ID}`, whose `LiteRt.framework` loads the accelerator when a model runs on the GPU:
 
@@ -32,4 +32,7 @@ Measured on an iPad Air (M4):
 - **Memory:** the image models need more address space than iOS gives an app by default. Give the app the Extended Virtual Addressing and Increased Memory Limit entitlements (`com.apple.developer.kernel.extended-virtual-addressing`, `com.apple.developer.kernel.increased-memory-limit`).
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

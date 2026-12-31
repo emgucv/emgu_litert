@@ -14,8 +14,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>The conversation logic of a chat over any IChatClient: streaming replies with thinking and tool steps, and staying within the model's context window.</summary>
     <Description>The conversation logic of a chat, without UI: the messages and their attachments, streaming replies with thinking and tool steps, cancelling, restoring a saved conversation, and keeping the conversation within the model's context window by summarizing or dropping earlier messages. Works over any IChatClient, with token counting for the Emgu LiteRT LM language models running on the device. The base of Emgu.LiteRT.LM.Maui's chat control; apps with their own UI can use it directly.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Chat, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Chat, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

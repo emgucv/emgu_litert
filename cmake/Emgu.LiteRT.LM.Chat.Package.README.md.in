@@ -1,6 +1,6 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_LM_BASED_ON}. It contains:
 
 - `Emgu.LiteRT.LM.Chat.dll`: the conversation logic of a chat, without UI, over any `IChatClient` ([Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai)). `ChatConversation` keeps the messages and their attachments, streams replies with their thinking and tool steps, and keeps the conversation within the model's context window by summarizing or dropping earlier messages. Token counting comes from the on-device `${EMGU_LITERT_LM_MODELS_NUGET_ID}` language models (through `${EMGU_LITERT_LM_EXTENSIONS_AI_NUGET_ID}`) when one is used.
 
@@ -72,4 +72,7 @@ To save chats your own way, use `ExchangeCompleted`, which is raised after each 
 
 ## Documentation
 
-${NUGET_EMGU_URL}/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

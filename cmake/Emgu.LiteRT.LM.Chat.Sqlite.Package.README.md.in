@@ -1,6 +1,6 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_LM_BASED_ON}. It contains:
 
 - `Emgu.LiteRT.LM.Chat.Sqlite.dll`: saved chats for `${EMGU_LITERT_LM_CHAT_NUGET_ID}` in a SQLite database ([sqlite-net](https://github.com/praeclarum/sqlite-net)). `ChatHistoryStore` saves each exchange of a `ChatConversation` - the user's message with its images, audio, context and voice transcript, the reply with its thinking and tool step lines - and where the model's memory of the chat starts after it was compacted, with the summary of the messages before. It reads a chat back to show and continue it.
 
@@ -36,4 +36,7 @@ saving = store.Attach(conversation, chats[0].Id);
 
 ## Documentation
 
-${NUGET_EMGU_URL}/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

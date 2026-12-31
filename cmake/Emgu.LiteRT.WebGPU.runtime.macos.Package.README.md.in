@@ -1,6 +1,6 @@
 ## About this package
 
-This optional package adds LiteRT's GPU (WebGPU) accelerator, `libLiteRtWebGpuAccelerator.dylib`, and the Dawn library it runs on, `libwebgpu_dawn.dylib` (Google's WebGPU implementation, which drives Metal), to Emgu LiteRT for Mac OS console and asp.net applications. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. For a MAUI (Mac Catalyst) app, use `${EMGU_LITERT_WEBGPU_MAUI_MACOS_NUGET_ID}` instead.
+This optional package adds LiteRT's GPU (WebGPU) accelerator, `libLiteRtWebGpuAccelerator.dylib`, and the Dawn library it runs on, `libwebgpu_dawn.dylib` (Google's WebGPU implementation, which drives Metal), to Emgu LiteRT for Mac OS console and asp.net applications. It is ${EMGU_LITERT_BASED_ON}. For a MAUI (Mac Catalyst) app, use `${EMGU_LITERT_WEBGPU_MAUI_MACOS_NUGET_ID}` instead.
 
 It depends on `${EMGU_LITERT_MACOS_NUGET_ID}`, whose `libLiteRt.dylib` loads the accelerator when a model runs on the GPU:
 
@@ -25,4 +25,7 @@ Dawn is in this package, not in `${EMGU_LITERT_LM_MACOS_NUGET_ID}`: `liblitert-l
 - Nothing else: they use only system frameworks (Metal, Foundation).
 
 For online documentation please visit
-<http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

@@ -12,8 +12,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Document questions for chat agents: reads PDF, Word and text files into text passages and pictures (PdfPig), and ranks saved passages for a search over the user's documents.</summary>
     <Description>Reads documents for a chat agent's questions about them: PDF (text per page and pictures with PdfPig; pages without text as images through a platform renderer such as Emgu.LiteRT.LM.Maui's PdfPageRenderer), Word (.docx: text and pictures) and text files, for Emgu.LiteRT.LM.Models' DocumentIndex and vision models. Also ranks passages an app saved from them, for Emgu.LiteRT.LM.Agents' search_documents tool, and formats them as quoted data. Pure managed code.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents Documents, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents Documents, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 	
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

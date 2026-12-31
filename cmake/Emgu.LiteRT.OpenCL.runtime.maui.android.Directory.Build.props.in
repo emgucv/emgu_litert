@@ -16,8 +16,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Optional GPU (OpenCL) accelerator of Emgu LiteRT for MAUI Android</summary>
     <Description>LiteRT's GPU (OpenCL) accelerator plugin, libLiteRtOpenClAccelerator, for MAUI Android (arm64-v8a and x86_64): lets LiteRT's CompiledModel and LiteRT-LM run models on the device's GPU. Optional; depends on Emgu.LiteRT.runtime.maui.android (libLiteRt), which loads it. Apps must declare libOpenCL.so in their Android manifest - see the README.</Description>
-    <PackageReleaseNotes>This is the GPU (OpenCL) accelerator of Emgu LiteRT for MAUI Android, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html
+    <PackageReleaseNotes>This is the GPU (OpenCL) accelerator of Emgu LiteRT for MAUI Android, ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}
 </PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>

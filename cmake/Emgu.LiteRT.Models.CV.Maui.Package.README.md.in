@@ -1,6 +1,6 @@
 ## About this package
 
-This package is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It contains:
+This package is ${EMGU_LITERT_BASED_ON}. It contains:
 
 - `Emgu.LiteRT.Models.CV.Maui.dll`: the live camera for the `${EMGU_LITERT_MODELS_CV_NUGET_ID}` detectors in a MAUI app.
   - `LiveCamera` delivers frames as Emgu CV `Mat`s (8-bit BGR, at most 960 px on the long side, turned upright as `RotationDegrees` says, up to 30 a second) and JPEG snapshots on request (`CaptureAsync`).
@@ -48,4 +48,7 @@ A real app keeps at most one frame waiting for the UI and drops the others, inst
 On Android and iOS, apps on Emgu CV 4.12 or earlier (Emgu CV 5 no longer depends on it) should exclude `System.Drawing.Common`'s assets (`<PackageReference Include="System.Drawing.Common" Version="9.0.0" ExcludeAssets="all" />` for those targets). Emgu CV's MAUI runtime brings it through `Emgu.CV.Models`, and its Windows-only assembly makes Mono's AOT compiler fail (Android Release, iOS).
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

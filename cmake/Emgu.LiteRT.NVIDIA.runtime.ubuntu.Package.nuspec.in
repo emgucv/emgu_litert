@@ -13,6 +13,9 @@
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
     <summary>LiteRT's NVIDIA plugins: Gemma 4 on NVIDIA RTX GPUs through TensorRT-RTX, LiteRT-LM's "npu" backend</summary>
     <description>Optional Ubuntu x64 add-on for Emgu.LiteRT.LM: LiteRT's NVIDIA compiler plugin and dispatch library (libLiteRtCompilerPlugin_Nvidia.so, libLiteRtDispatch_Nvidia.so, built from LiteRT's source), which run LiteRT-LM models on NVIDIA RTX GPUs through TensorRT-RTX as the "npu" backend (Emgu.LiteRT.LM's NvidiaTensorRt; Gemma 4). Depends on NVIDIA's runtimes, ${EMGU_TENSORRT_RTX_LINUX_NUGET_ID} (TensorRT for RTX ${EMGU_TENSORRT_RTX_VERSION}) and ${EMGU_CUDART_LINUX_NUGET_ID} (CUDA 12), whose NVIDIA license agreements apply, and on the matching ${EMGU_LITERT_LM_UBUNTU_NUGET_ID}. Needs an NVIDIA display driver.</description>
+    <releaseNotes>These are LiteRT's NVIDIA plugins for Emgu LiteRT LM on Ubuntu, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</releaseNotes>
     <readme>docs/README.md</readme>
     <dependencies>
       <dependency id="${EMGU_LITERT_LM_UBUNTU_NUGET_ID}" version="[${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}]" />

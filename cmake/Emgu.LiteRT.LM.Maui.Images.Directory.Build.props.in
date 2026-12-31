@@ -22,8 +22,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Pictures the model draws for the Emgu LiteRT LM MAUI chat page: Z-Image-Turbo on the device, through the generate_image tool.</summary>
     <Description>The ImageFeature of the Emgu LiteRT LM MAUI chat page (ChatPage): the model draws pictures with Z-Image-Turbo (Emgu.LiteRT.Models) on the device through the generate_image tool - the Image generation switch and the model download in the settings, the picture above the reply as it is drawn and kept with the saved chat, opened large with Draw it again, Add to Photos, Share and Save. Android, iOS, Mac Catalyst and Windows.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI Images, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI Images, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

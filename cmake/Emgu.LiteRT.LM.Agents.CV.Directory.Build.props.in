@@ -13,8 +13,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Ready-made visual agents for Emgu.LiteRT.LM.Agents' camera monitors on the Emgu.LiteRT.Models.CV detectors: COCO objects, MediaPipe hand gestures, body postures, face expressions and the holistic combinations</summary>
     <Description>Visual agents (IVisualAgent) that let a chat agent's camera monitors watch for COCO objects (COCO SSD MobileNet V3 or YOLOX-Nano), MediaPipe hand gestures (thumb up, victory...), body postures (hand raised, waving, sitting...), face expressions (smiling, winking...) and what the body, hands and face show together (hand raised and smiling, covering the eyes...), with the words people and language models use for those classes, for reading a monitor's label. Needs an Emgu CV runtime package.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents CV, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents CV, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 	
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

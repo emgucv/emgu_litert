@@ -13,8 +13,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Ready-to-use image models (MobileNet, Inception, COCO SSD MobileNet) for Emgu LiteRT, run with LiteRT's CompiledModel API</summary>
     <Description>Ready-to-use image classification and object detection models - MobileNet, Inception and COCO SSD MobileNet V1/V3 - that download their .tflite files and run with LiteRT's CompiledModel API (Emgu.LiteRT) on the CPU or, with LiteRT's GPU accelerator, the GPU. The CompiledModel counterpart of Emgu.TF.Lite.Models (TFLite Interpreter API).</Description>
-    <PackageReleaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT Models, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT Models, ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 	
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

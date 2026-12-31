@@ -13,7 +13,7 @@
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
 	<summary>MSVC x64 runtime package for Windows</summary>
     <description>This package contains the native x64 MSVC runtime for Windows</description>
-    <releaseNotes>This is the x64 MSVC runtime v${MSVC_TOOLSET_VERSION} built by ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu TF.   	        
+    <releaseNotes>This is the x64 MSVC runtime v${MSVC_TOOLSET_VERSION} built by the ${LITERT_LM_VERSION} release of Emgu LiteRT LM.
     </releaseNotes>
     <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved.</copyright>
     <tags>emgu</tags>

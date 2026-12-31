@@ -11,13 +11,14 @@
 
     <PackageId>${EMGU_TFLITE_IMAGEIO_NUGET_ID}</PackageId>
 	<title>${EMGU_TFLITE_IMAGEIO_NUGET_TITLE}</title>
-    <version>${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}</version>
+    <version>${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX}</version>
     <authors>${CPACK_PACKAGE_VENDOR}</authors>
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Image IO helpers (NativeImageIO, JpegData) for reading images into tensors, used by Emgu LiteRT Tflite Models.</summary>
     <Description>Emgu.TF.Lite.ImageIO provides NativeImageIO and JpegData for reading images (from a file path, platform image objects, or a Unity texture) into tensor-ready pixel buffers, through Emgu.CV on plain .NET or platform-native APIs (UIKit/AppKit/Android.Graphics/UnityEngine) elsewhere.</Description>
-    <PackageReleaseNotes>This is the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_TFLITE_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu TF Lite ImageIO, ${EMGU_TFLITE_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

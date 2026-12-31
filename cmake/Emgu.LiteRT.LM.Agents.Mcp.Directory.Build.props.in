@@ -12,8 +12,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Model Context Protocol (MCP) tool servers for chat agents: each server's tools as Microsoft.Extensions.AI functions, with the user asked before tools that change things.</summary>
     <Description>Connects a chat agent to Model Context Protocol (MCP) servers - Streamable HTTP or SSE, or a program run with stdio on desktops - and gives it their tools as Microsoft.Extensions.AI functions, named after the server; each result is wrapped as the server's untrusted data and cut to a budget, and a tool the server doesn't mark read-only asks the user first through the app's confirmation. Made for the Emgu LiteRT LM language models on the device, it works with any IChatClient.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents MCP, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents MCP, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 	
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

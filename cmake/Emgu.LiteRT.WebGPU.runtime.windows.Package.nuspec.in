@@ -12,6 +12,9 @@
     <icon>icon.png</icon>
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
     <description>Optional Windows x64 GPU accelerator for Emgu LiteRT and LiteRT-LM. Includes the WebGPU accelerator, Dawn Direct3D 12 backend, and shader compiler DLLs. Depends on the matching Emgu.LiteRT.runtime.windows core. Supports desktop and Windows MAUI apps. LiteRT-LM token sampling remains on CPU.</description>
+    <releaseNotes>This is the GPU (WebGPU) accelerator of Emgu LiteRT for Windows, ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</releaseNotes>
     <readme>docs/README.md</readme>
     <dependencies>
       <dependency id="${EMGU_LITERT_WINDOWS_NUGET_ID}" version="[${CPACK_PACKAGE_DEPENDENCY_VERSION}${TENSORFLOW_VERSION_SUFFIX}]" />

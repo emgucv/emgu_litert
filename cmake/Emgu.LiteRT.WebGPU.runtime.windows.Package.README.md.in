@@ -1,5 +1,7 @@
 ## About this package
 
+This package is ${EMGU_LITERT_BASED_ON}.
+
 `${EMGU_LITERT_WEBGPU_WINDOWS_NUGET_ID}` adds Windows x64 GPU inference through
 LiteRT's WebGPU accelerator and Dawn's Direct3D 12 backend. It works with desktop
 and Windows MAUI applications. It includes five DLLs from the validated
@@ -45,3 +47,9 @@ versions and bundle checksums are recorded in `docs/gpu-build.json`.
 Launch the application's executable. When hosting with `dotnet app.dll`, plugin
 discovery may require setting the accelerator directory explicitly to the app's
 DLL directory, because the native Windows executable is then `dotnet.exe`.
+
+For online documentation please visit
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

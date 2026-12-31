@@ -1,6 +1,6 @@
 ## About this package
 
-Ready-to-use vision models for Emgu LiteRT that take Emgu CV images (`Emgu.CV.Mat`, 8-bit BGR). It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT. It depends on the managed Emgu CV library; to deploy, also add an Emgu CV runtime package for your platform (`Emgu.CV.runtime.*`). `${EMGU_LITERT_MODELS_NUGET_ID}` itself has no Emgu CV dependency.
+Ready-to-use vision models for Emgu LiteRT that take Emgu CV images (`Emgu.CV.Mat`, 8-bit BGR). It is ${EMGU_LITERT_BASED_ON}. It depends on the managed Emgu CV library; to deploy, also add an Emgu CV runtime package for your platform (`Emgu.CV.runtime.*`). `${EMGU_LITERT_MODELS_NUGET_ID}` itself has no Emgu CV dependency.
 
 Detectors, on LiteRT's CompiledModel API (`Emgu.LiteRT`). Each downloads its weights on first use (`PrepareAsync`), then `Detect(Mat)`:
 
@@ -40,7 +40,10 @@ var best = mobilenet.Recognize(image)[0];
 ```
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>
 
 ## Note
 

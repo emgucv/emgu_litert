@@ -1,6 +1,6 @@
 ## About this package
 
-Ready-to-use image models for Emgu LiteRT, run with LiteRT's CompiledModel API (`Emgu.LiteRT`): each downloads its `.tflite` model and labels on first use, compiles it for the CPU or GPU, and recognizes or detects what is in an image file. It is part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+Ready-to-use image models for Emgu LiteRT, run with LiteRT's CompiledModel API (`Emgu.LiteRT`): each downloads its `.tflite` model and labels on first use, compiles it for the CPU or GPU, and recognizes or detects what is in an image file. It is ${EMGU_LITERT_BASED_ON}.
 
 - `Mobilenet`: image classification, 1001 ImageNet classes
 - `Inception`: flower species (an Inception model retrained on flowers)
@@ -45,7 +45,10 @@ using (var voices = new Emgu.LiteRT.Models.SpeakerVoiceprints(cacheFolder))
 `PngMetadata` adds and reads text chunks (iTXt, UTF-8) in a PNG, e.g. to keep a generated image's prompt and seed in the file.
 
 For online documentation please visit
-<${NUGET_EMGU_URL}/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/index.html>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>
 
 ## Note
 

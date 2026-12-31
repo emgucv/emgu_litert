@@ -22,8 +22,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Document questions for the Emgu LiteRT LM MAUI chat page: a PDF, Word or text file attached to the chat and searched for each message, and the search over the saved documents.</summary>
     <Description>The DocumentsFeature of the Emgu LiteRT LM MAUI chat page (ChatPage): a PDF, Word or text file attached to the chat is read and indexed on the device with an embedding model (its text in passages, its pictures and scanned pages for models that take images), each message is sent with the excerpts most related to it, and the search_documents tool looks in every document saved with earlier chats. Android, iOS, Mac Catalyst and Windows.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI Documents, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM MAUI Documents, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>

@@ -1,6 +1,6 @@
 ## About this package
 
-This package adds TensorFlow Lite to Blazor WebAssembly apps: `tfliteextern.a`, TensorFlow Lite and the native wrapper that `Emgu.TF.Lite` calls, compiled to WebAssembly. Its `.targets` file links it into the app. It is the ${EMGU_TFLITE_PACKAGE_VERSION} release, built on TensorFlow Lite ${EMGU_TFLITE_VERSION}, part of the ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH} release of Emgu LiteRT.
+This package adds TensorFlow Lite to Blazor WebAssembly apps: `tfliteextern.a`, TensorFlow Lite and the native wrapper that `Emgu.TF.Lite` calls, compiled to WebAssembly. Its `.targets` file links it into the app. It is the ${EMGU_TFLITE_PACKAGE_VERSION} release, ${EMGU_TFLITE_BASED_ON}.
 
 It depends on `Emgu.TF.Lite`, so referencing this package is enough for an app that uses the Interpreter API.
 
@@ -12,4 +12,7 @@ It depends on `Emgu.TF.Lite`, so referencing this package is enough for an app t
 - `Emgu.LiteRT` (`CompiledModel`) and `Emgu.LiteRT.LM` are not available in the browser.
 
 For online documentation please visit
-<http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/>
+<${EMGU_LITERT_DOCUMENT_URL}>
+
+Release note can be found at
+<${EMGU_LITERT_RELEASE_NOTE_URL}>

@@ -13,8 +13,9 @@
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
 	<summary>Optional GPU (WebGPU) accelerator of Emgu LiteRT for Mac OS console or asp.net applications (not for MAUI)</summary>
     <description>LiteRT's GPU (WebGPU) accelerator plugin, libLiteRtWebGpuAccelerator.dylib, with the Dawn library it needs, libwebgpu_dawn.dylib, for Mac OS console or asp.net applications on Apple Silicon (not for MAUI - use ${EMGU_LITERT_WEBGPU_MAUI_MACOS_NUGET_ID} there): lets LiteRT-LM run models on the Mac's GPU through WebGPU. Optional, and an alternative to the Metal accelerator (${EMGU_LITERT_METAL_MACOS_NUGET_ID}): LiteRT uses it first when both are installed. Depends on ${EMGU_LITERT_MACOS_NUGET_ID}, whose libLiteRt.dylib loads it.</description>
-    <releaseNotes>This is the GPU (WebGPU) accelerator of Emgu LiteRT for Mac OS, part of the ${CPACK_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutf/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document-lite/</releaseNotes>
+    <releaseNotes>This is the GPU (WebGPU) accelerator of Emgu LiteRT for Mac OS, ${EMGU_LITERT_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</releaseNotes>
     <readme>docs/README.md</readme>
 	${EMGU_LITERT_WEBGPU_MACOS_NUGET_DEPENDENCY}
     <copyright>© ${CPACK_PACKAGE_VENDOR} ${CURRENT_YEAR}. All rights reserved.</copyright>

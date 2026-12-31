@@ -12,8 +12,9 @@
     <owners>${CPACK_PACKAGE_VENDOR}</owners>
 	<summary>Ready-made tools for chat agents (Microsoft.Extensions.AI): calculator, date and time, weather, Wikipedia, web search, memories, location.</summary>
     <Description>Ready-made tools for chat agents, as Microsoft.Extensions.AI functions: a calculator, the date and time, the weather (Open-Meteo), Wikipedia and Tavily web search, memories about the user and the location. Made for the Emgu LiteRT LM language models running on the device, they work with any IChatClient and Microsoft Agent Framework.</Description>
-    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents, part of the ${CPACK_PACKAGE_VERSION} release of Emgu LiteRT. For online documentation please visit
-http://www.emgu.com/wiki/files/emgutflite/${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}/document/</PackageReleaseNotes>
+    <PackageReleaseNotes>This is the ${EMGU_LITERT_LM_PACKAGE_VERSION}${TENSORFLOW_VERSION_SUFFIX} release of Emgu LiteRT LM Agents, ${EMGU_LITERT_LM_BASED_ON}. For online documentation please visit
+${EMGU_LITERT_DOCUMENT_URL}
+Release note: ${EMGU_LITERT_RELEASE_NOTE_URL}</PackageReleaseNotes>
 	
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	<PackageIcon>nuget_icon.png</PackageIcon>
