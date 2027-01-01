@@ -90,6 +90,28 @@ IF(EMGU_LITERT_BUILD_MAUI_DEMO_WINDOWS_MSIX AND WIN32 AND HAVE_WINDESKTOP_X64_LI
   ENDIF()
 ENDIF()
 
+# The MAUI demo's Mac Catalyst app (arm64) for download outside the Mac App Store, as Emgu CV's MAUI demo makes its own:
+# Maui/tools/package_catalyst builds it, signs it with the keychain's "Developer ID Application" identity, has Apple
+# notarize it and puts Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.<version>.zip in package/. Without that identity it only
+# warns. Each build uploads the app to Apple and waits for the answer; turn it off with
+# -DEMGU_LITERT_BUILD_MAUI_DEMO_MACCATALYST=OFF.
+OPTION(EMGU_LITERT_BUILD_MAUI_DEMO_MACCATALYST "Build the MAUI demo's signed, notarized Mac Catalyst .zip" ON)
+IF(EMGU_LITERT_BUILD_MAUI_DEMO_MACCATALYST AND APPLE AND HAVE_MAUI_MAC_LITE AND DOTNET_FOUND)
+  PROJECT(Example.Maui.Demo.MacCatalyst)
+  ADD_CUSTOM_TARGET(${PROJECT_NAME} ALL
+    COMMAND ${CMAKE_COMMAND} -E env "DOTNET=${DOTNET_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/Maui/tools/package_catalyst" "${CPACK_PACKAGE_VERSION}" "${CMAKE_SOURCE_DIR}/package"
+    COMMENT "Building the MAUI demo's signed, notarized Mac Catalyst .zip in ${CMAKE_SOURCE_DIR}/package")
+  SET_TARGET_PROPERTIES(${PROJECT_NAME} PROPERTIES FOLDER "Emgu.LiteRT.Examples")
+  # The packages the demo's runtime references come first; the Android demo too, because both builds restore the same project.
+  FOREACH(_dep Emgu.LiteRT.runtime.maui.macos Emgu.LiteRT.LM.runtime.maui.macos Emgu.LiteRT.Metal.runtime.maui.macos
+      Emgu.LiteRT.LM.Maui Emgu.LiteRT.LM.Maui.CV Example.Maui.Demo.Android)
+    IF(TARGET ${_dep})
+      ADD_DEPENDENCIES(${PROJECT_NAME} ${_dep})
+    ENDIF()
+  ENDFOREACH()
+ENDIF()
+
 add_subdirectory(Inception.Console.Lite)
 
 add_subdirectory(CodingAgent)

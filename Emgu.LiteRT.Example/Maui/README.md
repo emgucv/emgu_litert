@@ -219,6 +219,23 @@ data. It carries the WebGPU bundle when it is there. Checked on 2026-11-30 with 
 subject (159 MB, x64, the accelerator, Dawn and every native DLL in it); not yet installed and run, nor signed with the
 real certificate.
 
+The signed, notarized Mac Catalyst `.zip` for download outside the Mac App Store (arm64, Release), as Emgu CV's MAUI demo
+makes its own: the CMake build's `Example.Maui.Demo.MacCatalyst` target runs
+
+```bash
+Emgu.LiteRT.Example/Maui/tools/package_catalyst <version> [destination folder]
+```
+
+and puts `Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.<version>.zip` in `package/`. The script builds the app, keeps the arm64
+slice of its libraries, signs them and the app with the keychain's "Developer ID Application" identity
+(`EMGU_MACCATALYST_CODESIGN_KEY` names another), the hardened runtime and a secure timestamp, has Apple notarize it with
+notarytool's keychain profile `emgu-notary` (`EMGU_NOTARY_PROFILE`; `xcrun notarytool store-credentials` makes one) and
+staples the ticket. Without the identity it warns and makes no zip; if notarizing fails it warns and the zip holds an app
+Gatekeeper blocks. Each run uploads the app to Apple: `-DEMGU_LITERT_BUILD_MAUI_DEMO_MACCATALYST=OFF` leaves it out of
+the CMake build. Camera, microphone, calendar, location and photos need an entitlement under the hardened runtime
+(`Platforms/MacCatalyst/DeveloperId.entitlements.plist`); the keychain's needs a provisioning profile, so this app keeps
+API keys for the session only. Debug builds and `tools/run_catalyst` are as before.
+
 Model downloads retain their progress when cancelled or interrupted. The picker and download card show
 **Download paused** and **Continue**; resuming uses the server's strong ETag so different file revisions are never
 appended together. Servers without a strong validator restart safely. Completed downloads are checked against

@@ -1,0 +1,80 @@
+#!/bin/bash
+# Build the Mac Catalyst demo (Release, arm64) for download outside the Mac App Store: signed with a "Developer ID
+# Application" identity and the hardened runtime, notarized by Apple, stapled, and zipped as
+# <destination>/Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.<version>.zip. The CMake build runs it (target
+# Example.Maui.Demo.MacCatalyst, Emgu.LiteRT.Example/CMakeLists.txt) with {root}/package as the destination.
+#
+#   package_catalyst <version> [destination folder]
+#
+#   EMGU_MACCATALYST_CODESIGN_KEY  the identity to sign with (default: the keychain's first "Developer ID Application")
+#   EMGU_NOTARY_PROFILE            notarytool's keychain profile (default "emgu-notary"; made with
+#                                  "xcrun notarytool store-credentials"). The variables are the ones Emgu CV's demo uses.
+#   DOTNET                         the dotnet to build with (default: the one in PATH)
+#
+# Without a Developer ID identity it warns and makes nothing. If notarizing fails it warns, and the zip holds a signed app
+# that isn't notarized, which Gatekeeper blocks when it is downloaded.
+#
+# The .NET build signs ad hoc; the app is signed here, once its libraries are final: as in run_catalyst, the universal
+# dylibs in MonoBundle keep only their arm64 slice (the x86_64 ones are no longer valid after the SDK's install_name_tool
+# step), and that has to come before the signature. Notarization wants every library signed with the Developer ID identity
+# and a secure timestamp.
+set -eo pipefail
+version="$1"
+[ -n "$version" ] || { echo "usage: package_catalyst <version> [destination folder]" >&2; exit 2; }
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+maui="$root/Emgu.LiteRT.Example/Maui"
+mkdir -p "${2:-$root/package}"
+dest="$(cd "${2:-$root/package}" && pwd)"
+dotnet="${DOTNET:-dotnet}"
+profile="${EMGU_NOTARY_PROFILE:-emgu-notary}"
+entitlements="$maui/Platforms/MacCatalyst/DeveloperId.entitlements.plist"
+zip="$dest/Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.$version.zip"
+
+identity="$EMGU_MACCATALYST_CODESIGN_KEY"
+if [ -z "$identity" ]; then
+    identity="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | head -n 1)"
+fi
+if [ -z "$identity" ]; then
+    echo "warning: no \"Developer ID Application\" signing identity in the keychain and EMGU_MACCATALYST_CODESIGN_KEY is not set: the Mac Catalyst demo isn't packaged for download." >&2
+    exit 0
+fi
+
+# CodesignKey=- and the empty CodesignProvision also override the gitignored MacCatalyst.Signing.props (development signing).
+tfm="net$(cd "$root" && "$dotnet" --version | cut -d. -f1).0-maccatalyst$("$root/platforms/macos/apple_tfm_version.sh")"
+"$dotnet" build "$maui/Maui.Demo.Lite.csproj" -f "$tfm" -c Release -p:RuntimeIdentifier=maccatalyst-arm64 \
+    -p:ValidateXcodeVersion=false -p:CodesignKey=- -p:CodesignProvision= -p:CodesignEntitlements="$entitlements"
+
+work="$maui/obj/package_catalyst"
+app="$work/Emgu LiteRT.app"
+rm -rf "$work"
+mkdir -p "$work"
+ditto "$maui/bin/Release/$tfm/maccatalyst-arm64/Emgu LiteRT.app" "$app"
+
+echo "Signing with \"$identity\", hardened runtime."
+sign() { codesign --force --timestamp --options runtime -s "$identity" "$@"; }
+# Inside out: the libraries, the frameworks, then the app.
+while IFS= read -r -d '' f; do
+    if lipo -info "$f" | grep -q "Architectures in the fat file"; then
+        lipo "$f" -thin arm64 -output "$f.thin"
+        mv "$f.thin" "$f"
+    fi
+    sign "$f"
+done < <(find "$app/Contents" -type f -name '*.dylib' -print0)
+while IFS= read -r -d '' f; do
+    sign "$f"
+done < <(find "$app/Contents" -depth -type d -name '*.framework' -print0)
+sign --entitlements "$entitlements" "$app"
+codesign --verify --deep --strict "$app"
+
+rm -f "$zip"
+upload="$work/$(basename "$zip")"
+ditto -c -k --sequesterRsrc --keepParent "$app" "$upload"
+# notarytool's exit code is 0 for a rejected app too; stapling then fails.
+if xcrun notarytool submit "$upload" --keychain-profile "$profile" --wait && xcrun stapler staple "$app"; then
+    echo "Notarized and stapled: $zip"
+else
+    echo "warning: notarizing the Mac Catalyst demo with the notarytool profile \"$profile\" failed, so $zip holds a signed app that isn't notarized." >&2
+fi
+ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+rm -f "$upload"
