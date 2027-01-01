@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # Emgu CV's CUDA runtime package (cudart64_12.dll, curand64_10.dll) for CUDA 12.9, which this repository's NVIDIA plugins are

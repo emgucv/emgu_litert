@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # Only with the native library (platforms/emscripten/cmake_build_litert) and the managed project it depends on.

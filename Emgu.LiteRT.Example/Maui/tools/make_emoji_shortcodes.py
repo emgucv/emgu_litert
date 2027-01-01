@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Builds Emgu.LiteRT.LM.Chat/emoji_shortcodes.tsv.gz, the table behind `EmojiShortcodes` (":smile:" -> the emoji).
 
 The names are iamcal/emoji-data's `short_names` (MIT; the names Slack, GitHub and Campfire use, aliases included), for

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Run the published V5 encoder; this is not an object detector or a MAUI backend.
 
 Requires torch, torchvision and timm (see MOBILENET_V5_EVALUATION.md).

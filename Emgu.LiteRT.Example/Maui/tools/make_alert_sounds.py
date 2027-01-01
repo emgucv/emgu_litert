@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Synthesize the two alert sounds the camera monitors play (Emgu.LiteRT.LM.Maui.CV/Resources/alert_white_noise.wav and alert_lullaby.wav).
 
 Both are made from scratch here, so they have no licence beyond the repository's: a soft, seamlessly looping noise, and a short music-box tune

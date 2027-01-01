@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+// Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 namespace Maui.Demo.Lite;
 
 // The page's own data for a user message, in its ChatMessageItem.Tag (the demo's message template binds to it): its

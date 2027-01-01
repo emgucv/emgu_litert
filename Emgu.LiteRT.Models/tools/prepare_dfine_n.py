@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Convert the official D-FINE-N (COCO) checkpoint to a float32 LiteRT model with static shapes.
 
 D-FINE: https://github.com/Peterande/D-FINE (Apache-2.0, code and COCO weights). See DFINE_EVALUATION.md for the

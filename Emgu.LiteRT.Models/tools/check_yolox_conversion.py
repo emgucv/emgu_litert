@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Check LiteRT outputs against official YOLOX ONNX and its own preprocessing/NMS.
 
 Requires the environment and pinned source checkout in YOLOX_EVALUATION.md.

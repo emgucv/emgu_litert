@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+// Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 using System;
 using Emgu.LiteRT.LM;
 using Emgu.LiteRT.LM.Extensions.AI;

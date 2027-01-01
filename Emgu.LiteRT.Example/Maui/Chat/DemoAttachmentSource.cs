@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+// Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 using Emgu.LiteRT.LM.Chat;
 using Emgu.LiteRT.LM.Maui;
 using Microsoft.Extensions.AI;

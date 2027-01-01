@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # NVIDIA's TensorRT for RTX runtime (tensorrt_rtx_1_7.dll), from the SDK in TENSORRT_RTX_ROOT, versioned as TensorRT-RTX

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Export FLUX.2's VAE decoder as a GPU-friendly LiteRT graph, for Bonsai Image 4B at 512 x 512.
 
 Why: litert-community's bonsai-flux2-4b.litertlm (LiteRT-LM's omni text2image, model "bonsai-flux2") holds 256 x 256

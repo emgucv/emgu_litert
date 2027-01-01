@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # LiteRT's NVIDIA plugins (lib\runtimes\win-x64\nvidia, built by bazel_build_litert.ps1 when it finds CUDA 12.9 and

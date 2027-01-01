@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # NVIDIA's CUDA 12 runtime for Linux x64 (libcudart.so.12, from CUDA_HOME or /usr/local/cuda-12.9), versioned as the CUDA

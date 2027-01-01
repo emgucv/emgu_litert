@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-//  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+//  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 //----------------------------------------------------------------------------
 
 // A small C API over LiteRT-LM's OmniEngine (omni/, C++ only), for P/Invoke. It covers speech recognition

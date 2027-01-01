@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+// Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #if SYSTEM_SQLITE
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;

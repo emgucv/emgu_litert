@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # NVIDIA's TensorRT for RTX runtime for Linux x64 (libtensorrt_rtx.so.1, from the SDK's lib folder in TENSORRT_RTX_ROOT),

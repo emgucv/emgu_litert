@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 IF(NOT "${EMGU_LITERT_LM_DEBIAN_ARM64_NUGET_FILE_LIST}" STREQUAL "")

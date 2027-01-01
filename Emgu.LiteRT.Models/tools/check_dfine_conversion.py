@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Check a converted D-FINE-N LiteRT model against its ONNX export (ONNX Runtime) on the demo's four bundled images.
 
 Preprocessing follows D-FINE's: the image resized (not letterboxed) to size x size, BGR to RGB, divided by 255, NCHW for

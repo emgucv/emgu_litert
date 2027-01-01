@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Check a converted PicoDet-S LiteRT model against the official ONNX export (ONNX Runtime) on the demo's four images.
 
 Preprocessing follows PaddleDetection's test reader: the image resized (not letterboxed) to 416 x 416 with cubic

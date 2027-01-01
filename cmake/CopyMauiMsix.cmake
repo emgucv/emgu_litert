@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 # Copies the signed .msix of the MAUI demo's Windows build into DEST_DIR (created if it doesn't exist yet), as
 # CopyMauiApk.cmake does the Android .apk. The packaging writes it to

@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 # LiteRT's NVIDIA plugins for Ubuntu x64 (lib/runtimes/ubuntu-x64/nvidia, built by platforms/ubuntu/<version>/bazel_build_litert

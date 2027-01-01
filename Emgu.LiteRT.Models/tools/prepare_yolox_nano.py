@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+# Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 """Convert official Megvii YOLOX-Nano ONNX weights to LiteRT. No Ultralytics dependency.
 
 See YOLOX_EVALUATION.md for pinned dependencies, licensing, parity checks and limitations.
