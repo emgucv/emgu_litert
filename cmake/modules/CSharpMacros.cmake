@@ -316,7 +316,8 @@ MACRO(BUILD_DOTNET_PROJ target csproj_file extra_flags)
     ADD_CUSTOM_COMMAND (
       TARGET ${target}
       #COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" workload restore "${csproj_file}"
-      COMMAND ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags_list} "${csproj_file}"
+      # DotnetBuild.cmake runs the command, and prints the exit code and what it finds about a crash when it fails.
+      COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_SOURCE_DIR}/cmake/DotnetBuild.cmake" -- ${MAC_FRESH_SHELL_PREFIX} "${DOTNET_EXECUTABLE}" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags_list} "${csproj_file}"
       COMMENT "Building ${target} with command: ${MAC_FRESH_SHELL_PREFIX} \"${DOTNET_EXECUTABLE}\" build -c ${DEFAULT_CS_CONFIG} ${_build_dotnet_proj_flags} \"${csproj_file}\"")
   ELSE()
     MESSAGE(FATAL_ERROR "DOTNET_EXECUTABLE not found!")

@@ -35,7 +35,22 @@ ELSE()
        COMMAND ${MSBUILD_EXECUTABLE} /p:Configuration=Release ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.OpenXml.shfbproj
        SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.html.shfbproj ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.OpenXml.shfbproj
     )
-    ADD_DEPENDENCIES(${PROJECT_NAME} Emgu.TF.Lite Emgu.TF.Lite.Models)
+    # Both projects document the assemblies that Solution/Windows.Desktop/Emgu.LiteRT.sln builds (Directory.Build.props,
+    # DocumentationSources): keep this list the same as its csproj files. The top level CMakeLists.txt adds this folder after
+    # theirs, so IF(TARGET) sees every one this configuration builds.
+    FOREACH(DOCUMENTED_ASSEMBLY
+        Emgu.LiteRT.Util
+        Emgu.LiteRT
+        Emgu.TF.Lite
+        Emgu.TF.Lite.Models
+        Emgu.LiteRT.Models
+        Emgu.LiteRT.Models.CV)
+      IF(TARGET ${DOCUMENTED_ASSEMBLY})
+        ADD_DEPENDENCIES(${PROJECT_NAME} ${DOCUMENTED_ASSEMBLY})
+      ELSE()
+        MESSAGE(STATUS "${PROJECT_NAME}: there is no ${DOCUMENTED_ASSEMBLY} target to wait for.")
+      ENDIF()
+    ENDFOREACH()
 
     INSTALL(
       FILES
