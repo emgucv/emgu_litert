@@ -11,8 +11,9 @@
 #                                  "xcrun notarytool store-credentials"). The variables are the ones Emgu CV's demo uses.
 #   DOTNET                         the dotnet to build with (default: the one in PATH)
 #
-# Without a Developer ID identity it warns and makes nothing. If notarizing fails it warns, and the zip holds a signed app
-# that isn't notarized, which Gatekeeper blocks when it is downloaded.
+# Without a Developer ID identity, or with macOS libraries that have no arm64 code, it warns and makes nothing. If
+# notarizing fails it warns, and the zip holds a signed app that isn't notarized, which Gatekeeper blocks when it is
+# downloaded.
 #
 # The .NET build signs ad hoc; the app is signed here, once its libraries are final: as in run_catalyst, the universal
 # dylibs in MonoBundle keep only their arm64 slice (the x86_64 ones are no longer valid after the SDK's install_name_tool
@@ -24,12 +25,9 @@ version="$1"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 maui="$root/Emgu.LiteRT.Example/Maui"
-mkdir -p "${2:-$root/package}"
-dest="$(cd "${2:-$root/package}" && pwd)"
 dotnet="${DOTNET:-dotnet}"
 profile="${EMGU_NOTARY_PROFILE:-emgu-notary}"
 entitlements="$maui/Platforms/MacCatalyst/DeveloperId.entitlements.plist"
-zip="$dest/Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.$version.zip"
 
 identity="$EMGU_MACCATALYST_CODESIGN_KEY"
 if [ -z "$identity" ]; then
@@ -39,6 +37,18 @@ if [ -z "$identity" ]; then
     echo "warning: no \"Developer ID Application\" signing identity in the keychain and EMGU_MACCATALYST_CODESIGN_KEY is not set: the Mac Catalyst demo isn't packaged for download." >&2
     exit 0
 fi
+
+# bazel_build_macos without an argument (Buildbot's "litert unity") builds x86_64 libraries only.
+litert="$root/lib/runtimes/osx/native/libLiteRt.dylib"
+if ! lipo "$litert" -verify_arch arm64 2>/dev/null; then
+    echo "warning: $litert has no arm64 code (platforms/macos/bazel_build_macos_fat builds both architectures): the Mac Catalyst demo isn't packaged for download." >&2
+    exit 0
+fi
+
+# Only now: a build that packages nothing leaves no destination folder behind (Buildbot's "litert unity" makes its own).
+mkdir -p "${2:-$root/package}"
+dest="$(cd "${2:-$root/package}" && pwd)"
+zip="$dest/Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.$version.zip"
 
 # CodesignKey=- and the empty CodesignProvision also override the gitignored MacCatalyst.Signing.props (development signing).
 tfm="net$(cd "$root" && "$dotnet" --version | cut -d. -f1).0-maccatalyst$("$root/platforms/macos/apple_tfm_version.sh")"

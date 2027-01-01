@@ -230,7 +230,7 @@ and puts `Emgu.LiteRT.Maui.Demo.maccatalyst.arm64.<version>.zip` in `package/`. 
 slice of its libraries, signs them and the app with the keychain's "Developer ID Application" identity
 (`EMGU_MACCATALYST_CODESIGN_KEY` names another), the hardened runtime and a secure timestamp, has Apple notarize it with
 notarytool's keychain profile `emgu-notary` (`EMGU_NOTARY_PROFILE`; `xcrun notarytool store-credentials` makes one) and
-staples the ticket. Without the identity it warns and makes no zip; if notarizing fails it warns and the zip holds an app
+staples the ticket. Without the identity, or with x86_64-only macOS libraries (`bazel_build_macos` without an argument), it warns and makes no zip; if notarizing fails it warns and the zip holds an app
 Gatekeeper blocks. Each run uploads the app to Apple: `-DEMGU_LITERT_BUILD_MAUI_DEMO_MACCATALYST=OFF` leaves it out of
 the CMake build. Camera, microphone, calendar, location and photos need an entitlement under the hardened runtime
 (`Platforms/MacCatalyst/DeveloperId.entitlements.plist`); the keychain's needs a provisioning profile, so this app keeps
