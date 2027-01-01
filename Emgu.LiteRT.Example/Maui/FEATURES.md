@@ -940,6 +940,9 @@ Settings > "Search my videos" (off by default; the library's `VideoSearchFeature
 
 ## Check homework and Gemma 4 12B on the iPad
 
+- **Hidden in the demo** (2027-01-01): `LiteRtLmChatPage` no longer adds `HomeworkFeature`, so the chat has no "📝 Check homework" chip. The
+  feature is still in `Emgu.LiteRT.LM.Maui.CV`; adding `new HomeworkFeature()` to the page's features shows it again. The notes below
+  describe it as it was.
 - A picture in the chat opens full screen when tapped (2026-11-15; `ChatImageViewer`, opened by `ChatAttachmentView`: the picture
   waiting to be sent and the one in a sent message): pinch to zoom up to 8x, drag when zoomed, double-tap to zoom in and out, and
   the buttons -, Fit and + (for a mouse) and Close. Before, the thumbnail had only its remove button, so an attached
