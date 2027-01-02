@@ -2181,6 +2181,8 @@ IF (WIN32)
   #  Build the documents of Emgu TF
   # ----------------------------------------------------------------------------
   SET(EMGU_LITERT_DOCUMENTATION_BUILD OFF CACHE BOOL "Build Emgu LiteRT Documentation")
+  # The documentation is DocFX's web site and PDF (miscellaneous/docfx). Sandcastle's .chm is only built when asked for.
+  SET(EMGU_LITERT_SANDCASTLE_BUILD OFF CACHE BOOL "Also build the Sandcastle documentation (.chm) with the Emgu LiteRT Documentation")
   IF(EMGU_LITERT_DOCUMENTATION_BUILD)
     ADD_SUBDIRECTORY(miscellaneous)
   ENDIF()

@@ -38,7 +38,7 @@ Native libraries first, then the .NET projects: packages only include the native
 
 | Platform | Native libraries | .NET projects and packages |
 |---|---|---|
-| Windows x64 | `platforms/windows/cmake_build_litert.ps1 64 xnn` or `bazel_build_litert.ps1 64` | `platforms/windows/build_emgu_litert.ps1` (`nuget`, `package`, `doc`) |
+| Windows x64 | `platforms/windows/cmake_build_litert.ps1 64 xnn` or `bazel_build_litert.ps1 64` | `platforms/windows/build_emgu_litert.ps1` (`nuget`, `package`, `doc`: the DocFX site and PDF, `docs/packaging.md`) |
 | macOS | `platforms/macos/bazel_build_macos_fat` (universal; on Intel Macs LiteRT-LM has no constrained decoding or GPU: x86_64 stubs, `docs/native-builds.md`) | `platforms/macos/build_emgu_litert` |
 | iOS | `platforms/ios/bazel_build_xcframework` (LiteRT, then LiteRT-LM) | (the MAUI projects) |
 | Mac Catalyst | the macOS build (`bazel_build_macos_fat`): a Catalyst app loads the macOS dylibs | (the MAUI projects) |

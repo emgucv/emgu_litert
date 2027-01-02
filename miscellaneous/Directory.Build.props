@@ -48,8 +48,11 @@
            TensorBuffer, HwAccelerators, GpuPrecision...), and without them in the solution Sandcastle
            can't resolve those links (BE0066 ResolveReferenceLinksComponent "Unknown reference link target").
            Every library project with a NetStandard build is in the solution (2027-01-01: Emgu.TF.Lite.ImageIO and the
-           Emgu.LiteRT.LM.* libraries were added); the MAUI libraries are not. A namespace a new project adds needs a
-           NamespaceSummaryItem below. -->
+           Emgu.LiteRT.LM.* libraries were added); the MAUI libraries are not: Sandcastle 2026.1.20 reads no
+           net10.0 or net11.0 project and does not mix .NET Standard and .NET 5+ assemblies in one help project. DocFX
+           documents them together with these (miscellaneous/docfx, the Emgu.LiteRT.DocFX target). A namespace a new
+           project adds needs a NamespaceSummaryItem below: the list is also where DocFX gets its namespace summaries,
+           so it has the MAUI namespaces too. -->
       <DocumentationSource sourceFile="..\Solution\Windows.Desktop\Emgu.LiteRT.sln" />
     </DocumentationSources>
     <NamespaceSummaries>
@@ -73,6 +76,16 @@
       <NamespaceSummaryItem name="Emgu.LiteRT.LM.Chat" isDocumented="True">The reusable chat, without a user interface: the conversation and its context window, the model catalog, documents, photos, videos and search over saved chats.</NamespaceSummaryItem>
       <NamespaceSummaryItem name="Emgu.LiteRT.LM.Chat.Sqlite" isDocumented="True">Chats, agent memory, goals, tasks, documents and search indexes saved in a SQLite database (ChatHistoryStore, ChatExporter).</NamespaceSummaryItem>
       <NamespaceSummaryItem name="Emgu.LiteRT.LM.Server" isDocumented="True">Serves the models on this device to other devices through an OpenAI-compatible HTTP API (ChatServer), with device pairing, and the clients for such a server's embeddings and images.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui" isDocumented="True">The reusable chat user interface for MAUI apps: ChatPage (the whole page, with its ChatFeature skills), ChatView, the model loader and download helpers, attachments and voice.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.Features" isDocumented="True">The chat features ChatPage is assembled from: each ChatFeature adds settings, composer chips, tools or message handling to the page.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.Documents" isDocumented="True">ChatPage's document questions: attaching PDF, Word and text files and answering from their passages.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.Mcp" isDocumented="True">ChatPage's Model Context Protocol (MCP) tool servers: adding servers in the settings and offering their tools to the model.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.OpenAI" isDocumented="True">ChatPage with a model on the user's own OpenAI-compatible server instead of one on this device.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.Claude" isDocumented="True">ChatPage with Anthropic's Claude through the Claude API, using the user's own API key.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.Apple" isDocumented="True">ChatPage with Apple's on-device model (Apple Intelligence) on iOS and Mac Catalyst 26 and later.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.Images" isDocumented="True">ChatPage's picture generation with Bonsai Image, FLUX.2-klein or Z-Image-Turbo.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Maui.CV" isDocumented="True">ChatPage's camera and sound monitors, photo effects and the exercise counter, on the Emgu CV based detectors.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.Models.CV.Maui" isDocumented="True">The live camera for the Emgu.LiteRT.Models.CV vision models in a MAUI app (LiveCamera, LiveCameraPreview).</NamespaceSummaryItem>
       <NamespaceSummaryItem name="Emgu.TF.Lite" isDocumented="True">Managed wrapper (Interpreter, Tensor, TfLiteInvoke) over the TensorFlow Lite C API, exposed through the tfliteextern native library.</NamespaceSummaryItem>
       <NamespaceSummaryItem name="Emgu.TF.Lite.Models" isDocumented="True">High-level pre-built model helpers (MobileNet, COCO SSD, etc.) that download weights and run inference, built on the Emgu.TF.Lite Interpreter API.</NamespaceSummaryItem>
       <NamespaceSummaryItem name="Emgu.TF.Lite.ImageIO" isDocumented="True">Image loading helpers (NativeImageIO, JpegData) for decoding images into tensors.</NamespaceSummaryItem>

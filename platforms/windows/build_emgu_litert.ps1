@@ -9,7 +9,11 @@
     "MOVE_*_SCRIPT" naming for what are actually copy (not move) steps.
 
 .PARAMETER DocFlag
-    Pass "doc" to also build documentation (Emgu.LiteRT.Document) - matches the .bat's %1.
+    Pass "doc" to also build the documentation - matches the .bat's %1. It is DocFX's (the
+    Emgu.LiteRT.DocFX target, miscellaneous/docfx): a web site in Help\docfx, every library in
+    it, and Emgu.LiteRT.Documentation.pdf, which the package includes. DocFX is installed as a
+    .NET global tool when it is not there. Sandcastle's .chm (Emgu.LiteRT.Document) is no longer
+    built by this script; CMake's -DEMGU_LITERT_SANDCASTLE_BUILD:BOOL=TRUE still builds it.
 
 .PARAMETER NugetFlag
     Pass "nuget" to also build the NuGet package - matches the .bat's %2.
@@ -149,12 +153,13 @@ Set-Location "b"
 & $Cmake ".." "-G" @CmakeConf @CmakeConfFlags
 if ($LASTEXITCODE -ne 0) { throw "cmake configure of Emgu.LiteRT (b) failed ($LASTEXITCODE)" }
 
-# ALL_BUILD (which includes the Emgu.LiteRT.Document custom target, marked ALL) is built in
+# ALL_BUILD (which includes the Emgu.LiteRT.DocFX custom target, marked ALL) is built in
 # its own separate cmake --build invocation below, rather than being bundled into one
 # multi-target call together with PACKAGE. MSBuild gives no ordering guarantee between
 # unrelated top-level targets requested in a single invocation, and PACKAGE's CPack script
-# installs the .chm by its exact file path with no CMake-level dependency forcing it to wait
-# for the doc target - letting them run as one combined build caused an intermittent
+# installs the documentation file (the DocFX .pdf; before 2027, Sandcastle's .chm) by its exact
+# file path with no CMake-level dependency forcing it to wait for the doc target - letting them
+# run as one combined build caused an intermittent
 # "file INSTALL cannot find ...Documentation.chm: File exists" CPack error when PACKAGE's
 # install raced the doc target's SHFB compile.
 $CmakeBuildTarget2 = @()
@@ -168,9 +173,9 @@ if ($PackageFlag -eq "package") {
 
 $DoZipHelp = $false
 if ($DocFlag -eq "doc") {
-    # Emgu.LiteRT.Document is already built (marked ALL) during the ALL_BUILD step above.
+    # Emgu.LiteRT.DocFX is already built (marked ALL) during the ALL_BUILD step above.
     # Requesting it again here, alongside PACKAGE, would rebuild it in the same MSBuild
-    # invocation as CPack's install of the .chm - reintroducing the same race the
+    # invocation as CPack's install of the .pdf - reintroducing the same race the
     # ALL_BUILD/PACKAGE split above was meant to fix (see comment there).
     if ($HasTfLite) { $DoZipHelp = $true }
 }
@@ -233,6 +238,7 @@ if ($DoMoveZip) { Copy-Item "*.zip" "..\package" -Force -ErrorAction SilentlyCon
 if ($DoMoveExe) { Copy-Item "*.exe" "..\package" -Force -ErrorAction SilentlyContinue }
 Set-Location ".."
 if ($DoMoveNuget) { Copy-Item "platforms\nuget\*.nupkg" "package" -Force -ErrorAction SilentlyContinue }
-if ($DoZipHelp) { & zip "package\Help.zip" "-r" "Help" }
+# The DocFX site only: Help can also hold an older Sandcastle build's output.
+if ($DoZipHelp) { & zip "package\Help.zip" "-r" "Help\docfx" }
 
 Pop-Location

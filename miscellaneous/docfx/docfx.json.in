@@ -1,0 +1,36 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "@EMGU_LITERT_DOCFX_ASSEMBLY_ROOT@",
+          "files": [
+@EMGU_LITERT_DOCFX_ASSEMBLIES@
+          ]
+        }
+      ],
+      "dest": "api"
+    }
+  ],
+  "build": {
+    "content": [
+      { "files": [ "api/**/*.yml", "index.md", "toc.yml" ] }
+    ],
+    "overwrite": [
+      { "files": [ "namespaces.md" ] }
+    ],
+    "output": "@EMGU_LITERT_DOCFX_OUTPUT@",
+    "template": [ "default", "modern" ],
+    "fileMetadata": {
+      "pdf": { "api/toc.yml": true },
+      "pdfFileName": { "api/toc.yml": "@EMGU_LITERT_DOCFX_PDF_NAME@" },
+      "pdfTocPage": { "api/toc.yml": true }
+    },
+    "globalMetadata": {
+      "_appTitle": "Emgu LiteRT",
+      "_appName": "Emgu LiteRT",
+      "_appFooter": "@EMGU_LITERT_DOCFX_YEAR@ Emgu Corporation, All Rights Reserved. For questions and discussions please visit <a href=\"https://github.com/emgucv/emgu_litert/issues\">https://github.com/emgucv/emgu_litert/issues</a>",
+      "_enableSearch": true
+    }
+  }
+}

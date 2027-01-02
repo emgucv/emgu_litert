@@ -154,3 +154,27 @@ The same three packages for Ubuntu x64 (2026-12-15), built by CMake on Linux whe
   loaded library. `Emgu.LiteRT`'s `Environment` calls it before `LiteRtCreateEnvironment` (LiteRT registers its accelerators
   when the environment is created), and `Emgu.LiteRT.LM`'s `Engine` before creating an engine with a "gpu" backend. Verified
   with a console app started from `/`, both a portable build (`runtimes/osx/native`) and an `-r osx-arm64` build.
+
+
+## API documentation (DocFX, Windows)
+
+- `platforms\windows\build_emgu_litert.ps1 doc` (CMake's `EMGU_LITERT_DOCUMENTATION_BUILD`) builds the `Emgu.LiteRT.DocFX` target
+  (`miscellaneous/CMakeLists.txt`, `miscellaneous/docfx/`): one web site in `Help/docfx` for every library - the 17 with a
+  .NET Standard build and the 9 MAUI libraries (their Windows build, so members that only exist on Android, iOS or Mac Catalyst
+  are not listed) - and `Help/docfx/api/Emgu.LiteRT.Documentation.pdf`. `docfx serve Help/docfx` shows the site.
+- DocFX reads the built assemblies and their XML files (`lib/Build/<project>/AnyCPU/Release/...`), so the target depends on
+  the library projects. Given the `.csproj` files it forced the MAUI projects' target framework on the .NET Standard projects
+  they reference, which then failed to compile (DocFX 2.82, 2027-01-01).
+- DocFX is a .NET global tool; the target installs it when it is missing (`miscellaneous/docfx/EnsureDocFX.cmake`:
+  `dotnet tool install -g docfx`, from nuget.org). `docfx pdf` drives a headless Chromium through Playwright and downloads it
+  the first time. Measured on 2027-01-01 with DocFX 2.82.0: 731 pages, about two minutes for the site and three more for the
+  PDF (91 to 96 MB).
+- `docfx.json` is generated from `miscellaneous/docfx/docfx.json.in` at CMake time (the list of assemblies, the MAUI target
+  framework of the installed .NET SDK), and `namespaces.md` from the `NamespaceSummaryItem`s of
+  `miscellaneous/Directory.Build.props`: add a namespace's summary there. A new library goes into the two project lists in
+  `miscellaneous/CMakeLists.txt`.
+- The package's documentation component is the PDF; `package\Help.zip` is the site.
+- Sandcastle (`Emgu.LiteRT.Document`: the `.chm`, its own web site and a Word file, from `Solution/Windows.Desktop/Emgu.LiteRT.sln`)
+  is only built with `-DEMGU_LITERT_SANDCASTLE_BUILD:BOOL=TRUE` as well. It documents the .NET Standard libraries only: Sandcastle
+  2026.1.20 reads no `net10.0`/`net11.0` project and does not mix .NET Standard and .NET 5+ assemblies in one help project. Its
+  missing-comment check is what found the 1,500 missing `<param>`/`<returns>` tags added on 2027-01-01; DocFX has no such check.
