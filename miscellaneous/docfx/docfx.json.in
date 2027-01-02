@@ -16,6 +16,9 @@
     "content": [
       { "files": [ "api/**/*.yml", "index.md", "toc.yml" ] }
     ],
+    "resource": [
+      { "files": [ "images/**" ] }
+    ],
     "overwrite": [
       { "files": [ "namespaces.md" ] }
     ],
@@ -29,6 +32,8 @@
     "globalMetadata": {
       "_appTitle": "Emgu LiteRT",
       "_appName": "Emgu LiteRT",
+      "_appLogoPath": "images/logo.svg",
+      "_appFaviconPath": "images/favicon.png",
       "_appFooter": "@EMGU_LITERT_DOCFX_YEAR@ Emgu Corporation, All Rights Reserved. For questions and discussions please visit <a href=\"https://github.com/emgucv/emgu_litert/issues\">https://github.com/emgucv/emgu_litert/issues</a>",
       "_enableSearch": true
     }
