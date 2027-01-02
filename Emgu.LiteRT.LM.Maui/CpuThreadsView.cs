@@ -12,6 +12,7 @@ namespace Emgu.LiteRT.LM.Maui
     {
         /// <summary>Build the section.</summary>
         /// <param name="reloadModels">Reloads the models with the new count (e.g. a chat page's <c>ReloadModelAsync</c>)</param>
+        /// <returns>The section: the thread count with a slider</returns>
         public static View Create(Func<Task> reloadModels)
         {
             int maximum = CpuThreadSettings.Maximum;

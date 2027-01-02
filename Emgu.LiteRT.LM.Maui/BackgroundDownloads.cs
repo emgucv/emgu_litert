@@ -62,6 +62,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="name">What is downloaded, for the notification</param>
         /// <param name="cancel">Cancels the download</param>
+        /// <returns>The lease that keeps the app going: dispose of it when the download is over</returns>
         /// <exception cref="InvalidOperationException">The platform wouldn't allow it (no background time, or the service couldn't start)</exception>
         public static async Task<BackgroundDownloads> BeginAsync(string name, CancellationToken cancel)
         {
@@ -104,6 +105,7 @@ namespace Emgu.LiteRT.LM.Maui
 #endif
 
         /// <summary>The download is over: stop keeping the app going for it (the Android service stops with the last one).</summary>
+        /// <returns>A task that completes when the app is no longer kept going for this download</returns>
         public async ValueTask DisposeAsync()
         {
             _activity.Dispose();
@@ -133,6 +135,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="name">What is downloaded, for the notification</param>
         /// <param name="progress">Told the size (null while unknown), the bytes received and the percentage; may be null</param>
         /// <param name="cancel">Cancels the download</param>
+        /// <returns>A task that completes when the file is downloaded (at once if it is already there and verified)</returns>
         public static async Task DownloadFileAsync(DownloadableFile file, string name,
             Action<long?, long, double?> progress, CancellationToken cancel)
         {

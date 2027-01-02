@@ -51,6 +51,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Gives the view its default template once it has a parent, unless it already has one.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -58,6 +59,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's parts (PART_Title, PART_Status, PART_Note, PART_Progress) and wires its buttons (PART_Download, PART_Cancel, PART_Retry, PART_Dismiss) to the load state.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();

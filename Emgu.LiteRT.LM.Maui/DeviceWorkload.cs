@@ -15,6 +15,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>
         /// Read the device now, on the UI thread (Apple's battery information is backed by UIDevice).
         /// </summary>
+        /// <returns>The device's conditions now: its battery level, whether it is charging, whether it is hot, and whether it is a phone or tablet</returns>
         public static Task<WorkloadConditions> ReadAsync() => MainThread.InvokeOnMainThreadAsync(() =>
         {
             bool mobile = DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS;

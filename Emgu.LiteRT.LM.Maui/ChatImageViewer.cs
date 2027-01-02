@@ -139,6 +139,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Show a picture full screen on a page of its own (nothing happens without a window).</summary>
         /// <param name="from">A view of the page that is showing, to find the window</param>
         /// <param name="data">The picture (PNG, JPEG...)</param>
+        /// <returns>A task that completes when the picture's page is shown (at once without a window or a picture)</returns>
         public static async Task ShowAsync(VisualElement from, byte[] data)
         {
             INavigation navigation = (from?.Window?.Page ?? Application.Current?.Windows.FirstOrDefault()?.Page)?.Navigation;

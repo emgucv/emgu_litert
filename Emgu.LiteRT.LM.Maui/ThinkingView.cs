@@ -152,6 +152,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Gives the view its default template once it has a parent, unless it already has one.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -159,6 +160,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's parts (PART_Header, PART_Title, PART_Preview, PART_Body...) and makes a tap on the header expand or collapse the thinking once it is over.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();

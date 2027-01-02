@@ -16,10 +16,12 @@ namespace Emgu.LiteRT.LM.Maui
         /// Before the switch: stop the work that uses the model, and wait for it. Every participant is asked at once, so
         /// cancel first and wait after.
         /// </summary>
+        /// <returns>A task that completes when the work that uses the model has stopped</returns>
         Task PrepareSearchModelChangeAsync();
 
         /// <summary>The model was switched (and the old one let go of): rebuild what was made with it.</summary>
         /// <param name="otherModel">True for another model; false for the same model on another backend (its embeddings stay valid)</param>
+        /// <returns>A task that completes when the participant has dealt with the switch</returns>
         Task SearchModelChangedAsync(bool otherModel);
     }
 }

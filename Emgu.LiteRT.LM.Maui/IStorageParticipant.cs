@@ -21,6 +21,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// asked at once, so cancel first and wait after: the work may share one model load.
         /// </summary>
         /// <param name="entry">What is about to be deleted</param>
+        /// <returns>A task that completes when nothing of the participant's uses the entry any more</returns>
         Task PrepareStorageDeleteAsync(StorageEntry entry);
 
         /// <summary>

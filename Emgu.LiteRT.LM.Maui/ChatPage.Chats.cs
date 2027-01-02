@@ -97,6 +97,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="message">The message being sent</param>
         /// <param name="cancellationToken">Stops the send</param>
+        /// <returns>A task that completes when the message is ready to go out</returns>
         protected virtual async Task OnBeforeStreamingAsync(ChatMessageItem message, CancellationToken cancellationToken)
         {
             await RefreshAdditionsAsync(message, cancellationToken);
@@ -170,6 +171,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// own way, then calls <see cref="SetCurrentChat"/> and <see cref="OnChatOpened"/>.
         /// </summary>
         /// <param name="chatId">The chat</param>
+        /// <returns>A task that completes when the chat is open; nothing is opened without a history store, while the page is working, or when there is no such chat</returns>
         public virtual async Task OpenChatAsync(int chatId)
         {
             if (_options.History == null || IsWorking)
@@ -450,6 +452,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// page releases or restores what the change affects (documents, indexes...). False cancels the change.
         /// </summary>
         /// <param name="isPrivate">True when a private chat starts</param>
+        /// <returns>True to let the change go on (the default); false to cancel it</returns>
         protected virtual Task<bool> OnPrivateModeChangingAsync(bool isPrivate) => Task.FromResult(true);
 
         private Task<bool> ConfirmEndPrivateChatAsync()

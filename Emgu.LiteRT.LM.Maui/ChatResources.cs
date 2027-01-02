@@ -93,6 +93,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>A resource by key: the app's, else the built-in; null if neither has it.</summary>
         /// <typeparam name="T">The resource's type</typeparam>
         /// <param name="key">The key, e.g. "ChatSendButtonStyle"</param>
+        /// <returns>The resource, or null when neither has one of that type under the key</returns>
         public static T Find<T>(string key) where T : class
         {
             ResourceDictionary appResources = Application.Current?.Resources;
@@ -103,6 +104,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>A colour of the theme by key, e.g. "ChatAccent"; transparent if there is none.</summary>
         /// <param name="key">The key</param>
+        /// <returns>The colour, or Colors.Transparent when there is none under the key</returns>
         public static Color FindColor(string key)
         {
             EnsureTheme();
@@ -114,6 +116,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>A theme colour of a name ("ChatPrimaryText") for the app's current theme: the "{name}Dark" key in dark mode, else "{name}Light".</summary>
         /// <param name="name">The colour's name</param>
+        /// <returns>The colour for the current theme, or Colors.Transparent when there is none</returns>
         public static Color ThemeColor(string name)
         {
             bool dark = Application.Current?.RequestedTheme == AppTheme.Dark;

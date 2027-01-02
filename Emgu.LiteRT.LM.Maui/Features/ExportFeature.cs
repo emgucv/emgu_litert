@@ -61,6 +61,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.DataAndAdvanced;
 
         /// <inheritdoc/>
+        /// <returns>The "Export" section: the "Export this chat..." button and a note</returns>
         public override View BuildSettingsSection()
         {
             var export = new Button { Text = "Export this chat...", HorizontalOptions = LayoutOptions.Fill };
@@ -86,6 +87,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
 
         /// <summary>Export a saved chat and offer the ZIP through the share sheet (nothing in a private chat, or while busy).</summary>
         /// <param name="id">The chat's id</param>
+        /// <returns>A task that completes when the export is over (also when it didn't start)</returns>
         public async Task ExportChatAsync(int id)
         {
             if (Host.IsPrivate) { Host.SetStatus("End the private chat before exporting saved chats."); return; }

@@ -51,6 +51,7 @@ public sealed class PhotoEffectsFeature : CvFeature
     public override string ToolSummary => "blurring a photo's background";
 
     /// <inheritdoc/>
+    /// <returns>One group with the blur_photo_background tool</returns>
     public override IEnumerable<ToolGroup> ToolGroups() => new[]
     {
         new ToolGroup(ChatPhotoEffects.GroupName, ChatPhotoEffects.GroupSummary, ChatPhotoEffects.GroupKeywords,
@@ -74,6 +75,7 @@ public sealed class PhotoEffectsFeature : CvFeature
     /// <param name="imageReference">"image-1"..., or empty for the latest photo</param>
     /// <param name="strength">"light", "medium" or "strong"</param>
     /// <param name="cancel">Stops it</param>
+    /// <returns>The text for the model: that the background was blurred, that no photo is attached, or why it couldn't be blurred</returns>
     public async Task<string> BlurBackgroundAsync(string imageReference, string strength, CancellationToken cancel)
     {
         IReadOnlyList<DataContent> photos = MessagePhotos();
@@ -211,6 +213,7 @@ public sealed class PhotoEffectsFeature : CvFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The tile showing the edited photo; null for a file of another kind</returns>
     public override View RestoreSavedFile(ChatSavedFile file)
     {
         if (file.Kind != EditedKind)

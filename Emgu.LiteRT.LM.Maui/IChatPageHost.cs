@@ -15,15 +15,19 @@ namespace Emgu.LiteRT.LM.Maui
     public interface IChatOverlays
     {
         /// <summary>Put a view over the chat area (the transcript and the message box); it lays out as the Grid's child it is.</summary>
+        /// <param name="view">The view to put over the chat area</param>
         void AddOverlay(View view);
 
         /// <summary>Take an overlay away.</summary>
+        /// <param name="view">The overlay to take away</param>
         void RemoveOverlay(View view);
 
         /// <summary>Put a view over the whole page, under the bottom sheet.</summary>
+        /// <param name="view">The view to put over the page</param>
         void ShowLayer(View view);
 
         /// <summary>Take a layer away.</summary>
+        /// <param name="view">The layer to take away</param>
         void HideLayer(View view);
 
         /// <summary>The chat area's size, for an overlay to size itself by.</summary>
@@ -50,12 +54,15 @@ namespace Emgu.LiteRT.LM.Maui
         int? CurrentChatId { get; }
 
         /// <summary>Open a saved chat (when nothing is being answered).</summary>
+        /// <param name="chatId">The saved chat's id</param>
+        /// <returns>A task that completes when the chat is open (it isn't opened while something is being answered)</returns>
         Task OpenChatAsync(int chatId);
 
         /// <summary>True while a model is being reloaded: no new work starts meanwhile.</summary>
         bool IsReloadingModel { get; }
 
         /// <summary>Load the model again (e.g. after a thread count change); the chat goes on.</summary>
+        /// <returns>True once the model is ready</returns>
         Task<bool> ReloadModelAsync();
 
         /// <summary>
@@ -63,9 +70,11 @@ namespace Emgu.LiteRT.LM.Maui
         /// settings wait) - another search model, a storage deletion; a page that closes waits for it.
         /// </summary>
         /// <param name="work">The work</param>
+        /// <returns>A task that completes when the work has ended</returns>
         Task RunReloadAsync(Func<Task> work);
 
         /// <summary>Free the chat model's engine (its file is being deleted); the page offers to download or load it again.</summary>
+        /// <returns>A task that completes when the engine is free</returns>
         Task ReleaseModelAsync();
 
         /// <summary>Forget a remote model's connection, so the next message connects again (its settings changed).</summary>
@@ -117,6 +126,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Send a recording as a voice message, with the reply read aloud whatever the setting (a hands-free chat).</summary>
         /// <param name="wav">The recording (WAV)</param>
         /// <param name="length">How long it is, for the message's name</param>
+        /// <returns>A task that completes when the reply is over</returns>
         Task SendVoiceMessageAsync(byte[] wav, TimeSpan length);
 
         /// <summary>True in a private chat: nothing is saved, nothing saved is read.</summary>
@@ -132,6 +142,7 @@ namespace Emgu.LiteRT.LM.Maui
         bool HandsFree { get; }
 
         /// <summary>Start or end a hands-free chat (a voice feature's).</summary>
+        /// <param name="handsFree">True to start a hands-free chat, false to end it</param>
         void SetHandsFree(bool handsFree);
 
         /// <summary>The model's context window in tokens.</summary>
@@ -159,9 +170,11 @@ namespace Emgu.LiteRT.LM.Maui
         ChatFeatureServices Services { get; }
 
         /// <summary>The status line under the conversation; null hides it.</summary>
+        /// <param name="message">The status to show, or null to hide the line</param>
         void SetStatus(string message);
 
         /// <summary>Mark the page busy with a feature's work (the message box waits), or done.</summary>
+        /// <param name="busy">True for busy, false when the work is done</param>
         void SetBusy(bool busy);
 
         /// <summary>
@@ -169,6 +182,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// keeps its SemanticProperties.Description off the card itself (put it on its title): on iOS a description on
         /// a layout makes it one element, and VoiceOver can't reach the buttons inside.
         /// </summary>
+        /// <param name="card">The card</param>
         void AddCardToReply(View card);
 
         /// <summary>
@@ -176,6 +190,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// through the page's history store; nothing in a private chat or without a store.
         /// </summary>
         /// <param name="message">The message</param>
+        /// <returns>A task that completes when the changes are saved (at once when nothing is saved)</returns>
         Task SaveMessageChangesAsync(ChatMessageItem message);
 
         /// <summary>
@@ -186,6 +201,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="reply">The reply</param>
         /// <param name="card">The card, or null</param>
         /// <param name="file">The file</param>
+        /// <returns>A task that completes when the file is saved</returns>
         Task AddCardToSavedReplyAsync(ChatMessageItem reply, View card, ChatSavedFile file);
 
         /// <summary>
@@ -198,27 +214,53 @@ namespace Emgu.LiteRT.LM.Maui
         void AddCardToReply(View card, ChatSavedFile file);
 
         /// <summary>Take a card away from whichever message it is on; on the UI thread.</summary>
+        /// <param name="card">The card to take away</param>
         void RemoveCard(View card);
 
         /// <summary>Add a notice to the transcript (the model never sees it); on the UI thread.</summary>
+        /// <param name="text">The notice's text</param>
         void AddNotice(string text);
 
         /// <summary>One question to the model in a request of its own (not part of the conversation); its answer.</summary>
+        /// <param name="prompt">The question</param>
+        /// <param name="maxTokens">The longest answer, in tokens</param>
+        /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>The model's answer</returns>
         Task<string> AskModelOnceAsync(string prompt, int maxTokens, CancellationToken cancellationToken = default);
 
         /// <summary>Send a message as if the user had typed it.</summary>
+        /// <param name="text">The message's text</param>
+        /// <returns>A task that completes when the reply is over</returns>
         Task SendMessageAsync(string text);
 
         /// <summary>An alert: true for accept; with cancel null it has one button.</summary>
+        /// <param name="title">The alert's title</param>
+        /// <param name="message">The alert's text</param>
+        /// <param name="accept">The accepting button's text</param>
+        /// <param name="cancel">The cancelling button's text, or null for an alert with one button</param>
+        /// <returns>True when the user accepted (always with one button); false when they cancelled</returns>
         Task<bool> AskAsync(string title, string message, string accept, string cancel = null);
 
         /// <summary>A text prompt: the text entered, or null when cancelled; <paramref name="keyboard"/> null for the default.</summary>
+        /// <param name="title">The prompt's title</param>
+        /// <param name="message">The prompt's text</param>
+        /// <param name="accept">The accepting button's text</param>
+        /// <param name="cancel">The cancelling button's text</param>
+        /// <param name="initialValue">The text the box starts with, or null for none</param>
+        /// <param name="maxLength">The most characters that can be entered, or -1 for no limit</param>
+        /// <param name="keyboard">The keyboard to show, or null for the default</param>
+        /// <returns>The text entered, or null when cancelled</returns>
         Task<string> PromptAsync(string title, string message, string accept, string cancel, string initialValue = null, int maxLength = -1, Keyboard keyboard = null);
 
         /// <summary>The page's bottom sheet: shows a view (the result is what <see cref="DismissSheet"/> passed, or null).</summary>
+        /// <param name="title">The sheet's title</param>
+        /// <param name="content">The view to show</param>
+        /// <param name="closeText">The closing button's text</param>
+        /// <returns>The value <see cref="DismissSheet"/> passed, or null when the sheet was closed otherwise</returns>
         Task<string> ShowSheetAsync(string title, View content, string closeText = "Close");
 
         /// <summary>Close the bottom sheet with a result.</summary>
+        /// <param name="result">The value <see cref="ShowSheetAsync"/> completes with, or null</param>
         void DismissSheet(string result);
 
         /// <summary>Build the settings and the chips again (e.g. after a feature's state changed what it shows).</summary>

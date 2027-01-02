@@ -49,6 +49,7 @@ namespace Emgu.LiteRT.LM.Maui
         public event EventHandler RemoveRequested;
 
         /// <inheritdoc/>
+        /// <summary>Gives the view its default template once it has a parent, unless it already has one.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -56,6 +57,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's parts (PART_Image, PART_Label, PART_Remove): a tap on the picture opens it full screen, a tap on the remove part raises RemoveRequested.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();

@@ -16,6 +16,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="speech">The text, already cleaned for speech</param>
         /// <param name="language">Its language (two-letter code), or null for the device's</param>
         /// <param name="cancellationToken">Stops speaking</param>
+        /// <returns>A task that completes when the text has been said, or at once when cancelled</returns>
         Task SpeakAsync(string speech, string language, CancellationToken cancellationToken);
     }
 
@@ -28,6 +29,7 @@ namespace Emgu.LiteRT.LM.Maui
         private static IReadOnlyList<Locale> _locales;
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the text has been said</returns>
         public async Task SpeakAsync(string speech, string language, CancellationToken cancellationToken)
         {
             Locale locale = await ChooseLocaleAsync(language);
@@ -96,6 +98,7 @@ namespace Emgu.LiteRT.LM.Maui
     public sealed class KokoroTextSpeaker : ITextSpeaker
     {
         /// <inheritdoc/>
+        /// <returns>A task that completes when the text has been said</returns>
         public Task SpeakAsync(string speech, string language, CancellationToken cancellationToken)
         {
             string kokoroLanguage = VoiceEngines.KokoroLanguage(language, ChatVoice.DeviceRegion, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)
@@ -108,6 +111,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="kokoroLanguage">A Kokoro language (BCP-47, e.g. "en-US")</param>
         /// <param name="voice">A voice of that language, or null for its default</param>
         /// <param name="cancellationToken">Stops speaking</param>
+        /// <returns>A task that completes when the text has been said (at once when there is nothing to say)</returns>
         public async Task SpeakInAsync(string speech, string kokoroLanguage, string voice, CancellationToken cancellationToken)
         {
             IReadOnlyList<string> sentences = VoiceEngines.SpeechPieces(speech);
@@ -194,6 +198,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>The speaker for a text's language now.</summary>
         /// <param name="language">The text's language (two-letter code), or null for the device's</param>
+        /// <returns>Kokoro's speaker when Kokoro is the engine chosen for the language and its model is downloaded, else the device's</returns>
         public static ITextSpeaker For(string language)
         {
             string kokoroLanguage = VoiceEngines.KokoroLanguage(language, DeviceRegion, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
@@ -208,6 +213,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="speech">The text, already cleaned for speech</param>
         /// <param name="language">Its language (two-letter code), or null for the device's</param>
         /// <param name="cancellationToken">Stops speaking</param>
+        /// <returns>A task that completes when the text has been said</returns>
         public static async Task SpeakAsync(string speech, string language, CancellationToken cancellationToken)
         {
             ITextSpeaker speaker = For(language);
@@ -235,6 +241,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Say a text as written (Markdown removed), with a voice for its language (<see cref="TextLanguage.DetectAsync"/>).</summary>
         /// <param name="text">The text</param>
         /// <param name="cancellationToken">Stops speaking</param>
+        /// <returns>A task that completes when the text has been said (at once when nothing is left to say)</returns>
         public static async Task SpeakTextAsync(string text, CancellationToken cancellationToken)
         {
             string speech = ReplySpeechText.CleanForSpeech(text);

@@ -40,6 +40,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>The icon for a request: the built-in device actions' own, a cog for the rest.</summary>
         /// <param name="request">The request</param>
+        /// <returns>The icon, an emoji</returns>
         public static string DefaultIcon(DeviceActionRequest request) => request switch
         {
             TimerRequest => "⏲️",
@@ -54,6 +55,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="request">What the tool wants to do</param>
         /// <param name="choose">Called with true when confirmed, false when cancelled</param>
         /// <param name="icon">The icon before the title, or null for <see cref="DefaultIcon"/></param>
+        /// <returns>The card for the request</returns>
         public static ConfirmationCard Create(DeviceActionRequest request, Action<bool> choose, string icon = null)
         {
             var card = new ConfirmationCard();

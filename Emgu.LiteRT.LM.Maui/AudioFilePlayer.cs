@@ -22,6 +22,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="path">The audio file</param>
         /// <param name="repeatSeconds">0 to play it once, else repeat it until this many seconds have passed (at most 300)</param>
         /// <param name="token">Stops playing</param>
+        /// <returns>A task that completes when the playing is over</returns>
         /// <exception cref="FileNotFoundException">There is no such file</exception>
         /// <exception cref="IOException">It couldn't be played</exception>
         /// <exception cref="TimeoutException">Played once, it took more than 10 minutes</exception>

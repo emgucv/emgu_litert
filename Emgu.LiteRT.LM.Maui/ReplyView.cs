@@ -176,6 +176,7 @@ namespace Emgu.LiteRT.LM.Maui
         public event EventHandler<ReplyLinkTappedEventArgs> LinkTapped;
 
         /// <inheritdoc/>
+        /// <summary>Gives the view its default template once it has a parent, unless it already has one.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -183,6 +184,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's PART_Blocks layout and shows the reply in it again.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();

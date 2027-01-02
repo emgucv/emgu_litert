@@ -173,6 +173,7 @@ public sealed class MeetingFeature : ChatFeature
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.CameraAndMeetings;
 
     /// <summary>Settings > "Meeting transcripts": automatic, the speech recognizer, the chat's model, or both (where meetings can be recorded).</summary>
+    /// <returns>The "Meeting transcripts" section; null on a platform where meetings can't be recorded</returns>
     public override View BuildSettingsSection()
     {
 #if ANDROID || IOS || MACCATALYST || WINDOWS
@@ -236,6 +237,7 @@ public sealed class MeetingFeature : ChatFeature
 
     /// <summary>The record_meeting tool, where a meeting can be recorded and not in a hands-free chat (the microphone is the chat's then).</summary>
     /// <param name="handsFree">Whether the chat is hands-free</param>
+    /// <returns>The record_meeting tool alone; empty when a meeting can't be recorded or the chat is hands-free</returns>
     public IEnumerable<AITool> Tools(bool handsFree) =>
         CanRecord && !handsFree ? new[] { AgentTools.RecordMeeting(RecordMeetingAsync) } : Array.Empty<AITool>();
 
@@ -724,6 +726,7 @@ public sealed class MeetingFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The recording's card, or a note when the recording couldn't be opened; null for a file of another kind</returns>
     public override View RestoreSavedFile(ChatSavedFile file)
     {
         if (file.Kind != RecordingKind) return null;

@@ -38,6 +38,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override void RegisterServices(ChatFeatureServices services) => services.Add(this);
 
         /// <inheritdoc/>
+        /// <returns>The location tool</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) => new AITool[] { AgentTools.Location(GetCurrentLocationAsync) };
 
         /// <inheritdoc/>
@@ -52,6 +53,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
 
         /// <inheritdoc/>
+        /// <returns>The "Share my location" switch row</returns>
         public override View BuildSettingsSection() =>
             ChatPage.SwitchRow("Share my location",
                 "Lets the assistant look up your town and approximate position, for questions such as \"what's the weather here?\". Your device asks for permission the first time. The place name comes from Apple's or Google's map service, and web searches that use it leave the device.",
@@ -63,6 +65,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
 
         /// <summary>The user's location at about city level, in words for the model (or why it isn't known).</summary>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>A sentence for the model with the place and coordinates, or the reason the position isn't known</returns>
         public static async Task<string> GetCurrentLocationAsync(CancellationToken cancellationToken)
         {
             DevicePosition position = await GetPositionAsync(cancellationToken);
@@ -80,6 +83,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         /// known position, else a quick low-accuracy fix, rounded to ~1 km - or null when it isn't known or isn't allowed.
         /// </summary>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>The position with its place name; null when it isn't known or isn't allowed</returns>
         public static async Task<GeoPoint> GetGeoPointAsync(CancellationToken cancellationToken)
         {
             DevicePosition position = await GetPositionAsync(cancellationToken);

@@ -17,12 +17,14 @@ public sealed class AlertAudioReplySpeaker : IReplySpeaker
     private ReplyReader _reader;
 
     /// <summary>Create a speaker over a function that speaks a sentence.</summary>
+    /// <param name="speak">Speaks one sentence of the reply</param>
     public AlertAudioReplySpeaker(Func<string, CancellationToken, Task> speak)
     {
         _speak = speak;
     }
 
     /// <summary>Create a speaker over the alert audio, so replies wait for an alert to finish.</summary>
+    /// <param name="audio">The alert audio: its <c>SpeakReplyAsync</c> speaks each sentence</param>
     public AlertAudioReplySpeaker(AlertAudioCoordinator audio) : this(audio.SpeakReplyAsync)
     {
     }
@@ -34,6 +36,7 @@ public sealed class AlertAudioReplySpeaker : IReplySpeaker
     public Task Completion => _reader?.Completion ?? Task.CompletedTask;
 
     /// <summary>Read a reply aloud as it streams.</summary>
+    /// <param name="reply">The reply to read aloud; null only stops the reading in progress</param>
     public void Start(ChatMessageItem reply)
     {
         Stop();

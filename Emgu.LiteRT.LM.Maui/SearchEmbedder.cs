@@ -17,6 +17,7 @@ namespace Emgu.LiteRT.LM.Maui
     public interface ISearchModelChoice
     {
         /// <summary>A new instance of the chosen model (not loaded).</summary>
+        /// <returns>The new model, not loaded</returns>
         EmbeddingModel CreateModel();
 
         /// <summary>Its name, for status lines ("Downloading EmbeddingGemma 2...").</summary>
@@ -52,6 +53,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>The new model, not loaded</returns>
         public EmbeddingModel CreateModel() => _create();
 
         /// <inheritdoc/>
@@ -102,10 +104,12 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>Take the model for a search, before any background index waiting. Dispose the result.</summary>
         /// <param name="cancel">Stops waiting</param>
+        /// <returns>The hold on the model: dispose of it when the search's embedding is done</returns>
         public Task<IDisposable> EnterSearchAsync(CancellationToken cancel = default) => Searches.EnterSearchAsync(cancel);
 
         /// <summary>Take the model for one background embedding, after the searches. Dispose the result.</summary>
         /// <param name="cancel">Stops waiting</param>
+        /// <returns>The hold on the model: dispose of it when the embedding is done</returns>
         public Task<IDisposable> EnterBackgroundAsync(CancellationToken cancel = default) => Searches.EnterBackgroundAsync(cancel);
 
         /// <summary>The loaded model, or null.</summary>
@@ -129,6 +133,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="text">The query</param>
         /// <param name="cancel">Stops it</param>
+        /// <returns>The query's embedding</returns>
         public async Task<float[]> EmbedQueryAsync(string text, CancellationToken cancel)
         {
             IEmbeddingGenerator<string, Embedding<float>> remote = Remote?.Invoke();
@@ -142,6 +147,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Embed passages to index on the server (<see cref="Remote"/>, which must be set).</summary>
         /// <param name="texts">The passages</param>
         /// <param name="cancel">Stops it</param>
+        /// <returns>The passages' embeddings</returns>
         public Task<float[][]> EmbedDocumentsRemotelyAsync(string[] texts, CancellationToken cancel)
         {
             IEmbeddingGenerator<string, Embedding<float>> remote = Remote?.Invoke()
@@ -164,6 +170,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>The model, loading it the first time.</summary>
         /// <param name="stage">Told the download's progress and the loading, or null</param>
         /// <param name="cancel">Stops the download or the loading</param>
+        /// <returns>The loaded model</returns>
         /// <exception cref="InvalidOperationException">The model was deleted (<see cref="ISearchModelChoice.DownloadRequired"/>),
         /// or it runs on a server (<see cref="IsRemote"/>)</exception>
         public Task<EmbeddingModel> EnsureAsync(IProgress<string> stage, CancellationToken cancel)
@@ -217,6 +224,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>Free the model (loaded again when a search needs it). Call it holding <see cref="Gate"/>, or use <see cref="ReleaseWithGateAsync"/>.</summary>
+        /// <returns>A task that completes when the model is free (at once when it isn't loaded)</returns>
         public async Task ReleaseAsync()
         {
             Task<EmbeddingModel> load = _load;
@@ -235,6 +243,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>Free the model once nothing is embedding.</summary>
+        /// <returns>A task that completes when the model is free</returns>
         public async Task ReleaseWithGateAsync()
         {
             await Gate.WaitAsync();

@@ -98,6 +98,7 @@ public static class ScheduledTaskAlarms
     }
 
     /// <summary>Arm every task's next run again (the app's start, a restart, a change of time, exact alarms allowed).</summary>
+    /// <returns>A task that completes when every task is armed (at once without a task store, or where alarms aren't supported)</returns>
     public static async Task RearmAllAsync()
     {
         IAgentTaskStore store = ScheduledTaskRunner.Options?.Tasks;

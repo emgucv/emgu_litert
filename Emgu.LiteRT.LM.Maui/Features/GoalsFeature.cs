@@ -46,6 +46,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         /// </summary>
         /// <param name="goal">The goal</param>
         /// <param name="time">The time of day, or null to turn it off</param>
+        /// <returns>When the reminder is next due; null without one, and when there is no page or no goal</returns>
         /// <exception cref="InvalidOperationException">Notifications aren't allowed</exception>
         public async Task<DateTime?> SetReminderAsync(AgentGoal goal, TimeSpan? time)
         {
@@ -138,6 +139,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
 
         /// <inheritdoc/>
+        /// <returns>The "Your goals" section: a note and the link that shows the goals</returns>
         public override View BuildSettingsSection()
         {
             _countLabel = ChatPage.Link("", () => _ = ShowGoalsAsync());

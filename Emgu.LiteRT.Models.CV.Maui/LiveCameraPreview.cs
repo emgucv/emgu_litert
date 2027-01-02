@@ -45,6 +45,7 @@ public sealed class LiveCameraPreview : PreviewBase
     }
 
     /// <summary>Show a frame. Keep the Mat unchanged until the next one is presented (CvImageView also keeps it for handler changes).</summary>
+    /// <param name="frame">The frame to show</param>
     public void Present(Mat frame)
     {
 #if ANDROID

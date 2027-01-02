@@ -79,6 +79,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the source has stopped delivering samples</returns>
         public async Task StopAsync()
         {
             _reading = false;
@@ -173,6 +174,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the source has stopped delivering samples</returns>
         public Task StopAsync()
         {
             StopObserving();
@@ -302,6 +304,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the source has stopped delivering samples</returns>
         public Task StopAsync()
         {
             StopGraph();
@@ -315,6 +318,7 @@ namespace Emgu.LiteRT.LM.Maui
         public Task<bool> StartAsync() => throw new PlatformNotSupportedException("Listening through the microphone isn't supported on this platform yet.");
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the source has stopped delivering samples</returns>
         public Task StopAsync() => Task.CompletedTask;
 #endif
 

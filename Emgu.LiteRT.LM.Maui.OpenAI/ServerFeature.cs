@@ -151,6 +151,10 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
     }
 
     /// <summary>An image model on the paired Mac: its id, name, picture size ("512 x 512") and steps.</summary>
+    /// <param name="Id">The model's id on the server</param>
+    /// <param name="Name">The model's name</param>
+    /// <param name="SizeLabel">The picture size, e.g. "512 x 512"</param>
+    /// <param name="Steps">The number of steps</param>
     public sealed record ServerImageModelInfo(string Id, string Name, string SizeLabel, int Steps);
 
     /// <summary>
@@ -177,6 +181,7 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
 
     /// <summary>A client that draws with the server's image model, reading the server's address and token for each picture.</summary>
     /// <param name="model">The model's id (<see cref="ServerImageModelInfo.Id"/>)</param>
+    /// <returns>The generator for that model</returns>
     public ServerImageGenerator CreateImageGenerator(string model) => new ServerImageGenerator(() => _serverUrl, () => _serverKey, model);
 
     // Settings > Embedding model offers the paired Mac's search model (texts embedded there, so past-chat and document search
@@ -266,6 +271,7 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
 
     /// <summary>The server's address as typed, made into the API's base address: "host:1234" gets "http://" and "/v1".</summary>
     /// <param name="text">The address as typed</param>
+    /// <returns>The base address; empty for a null or blank text</returns>
     public static string NormalizeServerUrl(string text)
     {
         string url = (text ?? string.Empty).Trim().TrimEnd('/');
@@ -282,6 +288,7 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
 
     /// <inheritdoc/>
+    /// <returns>The "Your own server" section: notes, the button that finds a Mac, the address and key entries, the Connect button, the model button and the status</returns>
     public override View BuildSettingsSection()
     {
         _serverUrlEntry = new Entry
@@ -806,6 +813,7 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
     /// </summary>
     /// <param name="error">What the request threw</param>
     /// <param name="options">The message's options; the reasoning option is taken out when it returns true</param>
+    /// <returns>True to send the message again (the server rejected the reasoning option); false for any other error, and when the server can't be reached</returns>
     public bool ShouldResend(Exception error, ChatOptions options)
     {
         if (ServerReachability.IsUnreachable(error))
@@ -837,6 +845,7 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
     }
 
     /// <summary>The client for the server's model (the page adds function invocation).</summary>
+    /// <returns>A new client for the server's model</returns>
     public IChatClient CreateChatClient()
     {
         var client = new OpenAIClient(new ApiKeyCredential(string.IsNullOrEmpty(_serverKey) ? "none" : _serverKey),
@@ -941,6 +950,7 @@ public sealed class ServerFeature : ChatFeature, IRemoteChatModel
     /// <param name="prompt">The question</param>
     /// <param name="maxTokens">The longest answer (the request allows room for a server that thinks anyway); 0 for the summaries' size</param>
     /// <param name="cancellationToken">Cancels it</param>
+    /// <returns>The model's answer</returns>
     public async Task<string> AskOnceAsync(string prompt, int maxTokens, CancellationToken cancellationToken)
     {
         using IChatClient client = CreateChatClient();

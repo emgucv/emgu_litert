@@ -120,6 +120,7 @@ public static class ReminderNotifications
     /// <summary>When a reminder comes again: a day or a week later, or on the next month's last day.</summary>
     /// <param name="due">When it came</param>
     /// <param name="repeat">How often it comes</param>
+    /// <returns>When it is due next: the same time a day or a week later, or on the last day of the next month</returns>
     public static DateTime Next(DateTime due, ReminderRepeat repeat)
     {
         switch (repeat)

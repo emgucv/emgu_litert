@@ -102,6 +102,7 @@ public sealed class VoiceModeFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The "Voice chat" chip, which starts and ends the voice conversation</returns>
     public override ChatChip BuildComposerChip() =>
         new ChatChip("Voice chat", () => _voiceMode, on => { if (on) _ = StartVoiceModeAsync(); else EndVoiceMode(); })
         {
@@ -206,6 +207,7 @@ public sealed class VoiceModeFeature : ChatFeature
     /// <summary>Start a voice conversation with the microphone, or (self-tests) with another input.</summary>
     /// <param name="input">The input, or null for the microphone</param>
     /// <param name="headphones">Whether headphones are in (speech interrupts the reply), or null to ask the device</param>
+    /// <returns>A task that runs for the whole voice conversation and completes when it ends (at once when one is going on or it can't start)</returns>
     public async Task StartVoiceModeAsync(IVoiceInput input = null, bool? headphones = null)
     {
         if (_voiceMode)

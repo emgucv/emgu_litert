@@ -57,6 +57,8 @@ namespace Emgu.LiteRT.LM.Maui
         public static IReadOnlyList<OmniSpeech> All { get; } = new[] { Parakeet, Qwen3Asr };
 
         /// <summary>The model for an engine, or null for the platform's recognizer.</summary>
+        /// <param name="engine">The engine</param>
+        /// <returns>The model of that engine, or null when there is none (the platform's recognizer)</returns>
         public static OmniSpeech For(SpeechEngine engine) => All.FirstOrDefault(m => m.Engine == engine);
 
         /// <summary>The engine it is.</summary>
@@ -144,6 +146,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Download (in the background) and load it, unless it already is.</summary>
         /// <param name="stage">Told the download's progress and the loading, or null</param>
         /// <param name="cancel">Stops the download or the loading</param>
+        /// <returns>A task that completes when the model is loaded</returns>
         public Task EnsureAsync(IProgress<string> stage, CancellationToken cancel) => LoadedAsync(stage, cancel);
 
         private Task<SpeechToTextModel> LoadedAsync(IProgress<string> stage, CancellationToken cancel)
@@ -227,6 +230,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="partial">Told the text so far after each 5 s window, or null</param>
         /// <param name="stage">Told the download's progress and the loading, or null</param>
         /// <param name="cancel">Stops recognizing</param>
+        /// <returns>The text recognised, trimmed</returns>
         public async Task<string> TranscribeAsync(float[] samples, int sampleRate, IProgress<string> partial, IProgress<string> stage, CancellationToken cancel)
         {
             SpeechToTextModel model = await LoadedAsync(stage, cancel);
@@ -248,6 +252,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>Free the model (loaded again when needed), after the recording being written down.</summary>
+        /// <returns>A task that completes when the model is free (at once when it isn't loaded)</returns>
         public async Task ReleaseAsync()
         {
             await _gate.WaitAsync();

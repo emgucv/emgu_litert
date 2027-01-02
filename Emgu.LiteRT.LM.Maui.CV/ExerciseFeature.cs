@@ -114,6 +114,8 @@ public sealed class ExerciseFeature : CvFeature, IDisposable
     }
 
     /// <summary>The count_exercise tool, where the live camera is supported and not in a hands-free chat; the goals' group carries it.</summary>
+    /// <param name="handsFree">True in a hands-free chat, which gets no tool</param>
+    /// <returns>The count_exercise tool alone; empty when the live camera isn't supported, the chat is hands-free or there is no camera feature</returns>
     public IEnumerable<AITool> Tools(bool handsFree) =>
         LiveCamera.Supported && !handsFree && Camera != null ? new[] { AgentTools.CountExercise(CountExerciseAsync) } : Array.Empty<AITool>();
 
@@ -329,6 +331,8 @@ public sealed class ExerciseFeature : CvFeature, IDisposable
 
     // Developer mode: the latest body read while counting, drawn on a preview frame (before a selfie preview is mirrored, so it mirrors with it).
     /// <summary>Draw the counted body on the preview frame, in developer mode.</summary>
+    /// <param name="camera">The camera the frame is from; nothing is drawn unless it is the counting session's</param>
+    /// <param name="preview">The preview frame to draw on</param>
     public void DrawPose(LiveCamera camera, Mat preview)
     {
         ExerciseSession session = _exercise;
@@ -339,6 +343,8 @@ public sealed class ExerciseFeature : CvFeature, IDisposable
 
     // Each camera frame while counting, unless one is still being read: the pose model and the counter, off the camera's thread.
     /// <summary>Give the counter a camera frame (the camera feature calls it for each).</summary>
+    /// <param name="camera">The camera the frame is from; ignored unless it is the counting session's</param>
+    /// <param name="frame">The frame (it is cloned, so the caller keeps its own)</param>
     public void QueueFrame(LiveCamera camera, Mat frame)
     {
         ExerciseSession session = _exercise;

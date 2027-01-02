@@ -89,6 +89,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        /// <returns>The stock chart's view; null for a file of another kind or a chart that can't be read</returns>
         public override View RestoreSavedFile(ChatSavedFile file)
         {
             if (file?.Kind != StockChartKind)
@@ -105,6 +106,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        /// <returns>The "Web search" chip, which turns web search on and off</returns>
         public override ChatChip BuildComposerChip() => new ChatChip("Web search", () => Enabled, on =>
         {
             Enabled = on;
@@ -121,6 +123,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
         /// <inheritdoc/>
+        /// <returns>The "Web search" section: the notes and the entries for the search key and the stock key</returns>
         public override View BuildSettingsSection()
         {
             return new VerticalStackLayout

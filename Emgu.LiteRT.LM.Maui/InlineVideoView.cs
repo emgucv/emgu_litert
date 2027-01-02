@@ -51,6 +51,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Pause.</summary>
         public void Pause() => Player?.Pause();
         /// <summary>Go to a position, in ms.</summary>
+        /// <param name="milliseconds">The position, in milliseconds from the start</param>
         public void SeekTo(int milliseconds) => Player?.SeekTo(milliseconds);
         /// <summary>Stop playing and release the file.</summary>
         public void Stop() => Player?.Stop();
@@ -92,6 +93,8 @@ namespace Emgu.LiteRT.LM.Maui
         void IInlineVideoPlayer.Stop() => Video?.StopPlayback();
 
         /// <inheritdoc/>
+        /// <summary>Creates the Android view: a black frame with a VideoView centred in it.</summary>
+        /// <returns>The frame that holds the video view</returns>
         protected override FrameLayout CreatePlatformView()
         {
             var frame = new FrameLayout(Context);
@@ -110,6 +113,8 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Stops the playback before the handler lets go of its view.</summary>
+        /// <param name="platformView">The platform view being let go of</param>
         protected override void DisconnectHandler(FrameLayout platformView)
         {
             try { Video?.StopPlayback(); } catch (Exception) { }
@@ -160,9 +165,13 @@ namespace Emgu.LiteRT.LM.Maui
         void IInlineVideoPlayer.Stop() => SetSource(null);
 
         /// <inheritdoc/>
+        /// <summary>Creates the Apple view: a black PlayerView.</summary>
+        /// <returns>The view the video is shown in</returns>
         protected override UIView CreatePlatformView() => new PlayerView { BackgroundColor = UIColor.Black };
 
         /// <inheritdoc/>
+        /// <summary>Releases the video's source before the handler lets go of its view.</summary>
+        /// <param name="platformView">The platform view being let go of</param>
         protected override void DisconnectHandler(UIView platformView)
         {
             SetSource(null);
@@ -263,6 +272,8 @@ namespace Emgu.LiteRT.LM.Maui
         void IInlineVideoPlayer.Stop() => SetSource(null);
 
         /// <inheritdoc/>
+        /// <summary>Creates the Windows view: a MediaPlayerElement without transport controls, the video fitted inside it.</summary>
+        /// <returns>The media player element</returns>
         protected override Microsoft.UI.Xaml.Controls.MediaPlayerElement CreatePlatformView() =>
             new Microsoft.UI.Xaml.Controls.MediaPlayerElement
             {
@@ -271,6 +282,8 @@ namespace Emgu.LiteRT.LM.Maui
             };
 
         /// <inheritdoc/>
+        /// <summary>Releases the video's source before the handler lets go of its view.</summary>
+        /// <param name="platformView">The platform view being let go of</param>
         protected override void DisconnectHandler(Microsoft.UI.Xaml.Controls.MediaPlayerElement platformView)
         {
             SetSource(null);

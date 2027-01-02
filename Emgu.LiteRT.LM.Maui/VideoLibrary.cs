@@ -27,6 +27,7 @@ public sealed class VideoLibrary : IVideoLibrarySource
     public static bool IsSupported => VideoSource.IsSupported;
 
     /// <summary>Ask for access to the videos (the system asks the user the first time). Call on the UI thread.</summary>
+    /// <returns>True when the app may read the videos (always on Windows, and on Android 14 and later, where the user may allow only some); false when access was refused, or where there is no video library</returns>
     public static async Task<bool> RequestAccessAsync()
     {
 #if WINDOWS
@@ -61,6 +62,8 @@ public sealed class VideoLibrary : IVideoLibrarySource
 #endif
 
     /// <inheritdoc/>
+    /// <param name="max">The most videos to return, or 0 for all</param>
+    /// <returns>The videos, newest first; empty when there are none</returns>
     public Task<IReadOnlyList<LibraryVideo>> GetRecentVideosAsync(int max)
     {
         return Task.Run<IReadOnlyList<LibraryVideo>>(() =>
@@ -123,6 +126,9 @@ public sealed class VideoLibrary : IVideoLibrarySource
     }
 
     /// <inheritdoc/>
+    /// <param name="id">The video's id in the library</param>
+    /// <param name="cancel">Stops waiting for the Photos library</param>
+    /// <returns>The video's reader, or null if it can't be read</returns>
     public async Task<ILibraryVideoReader> OpenAsync(string id, CancellationToken cancel)
     {
         VideoSource source = await OpenSourceAsync(id, cancel);
@@ -132,6 +138,7 @@ public sealed class VideoLibrary : IVideoLibrarySource
     /// <summary>Open a library video for its frames and sound; null if it isn't on the device.</summary>
     /// <param name="id">The video's id (<see cref="LibraryVideo.Id"/>)</param>
     /// <param name="cancel">Stops waiting for the Photos library</param>
+    /// <returns>The video, or null if it isn't on the device or can't be read</returns>
     public static async Task<VideoSource> OpenSourceAsync(string id, CancellationToken cancel = default)
     {
 #if IOS || MACCATALYST
@@ -193,6 +200,8 @@ public sealed class VideoLibrary : IVideoLibrarySource
 #endif
 
     /// <summary>Whether an id is a library video's (not a file of the app's): a content:// URI or a Photos library asset.</summary>
+    /// <param name="id">The id, or null</param>
+    /// <returns>True for a content:// URI or a Photos library asset's id; false for anything else, and for null</returns>
     public static bool IsLibraryId(string id) =>
         id != null && (id.StartsWith(PhotoKitPrefix, StringComparison.Ordinal) || id.StartsWith("content://", StringComparison.OrdinalIgnoreCase));
 
@@ -204,6 +213,7 @@ public sealed class VideoLibrary : IVideoLibrarySource
     /// <param name="id">The video's id</param>
     /// <param name="folder">Where to put the copy</param>
     /// <param name="cancel">Stops it</param>
+    /// <returns>The file's path, or null if the video can't be read</returns>
     public static async Task<string> ExportAsync(string id, string folder, CancellationToken cancel = default)
     {
         Directory.CreateDirectory(folder);

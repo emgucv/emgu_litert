@@ -40,6 +40,7 @@ public sealed class DeviceActionsFeature : ChatFeature
     public override void RegisterServices(ChatFeatureServices services) => services.Add(this);
 
     /// <inheritdoc/>
+    /// <returns>One group with the device action tools and their instructions (none in a hands-free chat)</returns>
     public override IEnumerable<ToolGroup> ToolGroups() => new[]
     {
         new ToolGroup(ChatDeviceActions.GroupName, ChatDeviceActions.GroupSummary, ChatDeviceActions.GroupKeywords,
@@ -50,6 +51,7 @@ public sealed class DeviceActionsFeature : ChatFeature
 
     /// <summary>The tools for a message: none hands-free, or where the platform can do nothing.</summary>
     /// <param name="handsFree">Whether the chat is hands-free</param>
+    /// <returns>The tools for the actions the platform supports; empty in a hands-free chat or where it supports none</returns>
     public IEnumerable<AITool> ToolsForMessage(bool handsFree)
     {
         if (handsFree || DeviceActions.Supported == DeviceActionKinds.None)
@@ -59,11 +61,13 @@ public sealed class DeviceActionsFeature : ChatFeature
 
     /// <summary>The group's instructions for a message: none hands-free.</summary>
     /// <param name="handsFree">Whether the chat is hands-free</param>
+    /// <returns>The device actions' instructions; null in a hands-free chat</returns>
     public static string InstructionsForMessage(bool handsFree) =>
         handsFree ? null : AgentTools.DeviceActionInstructions(DeviceActions.Supported);
 
     /// <summary>The step line's ending for a device action's result: " - done", " - cancelled", or " - failed" for anything else (see <see cref="AgentTools.DeviceActionStepOutcome"/>).</summary>
     /// <param name="result">The tool's result</param>
+    /// <returns>" - done", " - cancelled" or " - failed"</returns>
     public static string StepOutcome(string result) => AgentTools.DeviceActionStepOutcome(result);
 
     // A device action done: what the user chose on its step line, also in the saved chat.

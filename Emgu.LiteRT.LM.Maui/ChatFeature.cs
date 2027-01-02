@@ -99,6 +99,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="request">The message as the user sent it</param>
         /// <param name="cancellationToken">Stops the send</param>
+        /// <returns>What the feature adds, or null for nothing (the default)</returns>
         public virtual Task<ChatMessageAddition> PrepareMessageAsync(ChatSendRequest request, CancellationToken cancellationToken) =>
             Task.FromResult<ChatMessageAddition>(null);
 
@@ -110,6 +111,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="message">The message being sent</param>
         /// <param name="cancellationToken">Stops the send</param>
+        /// <returns>The new addition, or null to keep the addition as it is (the default)</returns>
         public virtual Task<ChatMessageAddition> RefreshMessageAsync(ChatMessageItem message, CancellationToken cancellationToken) =>
             Task.FromResult<ChatMessageAddition>(null);
 
@@ -165,6 +167,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// feature's (the page asks each feature).
         /// </summary>
         /// <param name="file">The file, with its kind</param>
+        /// <returns>The card, or null when the file isn't this feature's (the default)</returns>
         public virtual View RestoreSavedFile(ChatSavedFile file) => null;
 
         /// <summary>
@@ -175,6 +178,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="files">The reply's files</param>
         /// <param name="restored">The files restored so far: add the ones the card shows</param>
+        /// <returns>The card for the files added to <paramref name="restored"/>, or null when the feature has none (the default)</returns>
         public virtual View RestoreSavedFiles(IReadOnlyList<ChatSavedFile> files, ISet<ChatSavedFile> restored) => null;
 
         /// <summary>
@@ -184,6 +188,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// talk to the model.
         /// </summary>
         /// <param name="request">The message, as prepared</param>
+        /// <returns>The client for this message, or null to use the model's own (the default)</returns>
         public virtual IChatClient CreateMessageClient(ChatSendRequest request) => null;
 
         /// <summary>
@@ -191,6 +196,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// for a call that isn't its; the page asks each feature, then Emgu.LiteRT.LM.Agents' <c>AgentTools.Describe</c>.
         /// </summary>
         /// <param name="call">The tool call</param>
+        /// <returns>The step line, or null when the call isn't this feature's (the default)</returns>
         public virtual string DescribeToolCall(FunctionCallContent call) => null;
 
         /// <summary>
@@ -203,6 +209,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>The feature's section of the settings (a switch, a list...), or null for none.</summary>
+        /// <returns>The section's view, or null for none (the default)</returns>
         public virtual View BuildSettingsSection() => null;
 
         /// <summary>
@@ -212,6 +219,7 @@ namespace Emgu.LiteRT.LM.Maui
         public virtual string SettingsGroup => null;
 
         /// <summary>The feature's chip above the message box, or null for none.</summary>
+        /// <returns>The chip, or null for none (the default)</returns>
         public virtual ChatChip BuildComposerChip() => null;
 
         /// <summary>
@@ -219,6 +227,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// more than one (task mode's Plan and Research) overrides this. Their <see cref="ChatChip.IsVisible"/> and on state
         /// are read again whenever the page refreshes its chips (<see cref="IChatPageHost.RefreshChips"/>).
         /// </summary>
+        /// <returns>The chips; empty when the feature has none</returns>
         public virtual IEnumerable<ChatChip> BuildComposerChips()
         {
             ChatChip chip = BuildComposerChip();
@@ -229,6 +238,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// A view of the feature's own in the row above the message box, beside the chips (e.g. a document attached to
         /// the chat, with its progress), or null for none; the feature shows and hides it.
         /// </summary>
+        /// <returns>The view, or null for none (the default)</returns>
         public virtual View BuildComposerView() => null;
     }
 
@@ -277,15 +287,19 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the skill is ready for the message</returns>
         public override Task PrepareAsync(ChatMessageContext context) => Skill.PrepareAsync(context);
 
         /// <inheritdoc/>
+        /// <returns>The skill's tools for the message</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) => Skill.Tools(context);
 
         /// <inheritdoc/>
+        /// <returns>The skill's tool groups</returns>
         public override IEnumerable<ToolGroup> ToolGroups() => Skill.ToolGroups();
 
         /// <inheritdoc/>
+        /// <returns>The skill's instructions, or null for none</returns>
         public override Task<string> InstructionsAsync(ChatMessageContext context) => Skill.InstructionsAsync(context);
 
         /// <inheritdoc/>

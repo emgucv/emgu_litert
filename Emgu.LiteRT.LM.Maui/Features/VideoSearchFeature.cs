@@ -118,9 +118,11 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <summary>The find_videos tool, for the photo search's group (<see cref="PhotoSearchFeature"/> adds it).</summary>
+        /// <returns>The find_videos tool</returns>
         public IEnumerable<AITool> Tools() => new AITool[] { AgentTools.FindVideos(FindAsync) };
 
         /// <inheritdoc/>
+        /// <returns>One group with the find_videos tool; none when the page has the photo search, whose group carries it</returns>
         public override IEnumerable<ToolGroup> ToolGroups()
         {
             // With photo search, find_videos is in its group; else a group of its own.
@@ -179,6 +181,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
         /// <inheritdoc/>
+        /// <returns>The section with the "Search my videos" switch</returns>
         public override View BuildSettingsSection()
         {
             bool on = Host.Settings.Get(SettingKey, false);
@@ -421,6 +424,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         /// <summary>The find_videos tool: search the index, show the matches above the reply, and tell the model what was found.</summary>
         /// <param name="request">What to find, in the user's words</param>
         /// <param name="cancel">Stops the search</param>
+        /// <returns>The text for the model: what was found, or why the videos can't be searched</returns>
         public async Task<string> FindAsync(string request, CancellationToken cancel)
         {
             if (!On)
@@ -610,6 +614,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        /// <returns>The found videos' card; null for a file of another kind or one without videos</returns>
         public override View RestoreSavedFile(ChatSavedFile file)
         {
             if (file.Kind != FoundKind)
@@ -622,12 +627,14 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public void CancelIndexing() => _indexing?.Cancel();
 
         /// <summary>Wait for the indexing to end.</summary>
+        /// <returns>A task that completes when the indexing has ended, cancelled or not</returns>
         public async Task WaitForIndexingAsync()
         {
             try { await (_indexTask ?? Task.CompletedTask); } catch (OperationCanceledException) { }
         }
 
         /// <summary>Forget every indexed video.</summary>
+        /// <returns>A task that completes when the index is empty</returns>
         public Task ClearIndexAsync() => _index.ClearAsync();
 
         /// <summary>Turn the search off without deleting the index again.</summary>
@@ -648,6 +655,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <summary>Enable or disable the switch.</summary>
+        /// <param name="enabled">True to enable the switch (nothing happens before the settings section is built)</param>
         public void SetSwitchEnabled(bool enabled)
         {
             if (_switch != null) _switch.IsEnabled = enabled;
@@ -656,6 +664,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         // ---------- ISearchModelParticipant ----------
 
         /// <summary>Before the search model is switched: the indexing stops.</summary>
+        /// <returns>A task that completes when the indexing has stopped</returns>
         public async Task PrepareSearchModelChangeAsync()
         {
             CancelIndexing();
@@ -664,6 +673,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
 
         /// <summary>The search model was switched: the videos are indexed again with it (the index keys on the model).</summary>
         /// <param name="otherModel">True for another model</param>
+        /// <returns>A task that completes when another model's videos are forgotten (at once for the same model)</returns>
         public async Task SearchModelChangedAsync(bool otherModel)
         {
             if (otherModel)
@@ -677,6 +687,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         // ---------- IStorageParticipant ----------
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the indexing has stopped (the search is turned off first when the entry is its model or its index, and the index cleared)</returns>
         public async Task PrepareStorageDeleteAsync(StorageEntry entry)
         {
             CancelIndexing();

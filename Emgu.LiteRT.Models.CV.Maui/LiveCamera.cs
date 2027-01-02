@@ -66,6 +66,8 @@ public sealed partial class LiveCamera
     /// Catalyst's: OpenCV's camera code there is iOS's (cap_avfoundation.mm), which turns every frame a quarter turn
     /// clockwise for a phone held upright, so a Mac's webcam came out on its side; 270 turns it back.
     /// </summary>
+    /// <param name="front">True for the front camera</param>
+    /// <returns>The degrees to turn the frames by (270 on Mac Catalyst); null where they need no turning, and on Android when no camera is found</returns>
     public static int? FrameRotation(bool front)
     {
 #if ANDROID
@@ -91,6 +93,8 @@ public sealed partial class LiveCamera
     }
 
     /// <summary>Open the camera; returns once the first frame has arrived (at most 15 s).</summary>
+    /// <param name="token">Cancels waiting for the first frame</param>
+    /// <returns>A task that completes when the first frame has arrived</returns>
     /// <exception cref="InvalidOperationException">No camera could be opened</exception>
     public async Task StartAsync(CancellationToken token)
     {
@@ -99,6 +103,8 @@ public sealed partial class LiveCamera
     }
 
     /// <summary>The next frame as a JPEG (quality 85), as the frames are: upright, at most 960 px.</summary>
+    /// <param name="token">Cancels waiting for the frame</param>
+    /// <returns>The frame's JPEG bytes</returns>
     public async Task<byte[]> CaptureAsync(CancellationToken token)
     {
         // Chat snapshots and alert snapshots share this camera; each waits for its own fresh frame.
@@ -118,6 +124,7 @@ public sealed partial class LiveCamera
     }
 
     /// <summary>Close the camera and wait until it is closed.</summary>
+    /// <returns>A task that completes when the camera is closed</returns>
     public async Task StopAsync()
     {
         _stop.Cancel();
@@ -303,6 +310,9 @@ public sealed partial class LiveCamera
     /// Takes one photo at the largest size the camera offers, into <paramref name="path"/>, while the frames go on. The photo is upright (its
     /// JPEG orientation follows the preview's rotation). On Android the preview and the detectors pause briefly at both ends.
     /// </summary>
+    /// <param name="path">The JPEG file to write</param>
+    /// <param name="token">Cancels the photo</param>
+    /// <returns>The photo taken</returns>
     public async Task<PhotoResult> TakePhotoAsync(string path, CancellationToken token)
     {
         if (!CanRecordClip) throw new InvalidOperationException("Photos need the live camera, and it isn't running through the platform's camera API.");
@@ -337,6 +347,11 @@ public sealed partial class LiveCamera
     /// Records <paramref name="seconds"/> of video (H.264: 720p on Android, the camera format's 4:3 size on iOS, with sound from the microphone if asked) into an MP4 file while the preview and the
     /// detectors go on. The camera closing ends the clip early (what was recorded is kept); cancelling stops the recording and deletes the file.
     /// </summary>
+    /// <param name="seconds">The clip's length, in seconds</param>
+    /// <param name="path">The MP4 file to write</param>
+    /// <param name="withAudio">True to record the microphone's sound too</param>
+    /// <param name="token">Cancels the recording (the file is deleted)</param>
+    /// <returns>The recorded clip</returns>
     public async Task<ClipResult> RecordClipAsync(int seconds, string path, bool withAudio, CancellationToken token)
     {
         if (!CanRecordClip) throw new InvalidOperationException("Video clips need the live camera, and it isn't running through the platform's camera API.");

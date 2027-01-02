@@ -80,6 +80,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="wav">A 16 kHz mono 16-bit WAV recording, as <see cref="VoiceRecorder.StopAsync"/> returns</param>
         /// <param name="token">Stops recognizing</param>
+        /// <returns>The words recognised, or an empty string if there were none</returns>
         /// <exception cref="PlatformNotSupportedException">Where <see cref="IsSupported"/> is false</exception>
         /// <exception cref="InvalidOperationException">The language can't be recognized, or recognition failed</exception>
         public static Task<string> TranscribeAsync(byte[] wav, CancellationToken token = default) => TranscribeAsync(wav, null, null, token);
@@ -92,6 +93,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="partial">Told the text so far (a model on the device, every 5 s of the recording), or null</param>
         /// <param name="stage">Told the model's download and loading, or null</param>
         /// <param name="token">Stops recognizing</param>
+        /// <returns>The words recognised, or an empty string if there were none</returns>
         public static async Task<string> TranscribeAsync(byte[] wav, IProgress<string> partial, IProgress<string> stage, CancellationToken token)
         {
             OmniSpeech model = UseModel();
@@ -112,6 +114,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="partial">Told the text so far (a model on the device, every 5 s of the audio), or null</param>
         /// <param name="stage">Told the model's download and loading, or null</param>
         /// <param name="token">Stops recognizing</param>
+        /// <returns>The words recognised, or an empty string if there were none</returns>
         public static async Task<string> TranscribeAsync(float[] samples, int sampleRate, IProgress<string> partial, IProgress<string> stage, CancellationToken token)
         {
             OmniSpeech model = UseModel();

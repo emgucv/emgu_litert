@@ -74,11 +74,13 @@ public sealed class SearchModelOption
     public string CpuFallback { get; set; }
 
     /// <summary>EmbeddingGemma 2 Text Vision 440M on the CPU: text and image embeddings (388 MB).</summary>
+    /// <returns>The option, with the key "text_vision"</returns>
     public static SearchModelOption EmbeddingGemma2TextVision() =>
         new SearchModelOption("text_vision", "EmbeddingGemma 2 Text Vision 440M · CPU", () => new EmbeddingGemma2TextVision(),
             "388 MB download. Text and image embeddings for document and photo search.");
 
     /// <summary>EmbeddingGemma 2 Multimodal 740M on the CPU: text, image and audio embeddings (485 MB).</summary>
+    /// <returns>The option, with the key "multimodal"</returns>
     public static SearchModelOption EmbeddingGemma2Multimodal() =>
         new SearchModelOption("multimodal", "EmbeddingGemma 2 Multimodal 740M · CPU", () => new EmbeddingGemma2Multimodal(),
             "485 MB download. Text, images and audio embeddings. Document and photo search use text and images; video search also hears the sound.");
@@ -173,6 +175,7 @@ public sealed class SearchModelFeature : ChatFeature, ISearchModelChoice
     /// documents feature): this choice, its embedder, the workload and the model's file as the indexes' key.
     /// </summary>
     /// <param name="workload">When background indexing may run; null for <see cref="DeviceIndexingWorkload"/></param>
+    /// <returns>The new services (the feature keeps them too)</returns>
     public SearchServices CreateServices(IIndexingWorkload workload = null)
     {
         _services = new SearchServices
@@ -208,6 +211,7 @@ public sealed class SearchModelFeature : ChatFeature, ISearchModelChoice
     // ---------- ISearchModelChoice ----------
 
     /// <inheritdoc/>
+    /// <returns>A new instance of the selected search model (one that runs on the server throws)</returns>
     public EmbeddingModel CreateModel() => Selected.Create?.Invoke()
         ?? throw new InvalidOperationException("The search model runs on the server.");
 
@@ -244,6 +248,7 @@ public sealed class SearchModelFeature : ChatFeature, ISearchModelChoice
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
     /// <inheritdoc/>
+    /// <returns>The section: the title, the button that chooses the search model and a note</returns>
     public override View BuildSettingsSection()
     {
         var title = new Label { Text = Title };

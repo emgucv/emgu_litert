@@ -66,6 +66,7 @@ public sealed class HuggingFaceTokenFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The "Hugging Face" section, with the access token's entry</returns>
     public override View BuildSettingsSection()
     {
         _tokenEntry = new Entry

@@ -132,6 +132,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="memory">Where memories are kept (e.g. Emgu.LiteRT.LM.Chat.Sqlite's SqliteAgentMemoryStore), or null for no memories</param>
         /// <param name="goals">Where goals are kept (SqliteAgentGoalStore), or null for no goals</param>
+        /// <returns>A new list of the built-in features</returns>
         public static IList<ChatFeature> DefaultFeatures(IAgentMemoryStore memory = null, IAgentGoalStore goals = null)
         {
             var features = new List<ChatFeature> { new CoreToolsFeature() };
@@ -169,6 +170,7 @@ namespace Emgu.LiteRT.LM.Maui
         public event EventHandler<ChatExchangeEventArgs> ExchangeCompleted;
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's parts (PART_Chat, PART_Title, PART_Model...), wires the header's buttons and the chat view, builds the settings and the chips, then calls <see cref="OnPageBuilt"/>.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
@@ -256,6 +258,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Chooses the model on the first appearance (its loading starts if it is on the device), starts tracking the keyboard, tells the features, and opens the saved chat a notification asked for, if any.</summary>
         protected override void OnAppearing()
         {
             base.OnAppearing();
@@ -292,6 +295,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Stops tracking the keyboard and tells the features.</summary>
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
@@ -302,6 +306,9 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Switches between the wide and the narrow layout when the page's width crosses 820.</summary>
+        /// <param name="width">The page's new width</param>
+        /// <param name="height">The page's new height</param>
         protected override void OnSizeAllocated(double width, double height)
         {
             base.OnSizeAllocated(width, height);
@@ -465,6 +472,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>A settings section's heading (the "ChatSectionTitleStyle" style).</summary>
         /// <param name="text">The heading</param>
+        /// <returns>The heading's label</returns>
         public static Label SectionTitle(string text)
         {
             var label = new Label { Text = text };
@@ -474,6 +482,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>A note under a setting (the "ChatSectionNoteStyle" style).</summary>
         /// <param name="text">The note</param>
+        /// <returns>The note's label</returns>
         public static Label Note(string text)
         {
             var label = new Label { Text = text };
@@ -484,6 +493,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>A tappable line, e.g. "3 memories - show" (the "ChatLinkStyle" style).</summary>
         /// <param name="text">The text</param>
         /// <param name="tapped">What it does</param>
+        /// <returns>The line's label; a tap on it calls <paramref name="tapped"/></returns>
         public static Label Link(string text, Action tapped)
         {
             var label = new Label { Text = text };
@@ -498,6 +508,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>A line between settings sections (the "ChatDividerStyle" style).</summary>
+        /// <returns>The line, styled</returns>
         public static BoxView Divider()
         {
             var divider = new BoxView();

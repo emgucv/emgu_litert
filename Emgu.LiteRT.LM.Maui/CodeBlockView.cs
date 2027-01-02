@@ -69,6 +69,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Gives the view its default template once it has a parent, unless it already has one.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -76,6 +77,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's parts (PART_Code, PART_Language, PART_Copy) and makes a tap on the copy part copy the code.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();

@@ -24,6 +24,7 @@ public static class PictureGallery
     /// plain exception, "Operation cancelled or Path doesn't exist.", not an OperationCanceledException (Apple and Android do use that).
     /// </summary>
     /// <param name="exception">The result's exception, or null</param>
+    /// <returns>True when the user cancelled; false for any other failure, and for null</returns>
     public static bool SaveWasCancelled(Exception exception)
     {
         return exception is OperationCanceledException
@@ -42,6 +43,9 @@ public static class PictureGallery
 
 #if ANDROID
     /// <summary>Add a video file to the gallery (Movies/&lt;app&gt;); returns a short description of where it went.</summary>
+    /// <param name="path">The video file to add</param>
+    /// <param name="fileName">The name it gets in the gallery</param>
+    /// <returns>Where it went, in words for the user ("Saved to the gallery ...")</returns>
     public static Task<string> SaveVideoAsync(string path, string fileName) => Task.Run(() =>
     {
         Android.Content.ContentResolver resolver = Android.App.Application.Context.ContentResolver;
@@ -66,10 +70,13 @@ public static class PictureGallery
             resolver.Delete(uri, null, null);
             throw;
         }
-        return "Saved to the gallery (Movies/&lt;app&gt;)";
+        return "Saved to the gallery (Movies/" + FolderName + ")";
     });
 
     /// <summary>Add a JPEG file to the gallery (Pictures/&lt;app&gt;) without reading it into memory; returns a short description of where it went.</summary>
+    /// <param name="path">The JPEG file to add</param>
+    /// <param name="fileName">The name it gets in the gallery</param>
+    /// <returns>Where it went, in words for the user ("Saved to the gallery ...")</returns>
     public static Task<string> SavePhotoAsync(string path, string fileName) => Task.Run(() =>
     {
         Android.Content.ContentResolver resolver = Android.App.Application.Context.ContentResolver;
@@ -94,13 +101,19 @@ public static class PictureGallery
             resolver.Delete(uri, null, null);
             throw;
         }
-        return "Saved to the gallery (Pictures/&lt;app&gt;)";
+        return "Saved to the gallery (Pictures/" + FolderName + ")";
     });
 #elif IOS || MACCATALYST
     /// <summary>Add a video file to Photos; returns a short description of where it went.</summary>
+    /// <param name="path">The video file to add</param>
+    /// <param name="fileName">Not used: Photos names it</param>
+    /// <returns>Where it went, in words for the user ("Saved to Photos")</returns>
     public static Task<string> SaveVideoAsync(string path, string fileName) => AddFileAsync(path, video: true);
 
     /// <summary>Add a JPEG file to Photos without reading it into memory; returns a short description of where it went.</summary>
+    /// <param name="path">The JPEG file to add</param>
+    /// <param name="fileName">Not used: Photos names it</param>
+    /// <returns>Where it went, in words for the user ("Saved to Photos")</returns>
     public static Task<string> SavePhotoAsync(string path, string fileName) => AddFileAsync(path, video: false);
 
     private static async Task<string> AddFileAsync(string path, bool video)
@@ -122,10 +135,16 @@ public static class PictureGallery
     }
 #elif WINDOWS
     /// <summary>Copy a video file to the Videos folder (Videos\&lt;app&gt;); returns where it went.</summary>
+    /// <param name="path">The video file to copy</param>
+    /// <param name="fileName">The name of the copy (one already there is replaced)</param>
+    /// <returns>Where it went, in words for the user ("Saved to " and the copy's path)</returns>
     public static Task<string> SaveVideoAsync(string path, string fileName) =>
         Task.Run(() => CopyInto(Environment.SpecialFolder.MyVideos, path, fileName));
 
     /// <summary>Copy a JPEG file to the Pictures folder (Pictures\&lt;app&gt;); returns where it went.</summary>
+    /// <param name="path">The JPEG file to copy</param>
+    /// <param name="fileName">The name of the copy (one already there is replaced)</param>
+    /// <returns>Where it went, in words for the user ("Saved to " and the copy's path)</returns>
     public static Task<string> SavePhotoAsync(string path, string fileName) =>
         Task.Run(() => CopyInto(Environment.SpecialFolder.MyPictures, path, fileName));
 
@@ -145,6 +164,7 @@ public static class PictureGallery
     /// <summary>Add the picture to the gallery; returns a short description of where it went. Call on the UI thread.</summary>
     /// <param name="png">The picture's bytes (PNG, or JPEG by the file name)</param>
     /// <param name="fileName">The file name it is saved under</param>
+    /// <returns>Where it went, in words for the user (e.g. "Saved to Photos")</returns>
     public static async Task<string> SaveAsync(byte[] png, string fileName)
     {
 #if ANDROID
@@ -170,7 +190,7 @@ public static class PictureGallery
             resolver.Delete(uri, null, null);
             throw;
         }
-        return "Saved to the gallery (Pictures/&lt;app&gt;)";
+        return "Saved to the gallery (Pictures/" + FolderName + ")";
 #elif IOS || MACCATALYST
         Photos.PHAuthorizationStatus status = await Photos.PHPhotoLibrary.RequestAuthorizationAsync(Photos.PHAccessLevel.AddOnly);
         if (status != Photos.PHAuthorizationStatus.Authorized && status != Photos.PHAuthorizationStatus.Limited)

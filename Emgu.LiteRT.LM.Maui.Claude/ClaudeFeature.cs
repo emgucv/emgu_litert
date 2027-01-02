@@ -106,6 +106,7 @@ public sealed class ClaudeFeature : ChatFeature, IRemoteChatModel
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
 
     /// <inheritdoc/>
+    /// <returns>The "Claude" section: a note, the API key's entry, the Connect button, the model button and the status</returns>
     public override View BuildSettingsSection()
     {
         _keyEntry = new Entry { Text = _apiKey, Placeholder = "API key (from the Claude Console)", IsPassword = true, FontSize = 14 };
@@ -355,6 +356,7 @@ public sealed class ClaudeFeature : ChatFeature, IRemoteChatModel
     private int ReplyLimit => _modelInfo?.MaxTokens is long most && most > 0 ? (int)Math.Min(ReplyMaxTokens, most) : ReplyMaxTokens;
 
     /// <summary>The client for the chosen model (the page adds function invocation).</summary>
+    /// <returns>A new client for the chosen Claude model</returns>
     public IChatClient CreateChatClient() =>
         new ClaudeRequests(NewClient().AsIChatClient(_model, ReplyLimit, Adaptive ? AnthropicThinkingMode.Adaptive : AnthropicThinkingMode.Extended), this);
 
@@ -402,6 +404,7 @@ public sealed class ClaudeFeature : ChatFeature, IRemoteChatModel
     /// <param name="prompt">The question</param>
     /// <param name="maxTokens">The longest answer; 0 for the summaries' size</param>
     /// <param name="cancellationToken">Cancels it</param>
+    /// <returns>The model's answer, trimmed (an empty answer throws)</returns>
     public async Task<string> AskOnceAsync(string prompt, int maxTokens, CancellationToken cancellationToken)
     {
         using IChatClient client = CreateChatClient();

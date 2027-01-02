@@ -24,11 +24,13 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override bool PersistEnabled => false;
 
         /// <inheritdoc/>
+        /// <returns>The clipboard tool when the message mentions the clipboard; empty otherwise</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) =>
             AgentTools.MentionsClipboard(context.Prompt) ? new AITool[] { AgentTools.ReadClipboard(ReadClipboardAsync) } : Array.Empty<AITool>();
 
         /// <summary>The text on the clipboard, or null.</summary>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>The clipboard's text; null when it holds no text</returns>
         public static Task<string> ReadClipboardAsync(CancellationToken cancellationToken) =>
             MainThread.InvokeOnMainThreadAsync(async () => Clipboard.Default.HasText ? await Clipboard.Default.GetTextAsync() : null);
     }

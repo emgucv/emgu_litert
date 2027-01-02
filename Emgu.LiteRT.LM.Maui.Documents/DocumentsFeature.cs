@@ -145,6 +145,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         // ---------- ISearchModelParticipant ----------
 
         /// <summary>Before the search model is switched: a document being read is waited for.</summary>
+        /// <returns>A task that completes when the document being read is done (at once when none is)</returns>
         public async Task PrepareSearchModelChangeAsync()
         {
             Task<bool> ready = DocumentReady;
@@ -156,6 +157,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
 
         /// <summary>The search model was switched: the chat's document is read again with it.</summary>
         /// <param name="otherModel">True for another model</param>
+        /// <returns>A task that completes when the chat's document is attached again (at once without one)</returns>
         public async Task SearchModelChangedAsync(bool otherModel)
         {
             string documentId = DocumentId;
@@ -171,6 +173,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         // with the searches, so it is cancelled before any of them is waited for), as is the document itself or its
         // search model.
         /// <inheritdoc/>
+        /// <returns>A task that completes when a document still being read has stopped</returns>
         public async Task PrepareStorageDeleteAsync(StorageEntry entry)
         {
             Task<bool> ready = DocumentReady;
@@ -192,9 +195,11 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         }
 
         /// <inheritdoc/>
+        /// <returns>The bar that shows the chat's document (hidden until one is attached)</returns>
         public override View BuildComposerView() => _documentBar;
 
         /// <inheritdoc/>
+        /// <returns>One group with the search_documents tool (no tool in a private chat)</returns>
         public override IEnumerable<ToolGroup> ToolGroups()
         {
             yield return new ToolGroup(ChatDocuments.GroupName, ChatDocuments.GroupSummary, ChatDocuments.GroupKeywords,
@@ -272,6 +277,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
 
         /// <summary>Attach a saved chat's document again, from its saved index (no file needed).</summary>
         /// <param name="documentId">The document</param>
+        /// <returns>A task that completes when the document is shown again; at once when it isn't saved or the search model must be downloaded first</returns>
         public async Task RestoreDocumentAsync(string documentId)
         {
             if (Host == null || _search.IsDownloadRequired)
@@ -603,6 +609,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         }
 
         /// <summary>Wait for a private chat's documents to finish indexing before the chat is left (their tasks end without saving).</summary>
+        /// <returns>A task that completes when the private chat's documents have finished indexing</returns>
         public async Task FinishPrivateDocumentsAsync()
         {
             foreach (Task task in _privateDocumentTasks.ToArray())
@@ -659,6 +666,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
 
         /// <summary>The excerpts (and picture) to send with a message, or null without a document. Waits for the document to be indexed.</summary>
         /// <param name="prompt">The message</param>
+        /// <returns>The excerpts (and picture); null without a document, when it couldn't be indexed or when the server's search model can't be reached</returns>
         public async Task<ChatDocumentContext> GetDocumentContextAsync(string prompt)
         {
             DocumentState state = _document;
@@ -768,6 +776,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         /// <param name="document">What was chosen before</param>
         /// <param name="userItem">The message in the conversation (a new picture is added to it)</param>
         /// <param name="attachments">The message's attachments (a new picture is added), or null</param>
+        /// <returns>The new excerpts (with the picture already attached); <paramref name="document"/> when the search gives none</returns>
         public async Task<ChatDocumentContext> RefreshDocumentContextAsync(string prompt, ChatDocumentContext document,
             ChatMessageItem userItem, IList<DataContent> attachments)
         {
@@ -793,6 +802,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         // ---------- The page's send (the default path; a page with its own send calls the methods above) ----------
 
         /// <inheritdoc/>
+        /// <returns>The excerpts as context, the picture as an attachment and the step line; null when there is nothing to add</returns>
         public override async Task<ChatMessageAddition> PrepareMessageAsync(ChatSendRequest request, CancellationToken cancellationToken)
         {
             _pending = null;
@@ -810,6 +820,7 @@ namespace Emgu.LiteRT.LM.Maui.Documents
         }
 
         /// <inheritdoc/>
+        /// <returns>The new excerpts and step line; null when nothing was added to the message or the conversation wasn't compacted since</returns>
         public override async Task<ChatMessageAddition> RefreshMessageAsync(ChatMessageItem message, CancellationToken cancellationToken)
         {
             ChatDocumentContext pending = _pending;

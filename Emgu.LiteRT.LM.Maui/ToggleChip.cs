@@ -45,6 +45,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Sets the chip's style and its description for screen readers, by its state, when its parent changes.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -54,6 +55,10 @@ namespace Emgu.LiteRT.LM.Maui
         // A FlexLayout row measures its chips at any width, so a chip wider than the row was measured as one line and its
         // second line was cut off (Android at the largest text sizes): it is measured at most as wide as its row.
         /// <inheritdoc/>
+        /// <summary>Measures the chip no wider than its parent layout's inner width, so a long chip stays inside its row.</summary>
+        /// <param name="widthConstraint">The width offered</param>
+        /// <param name="heightConstraint">The height offered</param>
+        /// <returns>The chip's size, measured within the narrower of the width offered and the parent layout's inner width</returns>
         protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
         {
             if (Parent is Layout row && row.Width > 0)

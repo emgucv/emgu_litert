@@ -230,6 +230,7 @@ public sealed partial class CameraFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>One row with the camera captures among the files, newest first; null when none of them is a capture that can be shown</returns>
     public override View RestoreSavedFiles(IReadOnlyList<ChatSavedFile> files, ISet<ChatSavedFile> restored)
     {
         var captures = new List<CameraCapture>();

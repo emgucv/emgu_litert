@@ -65,6 +65,7 @@ public sealed class HomeworkFeature : ChatFeature
     public override void RegisterServices(ChatFeatureServices services) => services.Add(this);
 
     /// <inheritdoc/>
+    /// <returns>The "Check homework" chip, visible with a model that accepts images and not in a hands-free chat</returns>
     public override ChatChip BuildComposerChip() =>
         new ChatChip("\U0001F4DD Check homework", () => _check, on =>
         {
@@ -77,6 +78,7 @@ public sealed class HomeworkFeature : ChatFeature
         };
 
     /// <summary>Whether the message being sent is to be checked as homework (the chip was on); the chip is off again afterwards.</summary>
+    /// <returns>True when the chip was on (it is turned off); false otherwise</returns>
     public bool TakeCheck()
     {
         if (!_check)
@@ -87,6 +89,7 @@ public sealed class HomeworkFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The client that checks the message's pictures as homework; null when the chip was off</returns>
     public override IChatClient CreateMessageClient(ChatSendRequest request)
     {
         if (!TakeCheck())
@@ -290,6 +293,7 @@ public sealed class HomeworkFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The question's card or the summary card; null for a file of another kind or one that can't be read</returns>
     public override View RestoreSavedFile(ChatSavedFile file)
     {
         try

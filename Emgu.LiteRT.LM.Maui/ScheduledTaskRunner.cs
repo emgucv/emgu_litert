@@ -91,6 +91,7 @@ public sealed class ScheduledTaskOutcome
     public TimeSpan ReplyTime { get; internal set; }
 
     /// <summary>The run in a line, for the log.</summary>
+    /// <returns>"skipped: " and why, "retry in ... min", or the model and backend, the load and reply times, whether to notify, and the chat</returns>
     public override string ToString() => Skipped != null ? "skipped: " + Skipped
         : RetryIn != null ? "retry in " + RetryIn.Value.TotalMinutes + " min"
         : Model + " (" + Backend + "), load " + LoadTime.TotalSeconds.ToString("F1") + " s, reply " + ReplyTime.TotalSeconds.ToString("F1") +
@@ -142,6 +143,7 @@ public static class ScheduledTaskRunner
     /// </summary>
     /// <param name="taskId">The task's id</param>
     /// <param name="cancellationToken">Stops the run</param>
+    /// <returns>The run's outcome: what ran, or why it was skipped, or when to try again</returns>
     public static async Task<ScheduledTaskOutcome> RunAsync(string taskId, CancellationToken cancellationToken = default)
     {
         ScheduledTaskRunnerOptions options = Options ?? throw new InvalidOperationException("ScheduledTaskRunner.Configure wasn't called.");
@@ -180,6 +182,7 @@ public static class ScheduledTaskRunner
     /// <summary>Record that a task's run was skipped (e.g. tried again too often while the chat was busy).</summary>
     /// <param name="taskId">The task's id</param>
     /// <param name="reason">Why, e.g. "the chat was busy"</param>
+    /// <returns>A task that completes when the skip is recorded (at once when there is no such task)</returns>
     public static async Task RecordSkipAsync(string taskId, string reason)
     {
         IAgentTaskStore store = Options?.Tasks;

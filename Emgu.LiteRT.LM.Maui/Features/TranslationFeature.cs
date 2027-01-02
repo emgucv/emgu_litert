@@ -33,6 +33,7 @@ public sealed class TranslationFeature : ChatFeature
 
     /// <summary>The language to translate into: that of the message a reply answers, unless it is English or not known.</summary>
     /// <param name="language">The message's language (a two-letter code), or null</param>
+    /// <returns>The language's code; null when it is "en", null or empty</returns>
     public static string Target(string language) =>
         string.IsNullOrEmpty(language) || language == "en" ? null : language;
 

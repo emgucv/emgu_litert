@@ -44,6 +44,7 @@ public sealed class PdfPageRenderer : IPdfPageRenderer
     }
 
     /// <inheritdoc/>
+    /// <returns>The encoded image, or null if the page can't be rendered or there is no such page</returns>
     public Task<byte[]> RenderAsync(int pageIndex, int maxSize)
     {
         if (pageIndex < 0 || pageIndex >= _renderer.PageCount)
@@ -80,6 +81,7 @@ public sealed class PdfPageRenderer : IPdfPageRenderer
     }
 
     /// <inheritdoc/>
+    /// <returns>The encoded image, or null if the page can't be rendered or there is no such page</returns>
     public Task<byte[]> RenderAsync(int pageIndex, int maxSize)
     {
         if (pageIndex < 0 || pageIndex >= (int)_document.PageCount)
@@ -118,6 +120,7 @@ public sealed class PdfPageRenderer : IPdfPageRenderer
     }
 
     /// <inheritdoc/>
+    /// <returns>The encoded image, or null if the page can't be rendered or there is no such page</returns>
     public async Task<byte[]> RenderAsync(int pageIndex, int maxSize)
     {
         if (_document == null)

@@ -27,6 +27,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="m4aPath">The .m4a file to write (replaced)</param>
         /// <param name="bitRate">The bit rate</param>
         /// <param name="token">Stops it (the .m4a is then incomplete)</param>
+        /// <returns>A task that completes when the .m4a file is written</returns>
         /// <exception cref="PlatformNotSupportedException">Where <see cref="IsSupported"/> is false</exception>
         public static Task ToM4aAsync(string wavPath, string m4aPath, int bitRate = SpeechBitRate, CancellationToken token = default) =>
             Task.Run(() => Encode(wavPath, m4aPath, bitRate, token), token);

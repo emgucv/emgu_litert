@@ -26,11 +26,13 @@ public sealed class DeviceActionOutcome
     /// <summary>An action done.</summary>
     /// <param name="forModel">What was done, for the model ("the timer is running in the clock app")</param>
     /// <param name="forUser">What the card says ("Timer started")</param>
+    /// <returns>The outcome of an action done</returns>
     public static DeviceActionOutcome Success(string forModel, string forUser) =>
         new DeviceActionOutcome { Done = true, ForModel = AgentTools.DeviceActionDone(forModel), ForUser = forUser };
 
     /// <summary>An action that couldn't be done.</summary>
     /// <param name="reason">Why, in words for the model and the user</param>
+    /// <returns>The outcome of an action not done: "Couldn't: " and the reason for the user</returns>
     public static DeviceActionOutcome Failure(string reason) =>
         new DeviceActionOutcome { ForModel = AgentTools.DeviceActionFailed(reason), ForUser = "Couldn't: " + reason };
 }
@@ -62,6 +64,7 @@ public static class DeviceActions
 
     /// <summary>Do a confirmed action (on the UI thread); never throws.</summary>
     /// <param name="request">The action, as the tool read it</param>
+    /// <returns>What happened: done, or why not (an action this platform can't do, or the error)</returns>
     public static async Task<DeviceActionOutcome> PerformAsync(DeviceActionRequest request)
     {
         try

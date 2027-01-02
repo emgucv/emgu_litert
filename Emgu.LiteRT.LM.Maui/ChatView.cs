@@ -346,6 +346,7 @@ namespace Emgu.LiteRT.LM.Maui
         public event EventHandler ModelLoadFailed;
 
         /// <inheritdoc/>
+        /// <summary>Gives the view its default template unless it has one; a recording in progress is discarded when the view is taken off its page, and a model already downloaded starts loading when it is put on one.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();
@@ -360,6 +361,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Takes the template's parts (PART_Scroll, PART_Transcript, PART_Input, PART_Send...), wires the buttons and the message box, and shows the conversation.</summary>
         protected override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
@@ -661,6 +663,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>
         /// Send the message box's text, as if Send was tapped.
         /// </summary>
+        /// <returns>A task that completes when the reply is over; at once when there is nothing to send or a reply is already being written</returns>
         public async Task SendAsync()
         {
             ChatConversation conversation = Conversation;
@@ -681,6 +684,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="attachments">Images and audio for models that take them, or null</param>
         /// <param name="context">Text given to the model before the message (e.g. document excerpts), not shown; or null</param>
         /// <param name="voiceMessage">True for a voice message (the microphone's; <see cref="ChatSendRequest.IsVoiceMessage"/>)</param>
+        /// <returns>A task that completes when the reply is over; at once when there is no conversation or a reply is already being written</returns>
         public async Task SendAsync(string text, IEnumerable<DataContent> attachments = null, string context = null, bool voiceMessage = false)
         {
             ChatConversation conversation = Conversation;
@@ -736,6 +740,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="request">The message</param>
         /// <param name="cancellationToken">Stops the reply (the Stop button)</param>
+        /// <returns>A task that completes when the reply is over</returns>
         public Task DefaultSendAsync(ChatSendRequest request, CancellationToken cancellationToken) => DefaultSendAsync(request, cancellationToken, null);
 
         /// <summary>
@@ -745,6 +750,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="request">The message</param>
         /// <param name="cancellationToken">Stops the reply (the Stop button)</param>
         /// <param name="client">The client for this message, or null for the conversation's</param>
+        /// <returns>A task that completes when the reply is over</returns>
         public async Task DefaultSendAsync(ChatSendRequest request, CancellationToken cancellationToken, IChatClient client)
         {
             if (request == null)
@@ -862,6 +868,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>
         /// Scroll the transcript to its end (e.g. after the app added a card to a message).
         /// </summary>
+        /// <param name="animated">Not used: the transcript jumps to its end</param>
         public void ScrollToEnd(bool animated = false)
         {
             _atEnd = true;

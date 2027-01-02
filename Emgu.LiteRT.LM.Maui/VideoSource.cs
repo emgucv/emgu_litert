@@ -71,6 +71,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>Open a video file (or, on Android, a content:// URI such as a MediaStore video's) and read its length.</summary>
         /// <param name="path">The file, or a content:// URI on Android</param>
+        /// <returns>The opened video</returns>
         /// <exception cref="PlatformNotSupportedException">Where <see cref="IsSupported"/> is false</exception>
         /// <exception cref="IOException">The file isn't a video this platform can read</exception>
         public static async Task<VideoSource> OpenAsync(string path)
@@ -153,6 +154,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>The frame nearest a time (on Android the frame at that time, not its key frame, which can be seconds away; within about half a second elsewhere), as a JPEG at most maxSize pixels on its longer side; null if there's none.</summary>
         /// <param name="ms">The time, in milliseconds</param>
         /// <param name="maxSize">The longest side, in pixels</param>
+        /// <returns>The frame as JPEG bytes, or null if there's none</returns>
         public async Task<byte[]> FrameAtAsync(long ms, int maxSize = 512)
         {
             ms = Math.Max(0, Math.Min(ms, Math.Max(0, DurationMs - 1)));
@@ -240,6 +242,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="token">Stops it</param>
         /// <param name="untilMs">Stop reading after this time (on Android, iOS and Mac Catalyst), or 0 for the whole track</param>
+        /// <returns>The samples (16 kHz, mono); empty when the video has no sound track</returns>
         public Task<short[]> ReadAudioAsync(CancellationToken token = default, long untilMs = 0)
         {
             if (!HasAudio)

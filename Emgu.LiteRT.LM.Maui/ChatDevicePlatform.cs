@@ -81,6 +81,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// on the NPU too where NVIDIA's TensorRT-RTX runs (<see cref="NpuAvailable"/>). On a <see cref="LowMemory"/> device,
         /// Gemma 4 prefills in small pieces.
         /// </summary>
+        /// <returns>The models to offer; empty when LiteRT-LM isn't in the app</returns>
         public static IList<ChatModelOption> AvailableModels() =>
             LiteRtLmInvoke.IsAvailable ? ChatModelCatalog.For(Current, LowMemory, HighMemory, GpuAvailable, NpuAvailable) : new List<ChatModelOption>();
     }

@@ -62,6 +62,7 @@ namespace Emgu.LiteRT.LM.Maui
         public bool IsShown => IsVisible;
 
         /// <inheritdoc/>
+        /// <summary>Applies the sheet's styles ("ChatSheetStyle", "ChatSheetTitleStyle", "ChatSheetCloseStyle") when its parent changes.</summary>
         protected override void OnParentSet()
         {
             base.OnParentSet();

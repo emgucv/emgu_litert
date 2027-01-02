@@ -69,6 +69,7 @@ public sealed class VoiceFeature : ChatFeature, IStorageParticipant
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.Voice;
 
     /// <inheritdoc/>
+    /// <returns>The "Voice" section with a chip for each voice engine; null when Kokoro isn't available</returns>
     public override View BuildSettingsSection()
     {
         if (!KokoroSpeech.IsAvailable)
@@ -248,6 +249,7 @@ public sealed class VoiceFeature : ChatFeature, IStorageParticipant
     // ---------- IStorageParticipant ----------
 
     /// <inheritdoc/>
+    /// <returns>A task that completes when Kokoro is released and the device's voices are chosen (at once for any other entry)</returns>
     public async Task PrepareStorageDeleteAsync(StorageEntry entry)
     {
         if (entry.Kind != StorageKind.VoiceModel) return;

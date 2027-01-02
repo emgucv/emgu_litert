@@ -15,6 +15,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <typeparam name="T">bool, int, long, double, float, string or DateTime</typeparam>
         /// <param name="key">The key</param>
         /// <param name="defaultValue">The default</param>
+        /// <returns>The value, or <paramref name="defaultValue"/> when it isn't set or can't be read</returns>
         T Get<T>(string key, T defaultValue);
 
         /// <summary>Set a value (a failing store forgets it, without throwing).</summary>
@@ -25,6 +26,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>Whether a value is set.</summary>
         /// <param name="key">The key</param>
+        /// <returns>True when a value is set under the key</returns>
         bool Contains(string key);
     }
 
@@ -44,6 +46,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>The value, or <paramref name="defaultValue"/> when it isn't set or the store can't be read</returns>
         public T Get<T>(string key, T defaultValue)
         {
             try { return Preferences.Default.Get(_prefix + key, defaultValue); }
@@ -58,6 +61,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <returns>True when a value is set under the key; false when the store can't be read</returns>
         public bool Contains(string key)
         {
             try { return Preferences.Default.ContainsKey(_prefix + key); }
@@ -71,12 +75,14 @@ namespace Emgu.LiteRT.LM.Maui
         private readonly Dictionary<string, object> _values = new Dictionary<string, object>();
 
         /// <inheritdoc/>
+        /// <returns>The value, or <paramref name="defaultValue"/> when it isn't set or is of another type</returns>
         public T Get<T>(string key, T defaultValue) => _values.TryGetValue(key, out object value) && value is T typed ? typed : defaultValue;
 
         /// <inheritdoc/>
         public void Set<T>(string key, T value) => _values[key] = value;
 
         /// <inheritdoc/>
+        /// <returns>True when a value is set under the key</returns>
         public bool Contains(string key) => _values.ContainsKey(key);
     }
 }

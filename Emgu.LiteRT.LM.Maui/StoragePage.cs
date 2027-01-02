@@ -59,6 +59,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Measures the storage and lists it again each time the page appears.</summary>
         protected override void OnAppearing()
         {
             base.OnAppearing();
@@ -66,6 +67,8 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <inheritdoc/>
+        /// <summary>Keeps the page open while it is working (measuring, deleting or downloading); otherwise the back button does what it usually does.</summary>
+        /// <returns>True (the press is handled and the page stays) while the page is working; else what the base returns</returns>
         protected override bool OnBackButtonPressed() => _working || base.OnBackButtonPressed();
 
         private async Task RefreshAsync()

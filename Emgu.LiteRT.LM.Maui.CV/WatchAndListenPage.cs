@@ -180,6 +180,7 @@ public sealed class WatchAndListenPage : ContentPage
         _modelPicker.SelectedIndex >= 0 && _modelPicker.SelectedIndex < _models.Count ? _models[_modelPicker.SelectedIndex] : null;
 
     /// <inheritdoc/>
+    /// <summary>Starts the camera when the page appears, and follows the window being stopped and resumed.</summary>
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -195,6 +196,7 @@ public sealed class WatchAndListenPage : ContentPage
     }
 
     /// <inheritdoc/>
+    /// <summary>Stops the run in progress, closes the camera and frees the model when the page disappears.</summary>
     protected override async void OnDisappearing()
     {
         base.OnDisappearing();

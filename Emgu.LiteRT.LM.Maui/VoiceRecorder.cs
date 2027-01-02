@@ -36,6 +36,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>
         /// The microphone's level (dBFS) since the last call, while recording; very negative when quiet.
         /// </summary>
+        /// <returns>The level in dBFS; -160 when not recording</returns>
         public double ReadLevelDb()
         {
             if (!IsRecording)
@@ -65,6 +66,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// Whether replies are heard through headphones (wired, USB or Bluetooth), so the microphone doesn't pick them up
         /// and the user can interrupt a reply by speaking. False where it can't be told.
         /// </summary>
+        /// <returns>True when headphones are connected; false when not, or where it can't be told</returns>
         public static bool HeadphonesConnected()
         {
             try

@@ -127,6 +127,7 @@ public sealed class ModelUpdateFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The "Model updates" section, with the status and the "Update now" button</returns>
     public override View BuildSettingsSection()
     {
         _statusLabel = new Label { FontSize = 14 };

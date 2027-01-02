@@ -142,6 +142,7 @@ public sealed class ServeModelsFeature : ChatFeature
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
 
     /// <inheritdoc/>
+    /// <returns>The section: the switch and, under it, the status and the devices; null where serving isn't supported</returns>
     public override View BuildSettingsSection()
     {
         if (!IsSupported)
@@ -276,6 +277,7 @@ public sealed class ServeModelsFeature : ChatFeature
 
     /// <summary>A phone's picture being drawn: the page is busy meanwhile and says for whom; dispose the result when it is done.</summary>
     /// <param name="device">The phone's name</param>
+    /// <returns>The request's handle: dispose it when the picture is done</returns>
     public IDisposable BeginDrawing(string device) => BeginRequest(device, "drawing a picture for ");
 
     // A phone's request on the page's model: the page is busy meanwhile, and says whose request it is.

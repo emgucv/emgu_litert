@@ -54,6 +54,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         /// <summary>Whether the user deleted a search model (it isn't downloaded again until they ask).</summary>
         /// <param name="settings">The page's settings</param>
         /// <param name="modelFile">The model's file name</param>
+        /// <returns>True when the settings mark the model as deleted; false otherwise, and without settings or a file name</returns>
         public static bool IsSearchModelDeleted(IChatPageSettings settings, string modelFile) =>
             settings != null && !string.IsNullOrEmpty(modelFile) && settings.Get(DeletedSettingPrefix + modelFile, false);
 
@@ -99,6 +100,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public void CancelRestore() => _searchRestoreCancel?.Cancel();
 
         /// <summary>A notice for a search feature's section: shown while the search model is deleted, with a button to download it again.</summary>
+        /// <returns>The notice: a text and the "Download search model" button, visible while the download is required</returns>
         public View CreateSearchModelNotice()
         {
             var button = new Button { Text = "Download search model", HorizontalOptions = LayoutOptions.Start };
@@ -117,6 +119,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.DataAndAdvanced;
 
         /// <inheritdoc/>
+        /// <returns>The "Storage" section, with the button that opens the storage page</returns>
         public override View BuildSettingsSection()
         {
             var open = new Button { Text = "Storage...", HorizontalOptions = LayoutOptions.Fill };
@@ -164,6 +167,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <summary>Open the storage page (nothing while busy or exporting).</summary>
+        /// <returns>A task that completes when the storage page is open (at once when it isn't opened)</returns>
         public async Task OpenStorageAsync()
         {
             if (Host.IsBusy || Exporting) return;

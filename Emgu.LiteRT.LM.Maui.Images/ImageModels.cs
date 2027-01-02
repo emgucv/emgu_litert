@@ -56,9 +56,14 @@ public interface IImageModel : IDisposable
     bool ReportsSteps { get; }
 
     /// <summary>Download what is missing, reporting (bytes done, total bytes).</summary>
+    /// <param name="progress">Called with (bytes done, total bytes)</param>
+    /// <param name="cancel">Stops the download</param>
+    /// <returns>A task that completes when nothing is missing</returns>
     Task DownloadAsync(Action<long, long> progress, CancellationToken cancel);
 
     /// <summary>Load the model with this many CPU threads.</summary>
+    /// <param name="threads">The number of CPU threads</param>
+    /// <returns>A task that completes when the model is loaded</returns>
     Task InitAsync(int threads);
 
     /// <summary>
@@ -78,6 +83,8 @@ public interface IImageModel : IDisposable
     string GpuFailure { get; }
 
     /// <summary>Why a prompt is too long for the model (a sentence for the chat model), or null when it fits.</summary>
+    /// <param name="prompt">The description of the picture</param>
+    /// <returns>A sentence telling the chat model the prompt is too long; null when it fits</returns>
     string CheckPrompt(string prompt);
 
     /// <summary>
@@ -87,6 +94,11 @@ public interface IImageModel : IDisposable
     int MaxPromptWords => AgentTools.DefaultImagePromptWords;
 
     /// <summary>Draw a picture, telling stage the step it is at (e.g. "Step 2 of 8"), on a worker thread.</summary>
+    /// <param name="prompt">What to draw</param>
+    /// <param name="seed">The random seed</param>
+    /// <param name="stage">Called with the step the drawing is at</param>
+    /// <param name="cancel">Stops the drawing</param>
+    /// <returns>The picture, with the time it took</returns>
     Task<ImageModelPicture> GenerateAsync(string prompt, long seed, Action<string> stage, CancellationToken cancel);
 
     /// <summary>Forget cached prompt encodings (a private chat began or ended).</summary>
@@ -134,10 +146,15 @@ public sealed class ZImageTurboImageModel : IImageModel
     public bool ReportsSteps => true;
 
     /// <inheritdoc/>
+    /// <param name="progress">Called with (bytes done, total bytes)</param>
+    /// <param name="cancel">Stops the download</param>
+    /// <returns>A task that completes when the model's files are downloaded</returns>
     public Task DownloadAsync(Action<long, long> progress, CancellationToken cancel) =>
         _model.Download(new InlineProgress<ZImageDownloadProgress>(p => progress(p.BytesDone, p.TotalBytes)), cancel);
 
     /// <inheritdoc/>
+    /// <param name="threads">The number of CPU threads</param>
+    /// <returns>A task that completes when the model is loaded</returns>
     public Task InitAsync(int threads)
     {
         _model.NumThreads = threads;
@@ -163,6 +180,8 @@ public sealed class ZImageTurboImageModel : IImageModel
     public int MaxPromptWords => 15;
 
     /// <inheritdoc/>
+    /// <param name="prompt">The description of the picture</param>
+    /// <returns>A sentence asking the chat model for a shorter description when the prompt has more tokens than the model takes; null when it fits</returns>
     public string CheckPrompt(string prompt)
     {
         int tokens = _model.CountPromptTokens(prompt);
@@ -172,6 +191,11 @@ public sealed class ZImageTurboImageModel : IImageModel
     }
 
     /// <inheritdoc/>
+    /// <param name="prompt">What to draw</param>
+    /// <param name="seed">The random seed</param>
+    /// <param name="stage">Called with each stage but the last ("Done")</param>
+    /// <param name="cancel">Stops the drawing</param>
+    /// <returns>The picture as RGB pixels, with its size and the time it took</returns>
     public async Task<ImageModelPicture> GenerateAsync(string prompt, long seed, Action<string> stage, CancellationToken cancel)
     {
         ZImageResult result = await _model.Generate(prompt, seed, StepCount,
@@ -233,6 +257,9 @@ public sealed class OmniImageModel : IImageModel
     public bool ReportsSteps => false;
 
     /// <inheritdoc/>
+    /// <param name="progress">Called with (bytes received, total bytes); the model's download size when the total isn't known</param>
+    /// <param name="cancel">Stops the download</param>
+    /// <returns>A task that completes when the model is downloaded</returns>
     public async Task DownloadAsync(Action<long, long> progress, CancellationToken cancel)
     {
         long total = _model.DownloadSize;
@@ -278,6 +305,8 @@ public sealed class OmniImageModel : IImageModel
     // A GPU load that fails (e.g. an 8 GB phone's GPU runs out of memory for the FP32 graphs: a Galaxy S10's Adreno 640
     // did) falls back to the CPU, which draws the same pictures, slower.
     /// <inheritdoc/>
+    /// <param name="threads">The number of CPU threads</param>
+    /// <returns>A task that completes when the model is loaded</returns>
     public async Task InitAsync(int threads)
     {
         if (!string.Equals(_backend, "gpu", StringComparison.OrdinalIgnoreCase))
@@ -298,9 +327,16 @@ public sealed class OmniImageModel : IImageModel
 
     // Both models encode the prompt with Qwen3 over 256-512 tokens: a chat model's description always fits.
     /// <inheritdoc/>
+    /// <param name="prompt">The description of the picture (not looked at)</param>
+    /// <returns>Always null: no prompt is refused here</returns>
     public string CheckPrompt(string prompt) => null;
 
     /// <inheritdoc/>
+    /// <param name="prompt">What to draw</param>
+    /// <param name="seed">The random seed; a value below 1 becomes 1</param>
+    /// <param name="stage">Not used: this model reports no stages</param>
+    /// <param name="cancel">Stops the drawing</param>
+    /// <returns>The picture as RGB pixels, with its size and the time it took</returns>
     public async Task<ImageModelPicture> GenerateAsync(string prompt, long seed, Action<string> stage, CancellationToken cancel)
     {
         System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
@@ -383,9 +419,14 @@ public sealed class ServerImageModel : IImageModel
     public bool ReportsSteps => false;
 
     /// <inheritdoc/>
+    /// <param name="progress">Not used: nothing is downloaded</param>
+    /// <param name="cancel">Not used</param>
+    /// <returns>A completed task</returns>
     public Task DownloadAsync(Action<long, long> progress, CancellationToken cancel) => Task.CompletedTask;
 
     /// <inheritdoc/>
+    /// <param name="threads">Not used</param>
+    /// <returns>A completed task</returns>
     public Task InitAsync(int threads) => Task.CompletedTask;
 
     /// <inheritdoc/>
@@ -398,9 +439,16 @@ public sealed class ServerImageModel : IImageModel
     public string GpuFailure => null;
 
     /// <summary>Null: the server says when a description is too long.</summary>
+    /// <param name="prompt">The description of the picture (not looked at)</param>
+    /// <returns>Always null</returns>
     public string CheckPrompt(string prompt) => null;
 
     /// <inheritdoc/>
+    /// <param name="prompt">What to draw</param>
+    /// <param name="seed">The random seed, sent with the prompt</param>
+    /// <param name="stage">Not used</param>
+    /// <param name="cancel">Stops the request</param>
+    /// <returns>The picture as a PNG (no raw pixels or size), with the time it took</returns>
     public async Task<ImageModelPicture> GenerateAsync(string prompt, long seed, Action<string> stage, CancellationToken cancel)
     {
         ServedPicture picture = await _generator.GenerateAsync(prompt, seed, cancel);

@@ -70,6 +70,7 @@ public sealed class SpeechEngineFeature : ChatFeature, IStorageParticipant
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.Voice;
 
     /// <inheritdoc/>
+    /// <returns>The "Speech recognition" section with a chip for each engine; null when the on-device speech models aren't available</returns>
     public override View BuildSettingsSection()
     {
         if (!OmniSpeech.IsAvailable)
@@ -204,6 +205,7 @@ public sealed class SpeechEngineFeature : ChatFeature, IStorageParticipant
     // ---------- IStorageParticipant ----------
 
     /// <inheritdoc/>
+    /// <returns>A task that completes when the deleted speech model is released (at once for any other entry)</returns>
     public async Task PrepareStorageDeleteAsync(StorageEntry entry)
     {
         if (entry.Kind != StorageKind.SpeechModel) return;

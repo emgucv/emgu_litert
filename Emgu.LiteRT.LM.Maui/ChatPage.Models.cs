@@ -71,6 +71,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// Mark the page as reloading a model until the result is disposed (<see cref="IsReloadingModel"/>): a derived
         /// page's own reloads (another search model, a private chat's cleanup) hold it too.
         /// </summary>
+        /// <returns>The mark: dispose of it when the reload is over</returns>
         protected IDisposable BeginReload()
         {
             _reloadDepth++;
@@ -87,6 +88,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <see cref="PendingReload"/>: a feature's own reload (another search model, a storage deletion).
         /// </summary>
         /// <param name="work">The work</param>
+        /// <returns>A task that completes when the work has ended</returns>
         protected async Task RunReloadAsync(Func<Task> work)
         {
             if (work == null)
@@ -498,6 +500,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// Free the model's engine without loading it again (its file is being deleted): the card offers the download or
         /// the load again, and the chat goes on when it is loaded. Nothing for a remote model.
         /// </summary>
+        /// <returns>A task that completes when the engine is free (at once for a remote model)</returns>
         protected async Task UnloadModelAsync()
         {
             ChatModelOption option = _model;
@@ -573,6 +576,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// Free the model's engine for good (the page is closing): a load in progress is cancelled and waited for, a
         /// reply being written finishes first.
         /// </summary>
+        /// <returns>A task that completes when the engine is free</returns>
         protected async Task ShutdownModelAsync()
         {
             using (BeginReload())

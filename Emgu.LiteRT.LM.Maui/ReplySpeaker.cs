@@ -75,6 +75,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="text">The text, as written (Markdown is removed)</param>
         /// <param name="cancellationToken">Stops speaking</param>
+        /// <returns>A task that completes when the text has been said (at once when nothing is left to say)</returns>
         public virtual async Task SpeakAsync(string text, CancellationToken cancellationToken)
         {
             string speech = ReplySpeechText.CleanForSpeech(text);

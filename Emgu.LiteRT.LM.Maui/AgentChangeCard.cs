@@ -16,6 +16,7 @@ namespace Emgu.LiteRT.LM.Maui
     {
         /// <summary>The line on the card: "Saved to memory: ...", "Saved goal: ...", "Scheduled task: ...".</summary>
         /// <param name="change">The change</param>
+        /// <returns>The line: an icon, what happened and the change's text</returns>
         public static string Describe(AgentMemoryChange change)
         {
             bool saved = change.Kind == AgentMemoryChangeKind.Saved;
@@ -29,6 +30,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>The line after Undo: "Not remembered: ...", "Goal removed again: ...".</summary>
         /// <param name="change">The change</param>
+        /// <returns>The line: what the Undo did and the change's text</returns>
         public static string DescribeUndone(AgentMemoryChange change)
         {
             bool saved = change.Kind == AgentMemoryChangeKind.Saved;
@@ -43,6 +45,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Make the card.</summary>
         /// <param name="change">The change</param>
         /// <param name="undone">Called on the UI thread after a successful Undo (a feature refreshes its list), or null</param>
+        /// <returns>The card: the change's line with an Undo button</returns>
         public static View Create(AgentMemoryChange change, Func<Task> undone = null)
         {
             var text = new Label { Text = Describe(change) };

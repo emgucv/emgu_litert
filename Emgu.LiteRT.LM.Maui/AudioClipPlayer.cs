@@ -29,6 +29,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>Open a file to play.</summary>
         /// <param name="path">The audio file (WAV, M4A, MP3...)</param>
+        /// <returns>The player, ready to play the file</returns>
         /// <exception cref="IOException">It can't be played</exception>
         public static AudioClipPlayer Open(string path)
         {

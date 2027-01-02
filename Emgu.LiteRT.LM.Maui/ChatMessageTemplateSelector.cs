@@ -25,6 +25,10 @@ namespace Emgu.LiteRT.LM.Maui
         public DataTemplate NoticeTemplate { get; set; }
 
         /// <inheritdoc/>
+        /// <summary>Chooses the template by the message's role: the user's, a notice's, or the replies' for anything else; a template that isn't set is looked up in the chat's resources.</summary>
+        /// <param name="item">The message (a ChatMessageItem)</param>
+        /// <param name="container">The view that shows it; not used</param>
+        /// <returns><see cref="UserTemplate"/> for a user's message, <see cref="NoticeTemplate"/> for a notice, else <see cref="ReplyTemplate"/></returns>
         protected override DataTemplate OnSelectTemplate(object item, BindableObject container)
         {
             ChatMessageItem message = item as ChatMessageItem;

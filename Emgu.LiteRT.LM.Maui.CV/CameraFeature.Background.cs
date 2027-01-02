@@ -30,6 +30,7 @@ public sealed partial class CameraFeature
     // Starts, updates or stops the service to match the enabled sound monitors and a meeting being recorded (which has the microphone:
     // the monitors are paused meanwhile).
     /// <summary>Start or stop the Android foreground service as the monitors (and a meeting recording) need it.</summary>
+    /// <returns>A task that completes when the service was started or stopped (at once on other platforms)</returns>
     public async Task SyncBackgroundServiceAsync()
     {
         var monitors = _soundRuntime?.Snapshot().Where(m => m.Enabled).ToList() ?? new List<SoundMonitorInfo>();
@@ -67,6 +68,7 @@ public sealed partial class CameraFeature
     private void StartMonitoringStopButton() { }
     private void EndMonitoringStopButton() { }
     /// <summary>Start or stop the Android foreground service as the monitors (and a meeting recording) need it; nothing on other platforms.</summary>
+    /// <returns>A task that completes when the service was started or stopped (at once on other platforms)</returns>
     public Task SyncBackgroundServiceAsync() => Task.CompletedTask;
     private void NotifySoundAlert(SoundEvent occurrence, SoundMonitorInfo monitor) { }
 #endif

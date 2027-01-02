@@ -56,6 +56,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="option">The model chosen</param>
         /// <param name="model">Its instance on the device, or null for a remote model</param>
+        /// <returns>The client for the model</returns>
         protected virtual IChatClient CreateChatClient(ChatModelOption option, LanguageModel model)
         {
             if (option?.Remote != null)
@@ -74,6 +75,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="option">The remote model</param>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>True when the model is connected (or isn't remote); false when it can't be reached, with the problem shown as the status</returns>
         protected virtual async Task<bool> ConnectRemoteAsync(ChatModelOption option, CancellationToken cancellationToken)
         {
             if (option?.Remote == null)
@@ -111,6 +113,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="request">The message</param>
         /// <param name="cancellationToken">Stops the reply (the Stop button)</param>
+        /// <returns>A task that completes when the reply is over (at once when a remote model can't be connected)</returns>
         protected virtual async Task SendCoreAsync(ChatSendRequest request, CancellationToken cancellationToken)
         {
             if (!await EnsureRemoteAsync(cancellationToken))
@@ -136,6 +139,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// </summary>
         /// <param name="request">The message as the user sent it</param>
         /// <param name="cancellationToken">Stops the send</param>
+        /// <returns>The request to send: the message with the features' context and attachments added</returns>
         protected async Task<ChatSendRequest> PrepareRequestAsync(ChatSendRequest request, CancellationToken cancellationToken)
         {
             _additions.Clear();
@@ -204,6 +208,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// e.g. task mode's), or null: the first feature's. A derived page's own send asks it after preparing the message.
         /// </summary>
         /// <param name="request">The message, as prepared</param>
+        /// <returns>The first feature's client for the message, or null when no feature has one</returns>
         protected IChatClient CreateMessageClient(ChatSendRequest request)
         {
             foreach (ChatFeature feature in _features)
@@ -219,6 +224,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>A grey step line for above a reply, like the tool calls' ("Looked in report.pdf: pages 2 and 5").</summary>
         /// <param name="text">The line</param>
+        /// <returns>The line's label</returns>
         public static Label StepLine(string text)
         {
             var label = new Label { Text = "\U0001F50E " + text, Margin = new Thickness(6, 0) };
@@ -228,6 +234,7 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>Connect a remote model if it isn't yet (<see cref="ConnectRemoteAsync"/>); true when the model is ready.</summary>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>True when the model is ready (connected, or not remote); false when it couldn't be connected</returns>
         protected async Task<bool> EnsureRemoteAsync(CancellationToken cancellationToken)
         {
             ChatModelOption option = _model;
@@ -265,6 +272,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// The context of a message for the skills: what the page knows about the chat and the model.
         /// </summary>
         /// <param name="request">The message</param>
+        /// <returns>The message's context</returns>
         protected ChatMessageContext CreateMessageContext(ChatSendRequest request) => new ChatMessageContext
         {
             Prompt = request.Text,
@@ -281,6 +289,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// reasoning effort (the Think chip, for a model that can think, not hands-free). A derived page may add to them.
         /// </summary>
         /// <param name="request">The message</param>
+        /// <returns>The options the message is sent with</returns>
         protected virtual async Task<ChatOptions> ComposeOptionsAsync(ChatSendRequest request)
         {
             ChatMessageContext context = CreateMessageContext(request);
@@ -313,6 +322,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="prompt">The question</param>
         /// <param name="maxTokens">The longest answer</param>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>The model's answer</returns>
         public virtual async Task<string> AskModelOnceAsync(string prompt, int maxTokens, CancellationToken cancellationToken = default)
         {
             if (_model?.Remote != null)

@@ -116,6 +116,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
     }
 
     /// <inheritdoc/>
+    /// <returns>One group with the find_photos tool, and the video search's tools when the page has that feature</returns>
     public override IEnumerable<ToolGroup> ToolGroups()
     {
         // With "Search my videos" on the page too, find_videos is in this group (one stub for both: a group of its own
@@ -205,6 +206,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
     /// <inheritdoc/>
+    /// <returns>The section with the "Search my photos" switch</returns>
     public override View BuildSettingsSection()
     {
         bool on = Host.Settings.Get(SettingKey, false);
@@ -473,6 +475,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
     /// <summary>The find_photos tool: search the index, show the matches above the reply, and tell the model what was found.</summary>
     /// <param name="request">What to find, in the user's words</param>
     /// <param name="cancel">Stops the search</param>
+    /// <returns>The text for the model: what was found, that nothing was, or why the photos can't be searched</returns>
     public async Task<string> FindAsync(string request, CancellationToken cancel)
     {
         if (!On)
@@ -594,12 +597,14 @@ namespace Emgu.LiteRT.LM.Maui.Features
     public void CancelIndexing() => _photoIndexing?.Cancel();
 
     /// <summary>Wait for the indexing to end.</summary>
+    /// <returns>A task that completes when the indexing has ended, cancelled or not</returns>
     public async Task WaitForIndexingAsync()
     {
         try { await (_photoIndexTask ?? Task.CompletedTask); } catch (OperationCanceledException) { }
     }
 
     /// <summary>Forget every indexed photo (the search model changed, or the index was deleted).</summary>
+    /// <returns>A task that completes when the index is empty</returns>
     public Task ClearIndexAsync() => _photoIndex.ClearAsync();
 
     /// <summary>Turn the search off without deleting the index again (the index or the search model was deleted elsewhere).</summary>
@@ -629,6 +634,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
     // ---------- ISearchModelParticipant ----------
 
     /// <summary>Before the search model is switched: the indexing stops.</summary>
+    /// <returns>A task that completes when the indexing has stopped</returns>
     public async Task PrepareSearchModelChangeAsync()
     {
         CancelIndexing();
@@ -637,6 +643,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
 
     /// <summary>The search model was switched: another model's photos are indexed again; a model without images turns the search off.</summary>
     /// <param name="otherModel">True for another model</param>
+    /// <returns>A task that completes when another model's photos are forgotten (at once for the same model)</returns>
     public async Task SearchModelChangedAsync(bool otherModel)
     {
         if (otherModel)
@@ -650,6 +657,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
     // Before storage deletes something: the indexing stops (it may share the search model's load with the other
     // searches, so it is cancelled before any of them is waited for); the search goes off with its model or its index.
     /// <inheritdoc/>
+    /// <returns>A task that completes when the indexing has stopped (the search is turned off first when the entry is its model or its index, and the index cleared)</returns>
     public async Task PrepareStorageDeleteAsync(StorageEntry entry)
     {
         CancelIndexing();

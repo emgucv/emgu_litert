@@ -17,6 +17,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="status">Told why it waits, and null when it goes on (only if it waited); may be null</param>
         /// <param name="cancel">Stops waiting</param>
         /// <param name="onlyWhileCharging">True to wait for a charger too, on a phone or tablet</param>
+        /// <returns>A task that completes when heavy background work may go on</returns>
         Task WaitAsync(Action<string> status, CancellationToken cancel, bool onlyWhileCharging = false);
 
         /// <summary>
@@ -30,6 +31,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="paused">Told why it waits, and null when it goes on; may be null</param>
         /// <param name="cancel">Stops it</param>
         /// <param name="onlyWhileCharging">True to wait for a charger too, on a phone or tablet</param>
+        /// <returns>What <paramref name="embed"/> returned</returns>
         Task<T> RunEmbeddingAsync<T>(SearchEmbedder embedder, Func<T> embed, Action<string> paused, CancellationToken cancel, bool onlyWhileCharging = false);
     }
 
@@ -39,10 +41,12 @@ namespace Emgu.LiteRT.LM.Maui
         private readonly WorkloadPolicy _policy = new WorkloadPolicy();
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when heavy background work may go on</returns>
         public Task WaitAsync(Action<string> status, CancellationToken cancel, bool onlyWhileCharging = false) =>
             _policy.WaitAsync(DeviceWorkload.ReadAsync, () => onlyWhileCharging, status, cancel);
 
         /// <inheritdoc/>
+        /// <returns>What <paramref name="embed"/> returned</returns>
         public async Task<T> RunEmbeddingAsync<T>(SearchEmbedder embedder, Func<T> embed, Action<string> paused, CancellationToken cancel, bool onlyWhileCharging = false)
         {
             while (true)

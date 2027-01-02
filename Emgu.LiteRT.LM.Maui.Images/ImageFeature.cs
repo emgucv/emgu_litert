@@ -180,6 +180,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
 
     // Storage is deleting the chosen image model's files: image generation is turned off and the model let go of first.
     /// <inheritdoc/>
+    /// <returns>The task of <see cref="TurnOffAndResetAsync"/> when the entry is the chosen image model's; a completed task otherwise</returns>
     public Task PrepareStorageDeleteAsync(StorageEntry entry) =>
         (entry.Kind == StorageKind.Folder || entry.Kind == StorageKind.ImageModel) && _option != null && entry.Key == _option.StorageKey
             ? TurnOffAndResetAsync() : Task.CompletedTask;
@@ -188,6 +189,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     public void StorageChanged(StorageEntry entry) => UpdateStatus();
 
     /// <inheritdoc/>
+    /// <returns>One group with the generate_image tool</returns>
     public override IEnumerable<ToolGroup> ToolGroups() => new[]
     {
         // The stub ends the request and the message is sent again with the tools (rerunAfterStub, every group's default
@@ -225,6 +227,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
 
     /// <inheritdoc/>
+    /// <returns>The section: the model selector, the "Image generation" switch, a note, the status and the delete button</returns>
     public override View BuildSettingsSection()
     {
         bool on = Host.Settings.Get(SettingKey, false);
@@ -315,6 +318,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
 
     /// <summary>Choose another image model: the current one is let go of, and the new one downloaded (asked first) when image generation is on.</summary>
     /// <param name="option">One of <see cref="ModelOptions"/>, or <see cref="RemoteOption"/></param>
+    /// <returns>A task that completes when the model was switched</returns>
     public async Task SwitchModelAsync(ImageModelOption option)
     {
         if (option == null)
@@ -530,6 +534,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     }
 
     /// <summary>Load the model (once; again after <see cref="ResetModelAsync"/>), with the page's CPU thread count.</summary>
+    /// <returns>The task of the model's load (a failed load is started again)</returns>
     public Task EnsureModelAsync()
     {
         if (_modelInit == null || _modelInit.IsFaulted)
@@ -680,6 +685,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     /// <summary>The generate_image tool: draw the picture, show it above the reply, and tell the model what happened.</summary>
     /// <param name="prompt">What to draw, in English</param>
     /// <param name="cancel">Stops the drawing</param>
+    /// <returns>What to tell the model about the drawing</returns>
     public async Task<string> GenerateAsync(string prompt, CancellationToken cancel)
     {
         Interlocked.Exchange(ref _idle, null)?.Cancel();
@@ -956,10 +962,12 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     }
 
     /// <inheritdoc/>
+    /// <returns>The picture's tile; null for a file of another kind</returns>
     public override View RestoreSavedFile(ChatSavedFile file) => file.Kind == GeneratedKind ? SavedImageView(file.Data) : null;
 
     /// <summary>A picture a saved reply drew, for above it again when the chat is reopened.</summary>
     /// <param name="png">The picture</param>
+    /// <returns>The tile showing the picture, without its stage line</returns>
     public View SavedImageView(byte[] png)
     {
         ImageTile tile = CreateImageTile(string.Empty);
@@ -1077,6 +1085,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     /// Release the model and start again with a new instance, loaded on the next picture (the CPU thread count changed,
     /// a private chat began or ended).
     /// </summary>
+    /// <returns>A task that completes when the model is released</returns>
     public async Task ResetModelAsync()
     {
         await ReleaseModelAsync();
@@ -1086,6 +1095,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     }
 
     /// <summary>Storage deleted the model: image generation is turned off and the model let go of.</summary>
+    /// <returns>A task that completes when the switch is off and the model released</returns>
     public async Task TurnOffAndResetAsync()
     {
         if (_imageSwitch != null)
@@ -1099,6 +1109,7 @@ public sealed class ImageFeature : ChatFeature, IStorageParticipant
     }
 
     /// <summary>Release the model (and stop its download), e.g. when the page closes.</summary>
+    /// <returns>A task that completes when the download has stopped and the model is disposed</returns>
     public async Task ReleaseModelAsync()
     {
         _download?.Cancel();

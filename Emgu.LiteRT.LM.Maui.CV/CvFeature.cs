@@ -23,6 +23,7 @@ public abstract class CvFeature : ChatFeature
     protected bool PageVisible { get; private set; }
 
     /// <inheritdoc/>
+    /// <returns>A completed task (the context is kept)</returns>
     public override Task PrepareAsync(ChatMessageContext context)
     {
         Context = context;
@@ -43,6 +44,7 @@ public abstract class CvFeature : ChatFeature
 
     /// <summary>The non-empty parts, each a paragraph; null if none.</summary>
     /// <param name="parts">The parts</param>
+    /// <returns>The parts joined by blank lines; null when every part is null or empty</returns>
     protected static string JoinInstructions(params string[] parts)
     {
         string joined = string.Join("\n\n", parts.Where(p => !string.IsNullOrEmpty(p)));
@@ -52,6 +54,7 @@ public abstract class CvFeature : ChatFeature
     /// <summary>A labelled row with a switch.</summary>
     /// <param name="text">The label</param>
     /// <param name="toggle">The switch</param>
+    /// <returns>A grid with the label on the left and the switch on the right</returns>
     protected static Grid SwitchRow(string text, Switch toggle)
     {
         var label = new Label { Text = text, VerticalOptions = LayoutOptions.Center };
@@ -64,10 +67,12 @@ public abstract class CvFeature : ChatFeature
 
     /// <summary>A note under a setting.</summary>
     /// <param name="text">The note</param>
+    /// <returns>The note's label</returns>
     protected static Label Note(string text) => ChatPage.Note(text);
 
     /// <summary>A setting's label on a line of its own.</summary>
     /// <param name="text">The label</param>
+    /// <returns>The label</returns>
     protected static Label SectionLabel(string text)
     {
         var label = new Label { Text = text, Margin = new Thickness(0, 6, 0, 0) };

@@ -25,10 +25,12 @@ namespace Emgu.LiteRT.LM.Maui
 
         /// <summary>The service of a type, or null.</summary>
         /// <typeparam name="T">The type</typeparam>
+        /// <returns>The service, or null when there is none under that type</returns>
         public T Get<T>() where T : class => _services.TryGetValue(typeof(T), out object service) ? service as T : null;
 
         /// <summary>Every service that is a <typeparamref name="T"/>, whatever type it was added by (e.g. the <see cref="IStorageParticipant"/>s).</summary>
         /// <typeparam name="T">The type or interface</typeparam>
+        /// <returns>The services, each once; empty when there is none</returns>
         public IReadOnlyList<T> GetAll<T>() where T : class => _services.Values.OfType<T>().Distinct().ToList();
     }
 }

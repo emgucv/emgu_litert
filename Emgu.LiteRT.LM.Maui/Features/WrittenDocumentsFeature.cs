@@ -48,6 +48,7 @@ public sealed class WrittenDocumentsFeature : ChatFeature
     private MeetingFeature Meetings => Host?.Services.Get<MeetingFeature>();
 
     /// <inheritdoc/>
+    /// <returns>A completed task (the prompt is kept and the draft cleared)</returns>
     public override Task PrepareAsync(ChatMessageContext context)
     {
         _prompt = context?.Prompt ?? string.Empty;
@@ -61,6 +62,7 @@ public sealed class WrittenDocumentsFeature : ChatFeature
     private static FunctionCallContent CurrentCall() => FunctionInvokingChatClient.CurrentContext?.CallContent;
 
     /// <inheritdoc/>
+    /// <returns>One group with the tools that create a document and add to it, and the meeting feature's tools when there is one</returns>
     public override IEnumerable<ToolGroup> ToolGroups()
     {
         yield return new ToolGroup(ChatWrittenDocuments.GroupName, ChatWrittenDocuments.GroupSummary, ChatWrittenDocuments.GroupKeywords,
@@ -104,17 +106,20 @@ public sealed class WrittenDocumentsFeature : ChatFeature
     /// </summary>
     /// <param name="document">The document</param>
     /// <param name="reply">The reply</param>
+    /// <returns>A task that completes when the card is shown and the document saved with the reply</returns>
     public Task SaveToReplyAsync(GeneratedDocument document, ChatMessageItem reply) =>
         MainThread.InvokeOnMainThreadAsync(() => Host.AddCardToSavedReplyAsync(reply,
             CreateCard(document.FileName, document.MediaType, document.Format, document.Data),
             new ChatSavedFile(Kind, document.MediaType + "; name=" + document.FileName, document.Data)));
 
     /// <inheritdoc/>
+    /// <returns>The document's card; null for a file of another kind</returns>
     public override View RestoreSavedFile(ChatSavedFile file) => file.Kind == Kind ? SavedCard(file.MediaType, file.Data) : null;
 
     /// <summary>A document a saved reply wrote, for above it again when the chat is reopened: its name and type from the media type.</summary>
     /// <param name="mediaType">The saved attachment's media type, with the file name ("...; name=...")</param>
     /// <param name="data">The file</param>
+    /// <returns>The document's card</returns>
     public View SavedCard(string mediaType, byte[] data)
     {
         string type = mediaType, name = "Document";

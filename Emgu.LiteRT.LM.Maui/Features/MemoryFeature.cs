@@ -61,6 +61,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
 
         /// <inheritdoc/>
+        /// <returns>The "Memories about you" section, with the switch and the link that shows the memories</returns>
         public override View BuildSettingsSection()
         {
             _switchRow = ChatPage.SwitchRow("Remember things about me", null, Host.Settings.Get("memory", true), on => Host.Settings.Set("memory", on));

@@ -94,15 +94,18 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     }
 
     /// <inheritdoc/>
+    /// <returns>The bar that shows the chat's video (hidden until one is attached)</returns>
     public override View BuildComposerView() => _videoBar;
 
     // The tool and its instructions come with every message while a video is attached, and not at all otherwise (no
     // routing group: its stub would cost every chat's messages).
     /// <inheritdoc/>
+    /// <returns>The find_video_moment tool; empty without an attached video</returns>
     public override IEnumerable<AITool> Tools(ChatMessageContext context) =>
         _video == null ? Array.Empty<AITool>() : new AITool[] { AgentTools.FindVideoMoment(FindAsync) };
 
     /// <inheritdoc/>
+    /// <returns>The video instructions; null without an attached video</returns>
     public override Task<string> InstructionsAsync(ChatMessageContext context) =>
         Task.FromResult(_video == null ? null : ChatVideos.Instructions);
 
@@ -227,6 +230,7 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     }
 
     /// <summary>Remove the attached video and wait for its watching to end (and a private chat's copy to be deleted).</summary>
+    /// <returns>A task that completes when the video's watching has ended</returns>
     public async Task RemoveVideoAsync()
     {
         VideoState state = _video;
@@ -440,6 +444,7 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     }
 
     /// <inheritdoc/>
+    /// <returns>The video's name, length and how much of it is watched, as context, with the first message after it is attached; the base's addition (none) otherwise</returns>
     public override Task<ChatMessageAddition> PrepareMessageAsync(ChatSendRequest request, CancellationToken cancellationToken)
     {
         // The model is told about the video once (with how far it's watched), with the first message after it is attached.
@@ -456,6 +461,7 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     /// <summary>The find_video_moment tool: search the attached video, show the best moments above the reply, and tell the model their times.</summary>
     /// <param name="request">What happens in the moment, in the user's words</param>
     /// <param name="cancel">Stops the search</param>
+    /// <returns>The text for the model: the moments found, or why the video can't be searched</returns>
     public async Task<string> FindAsync(string request, CancellationToken cancel)
     {
         VideoState state = _video;
@@ -588,6 +594,7 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     }
 
     /// <inheritdoc/>
+    /// <returns>The moments' card; null for a file of another kind or one without moments</returns>
     public override View RestoreSavedFile(ChatSavedFile file)
     {
         if (file.Kind != MomentsKind)
@@ -602,6 +609,7 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     // ---------- ISearchModelParticipant ----------
 
     /// <summary>Before the search model is switched: the watching stops.</summary>
+    /// <returns>A task that completes when the watching has stopped (at once when none is going on)</returns>
     public async Task PrepareSearchModelChangeAsync()
     {
         VideoState state = _video;
@@ -613,6 +621,7 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
 
     /// <summary>The search model was switched: the video is watched again with it (or its index for it loaded).</summary>
     /// <param name="otherModel">True for another model</param>
+    /// <returns>A completed task</returns>
     public Task SearchModelChangedAsync(bool otherModel)
     {
         VideoState state = _video;
@@ -632,6 +641,8 @@ public sealed class VideoMomentsFeature : ChatFeature, IStorageParticipant, ISea
     // ---------- IStorageParticipant ----------
 
     /// <summary>Before storage deletes the videos' folder or the search model: the video is removed (its watching stopped and waited for).</summary>
+    /// <param name="entry">What storage is about to delete</param>
+    /// <returns>A task that completes when the watching has stopped (at once without a video)</returns>
     public async Task PrepareStorageDeleteAsync(StorageEntry entry)
     {
         VideoState state = _video;

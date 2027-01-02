@@ -53,6 +53,7 @@ namespace Emgu.LiteRT.LM.Maui
         public DownloadableFile ModelFile { get; } = UsesGpu ? Kokoro82M.GpuModelFile : Kokoro82M.CpuModelFile;
 
         /// <summary>A model object for this platform's file (for its cache folder's name, the storage row).</summary>
+        /// <returns>The new model object, not loaded</returns>
         public static Kokoro82M CreateModel() => new Kokoro82M(UsesGpu);
 
         /// <summary>True if it can run here: libomniextern is in the app (not yet on Windows).</summary>
@@ -76,6 +77,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <summary>Download (in the background) and load it, unless it already is.</summary>
         /// <param name="stage">Told the download's progress and the loading, or null</param>
         /// <param name="cancel">Stops the download or the loading</param>
+        /// <returns>A task that completes when the model is loaded</returns>
         public Task EnsureAsync(IProgress<string> stage, CancellationToken cancel) => LoadedAsync(stage, cancel);
 
         private Task<Kokoro82M> LoadedAsync(IProgress<string> stage, CancellationToken cancel)
@@ -133,6 +135,9 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>The voices of a Kokoro language (BCP-47), loading the model first if needed.</summary>
+        /// <param name="language">A Kokoro language (BCP-47, e.g. "en-US")</param>
+        /// <param name="cancel">Stops waiting for the model to load</param>
+        /// <returns>The voices' names</returns>
         public async Task<string[]> GetVoicesAsync(string language, CancellationToken cancel)
         {
             Kokoro82M model = await LoadedAsync(null, cancel);
@@ -147,6 +152,7 @@ namespace Emgu.LiteRT.LM.Maui
         /// <param name="language">A Kokoro language (BCP-47, e.g. "en-US")</param>
         /// <param name="voice">A voice of that language, or null for its default</param>
         /// <param name="cancel">Stops waiting (the sentence being made is finished and thrown away)</param>
+        /// <returns>The speech's audio</returns>
         public async Task<TextToSpeechAudio> SynthesizeAsync(string text, string language, string voice, CancellationToken cancel)
         {
             Kokoro82M model = await LoadedAsync(null, cancel);
@@ -168,6 +174,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>Free the model (loaded again when needed).</summary>
+        /// <returns>A task that completes when the model is free (at once when it isn't loaded)</returns>
         public async Task ReleaseAsync()
         {
             await _gate.WaitAsync();

@@ -54,6 +54,7 @@ public static class LocalServerBrowser
     /// <summary>The servers found within a time.</summary>
     /// <param name="time">How long to look</param>
     /// <param name="cancellationToken">Stops looking</param>
+    /// <returns>The servers found in that time; empty when there are none</returns>
     public static async Task<IList<FoundServer>> BrowseAsync(TimeSpan time, CancellationToken cancellationToken = default)
     {
         var found = new List<FoundServer>();

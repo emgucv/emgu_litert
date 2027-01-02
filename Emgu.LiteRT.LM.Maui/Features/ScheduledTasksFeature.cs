@@ -131,6 +131,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.AboutYou;
 
         /// <inheritdoc/>
+        /// <returns>The "Scheduled tasks" section; null where scheduled task alarms aren't supported</returns>
         public override View BuildSettingsSection()
         {
             if (!ScheduledTaskAlarms.IsSupported)

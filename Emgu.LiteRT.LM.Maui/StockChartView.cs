@@ -17,6 +17,7 @@ namespace Emgu.LiteRT.LM.Maui
     {
         /// <summary>The card for a chart.</summary>
         /// <param name="chart">The prices</param>
+        /// <returns>The card's view</returns>
         public static View Create(StockChart chart)
         {
             if (chart == null)

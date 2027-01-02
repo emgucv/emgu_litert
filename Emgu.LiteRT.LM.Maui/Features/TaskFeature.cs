@@ -49,6 +49,7 @@ public sealed class TaskFeature : ChatFeature
     public override void RegisterServices(ChatFeatureServices services) => services.Add(this);
 
     /// <inheritdoc/>
+    /// <returns>The "Plan" chip</returns>
     public override ChatChip BuildComposerChip() =>
         new ChatChip("\U0001F4CB Plan", () => _planNext, on =>
         {
@@ -61,6 +62,7 @@ public sealed class TaskFeature : ChatFeature
         };
 
     /// <summary>The Plan chip and, with a Tavily key, the Research chip (one at a time).</summary>
+    /// <returns>The Plan chip, then the Research chip</returns>
     public override IEnumerable<ChatChip> BuildComposerChips()
     {
         yield return BuildComposerChip();
@@ -80,6 +82,7 @@ public sealed class TaskFeature : ChatFeature
     }
 
     /// <summary>Whether the message being sent is to be researched (the chip was on); the chip is off again afterwards.</summary>
+    /// <returns>True when the Research chip was on (it is turned off); false otherwise</returns>
     public bool TakeResearch()
     {
         if (!_researchNext)
@@ -90,6 +93,7 @@ public sealed class TaskFeature : ChatFeature
     }
 
     /// <summary>Whether the message being sent is to be planned (the chip was on); the chip is off again afterwards.</summary>
+    /// <returns>True when the Plan chip was on (it is turned off); false otherwise</returns>
     public bool TakePlan()
     {
         if (!_planNext)
@@ -127,6 +131,7 @@ public sealed class TaskFeature : ChatFeature
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.General;
 
     /// <inheritdoc/>
+    /// <returns>The "Offer a plan for long tasks" switch row</returns>
     public override View BuildSettingsSection() => ChatPage.SwitchRow("Offer a plan for long tasks",
         "A message that lists several steps (\"find ..., then compare ..., and after that write ...\") first gets a plan you can " +
         "run, edit, or skip with \"Just answer\". The \U0001F4CB Plan chip plans any message.", OfferPlans, on => OfferPlans = on);
@@ -136,6 +141,7 @@ public sealed class TaskFeature : ChatFeature
     /// for long tasks" on (a model with tools, not hands-free); null otherwise.
     /// </summary>
     /// <param name="request">The message, as prepared</param>
+    /// <returns>The task-mode client; null when the message isn't planned or researched, the model has no tools or the chat is hands-free</returns>
     public override IChatClient CreateMessageClient(ChatSendRequest request)
     {
         bool research = TakeResearch();
@@ -152,6 +158,7 @@ public sealed class TaskFeature : ChatFeature
     /// <param name="request">The message's text</param>
     /// <param name="attachments">Its attachments (given to the planner, every step and the answer; in research to the first part)</param>
     /// <param name="research">True for research mode (sub-questions searched on the web, with sources)</param>
+    /// <returns>The task-mode client for the message</returns>
     public IChatClient CreateClient(string request, IList<DataContent> attachments, bool research = false) =>
         new TaskModeClient(this, request, attachments, research);
 
@@ -492,6 +499,7 @@ public sealed class TaskFeature : ChatFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>The plan's card, closed with its outcome; null for a file of another kind or a plan that can't be read</returns>
     public override View RestoreSavedFile(ChatSavedFile file)
     {
         if (file.Kind != PlanKind)

@@ -23,6 +23,7 @@ public static class ChatChoices
     /// <param name="choices">The rows, in order</param>
     /// <param name="selectedId">The row ticked as chosen now, or null</param>
     /// <param name="cancel">The closing button's text</param>
+    /// <returns>The id of the row tapped, or null when the sheet was closed</returns>
     public static Task<string> ChooseAsync(this IChatPageHost host, string title, IEnumerable<ChatChoice> choices, string selectedId = null,
         string cancel = "Cancel")
     {

@@ -85,6 +85,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         private void OnChatsChanged(object sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(StartIndexing);
 
         /// <inheritdoc/>
+        /// <returns>One group with the search_chats tool (no tool in a private chat)</returns>
         public override IEnumerable<ToolGroup> ToolGroups()
         {
             yield return new ToolGroup(ChatSearchIndex.GroupName, ChatSearchIndex.GroupSummary, ChatSearchIndex.GroupKeywords,
@@ -125,6 +126,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
         /// <inheritdoc/>
+        /// <returns>The section with the "Search past chats" switch and its status</returns>
         public override View BuildSettingsSection()
         {
             bool on = On;
@@ -187,6 +189,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <summary>Stop indexing and wait for it to end.</summary>
+        /// <returns>A task that completes when the indexing has ended</returns>
         public async Task StopIndexingAsync()
         {
             _indexRequested = false;
@@ -258,6 +261,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         /// <summary>The search_chats tool: the matching passages for the model, and links to their chats above the reply.</summary>
         /// <param name="request">What to find, with any dates</param>
         /// <param name="cancel">Stops the search</param>
+        /// <returns>The text for the model: the matching excerpts, that none were found, or why nothing was searched</returns>
         public async Task<string> SearchAsync(string request, CancellationToken cancel)
         {
             if (Host.IsPrivate)
@@ -345,6 +349,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         // ---------- ISearchModelParticipant ----------
 
         /// <summary>Before the search model is switched: the indexing stops.</summary>
+        /// <returns>A task that completes when the indexing has stopped</returns>
         public async Task PrepareSearchModelChangeAsync()
         {
             CancelIndexing();
@@ -353,6 +358,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
 
         /// <summary>The search model was switched: nothing to do now - the passages record their model, and another model's are indexed again.</summary>
         /// <param name="otherModel">True for another model</param>
+        /// <returns>A completed task</returns>
         public Task SearchModelChangedAsync(bool otherModel) => Task.CompletedTask;
 
         // ---------- IStorageParticipant ----------
@@ -360,6 +366,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         // Before storage deletes something: the indexing stops (cancelled before any search is waited for, since they
         // may share the model's load); the search goes off with its model or its index.
         /// <inheritdoc/>
+        /// <returns>A task that completes when the indexing has stopped (the search is turned off first when the entry is its model or its index)</returns>
         public async Task PrepareStorageDeleteAsync(StorageEntry entry)
         {
             CancelIndexing();

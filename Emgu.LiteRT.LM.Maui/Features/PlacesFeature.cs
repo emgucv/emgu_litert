@@ -12,7 +12,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
     /// Places near the user (<see cref="AgentTools.SearchPlaces"/>: "what is the nearest Halloween store?"), with the Web
     /// search chip on, since the query and the position leave the device. Which search answers: with a Google Places API key
     /// (Settings > Places search, kept in secure storage as <see cref="KeyStorageName"/>) Google Maps
-    /// (<see cref="GooglePlacesSearch"/>); without one Apple Maps on iOS and Mac Catalyst (<see cref="AppleMapsPlaceSearch"/>),
+    /// (<see cref="GooglePlacesSearch"/>); without one Apple Maps on iOS and Mac Catalyst (<c>AppleMapsPlaceSearch</c>),
     /// and OpenStreetMap (<see cref="OpenStreetMapPlaceSearch"/>, no key) on Android and Windows - also when the first one
     /// fails. "Near the user" is the device's position, which needs "Share my location" (<see cref="LocationFeature"/>);
     /// a town the user names in the message works without it.
@@ -66,9 +66,11 @@ namespace Emgu.LiteRT.LM.Maui.Features
         }
 
         /// <inheritdoc/>
+        /// <returns>The search_places tool</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) => new AITool[] { AgentTools.SearchPlaces(_service.SearchAsync) };
 
         /// <inheritdoc/>
+        /// <returns>The instructions for search_places</returns>
         public override Task<string> InstructionsAsync(ChatMessageContext context) => Task.FromResult(
             "For shops, restaurants and other places near the user (\"what is the nearest Halloween store?\", \"where can I buy a charger?\"), use search_places with what they want: " +
             "it knows where the user is, so put a town or landmark in near only when the message names one (\"in Rome\", \"near the Pantheon\" - in task mode a step names it), never a guessed one. Give the closest few with their addresses and distances, each name as a Markdown link to the place's map link.");
@@ -77,6 +79,7 @@ namespace Emgu.LiteRT.LM.Maui.Features
         public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
         /// <inheritdoc/>
+        /// <returns>The "Places search" section, with the Google Places API key's entry</returns>
         public override View BuildSettingsSection()
         {
             _provider = ChatPage.Note(string.Empty);

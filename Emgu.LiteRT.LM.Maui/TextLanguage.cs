@@ -24,6 +24,8 @@ namespace Emgu.LiteRT.LM.Maui
         public static Func<string, Task<string>> IdentifyLatin { get; set; }
 
         /// <summary>The text's language as a two-letter code, or null when it isn't known.</summary>
+        /// <param name="text">The text</param>
+        /// <returns>The two-letter code, or null when the text is empty or its language isn't known</returns>
         public static async Task<string> DetectAsync(string text)
         {
             if (string.IsNullOrWhiteSpace(text))

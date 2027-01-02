@@ -93,6 +93,7 @@ public sealed class AppleIntelligenceFeature : ChatFeature, IRemoteChatModel
     private string _prompt = string.Empty;
 
     /// <inheritdoc/>
+    /// <returns>A completed task (the message's prompt is kept)</returns>
     public override Task PrepareAsync(ChatMessageContext context)
     {
         _prompt = context?.Prompt ?? string.Empty;
@@ -111,6 +112,7 @@ public sealed class AppleIntelligenceFeature : ChatFeature, IRemoteChatModel
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.ModelsAndServers;
 
     /// <inheritdoc/>
+    /// <returns>The "Apple Intelligence" section: a note, the "Check again" button and the availability status</returns>
     public override View BuildSettingsSection()
     {
         _status = new Label { Text = _availability };
@@ -249,6 +251,7 @@ public sealed class AppleIntelligenceFeature : ChatFeature, IRemoteChatModel
     }
 
     /// <summary>The client for Apple's model (the page adds function invocation).</summary>
+    /// <returns>A new client for Apple's on-device model (on iOS and Mac Catalyst; other platforms throw)</returns>
     public IChatClient CreateChatClient() =>
 #if IOS || MACCATALYST
         new AppleIntelligenceChatClient();
@@ -439,6 +442,7 @@ public sealed class AppleIntelligenceFeature : ChatFeature, IRemoteChatModel
     /// <param name="prompt">The question</param>
     /// <param name="maxTokens">The longest answer; 0 for the summaries' size</param>
     /// <param name="cancellationToken">Cancels it</param>
+    /// <returns>The model's answer, trimmed (an empty answer throws)</returns>
     public async Task<string> AskOnceAsync(string prompt, int maxTokens, CancellationToken cancellationToken)
     {
         using IChatClient client = CreateChatClient();

@@ -302,6 +302,7 @@ namespace Emgu.LiteRT.LM.Maui
         }
 
         /// <summary>Discard a recording in progress (e.g. the page is leaving, or the camera needs the device).</summary>
+        /// <returns>A task that completes when the recording is discarded (at once when nothing is being recorded)</returns>
         public async Task CancelRecordingAsync()
         {
             if (!IsRecording)

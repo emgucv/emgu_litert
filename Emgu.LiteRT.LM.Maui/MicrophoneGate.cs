@@ -21,6 +21,7 @@ namespace Emgu.LiteRT.LM.Maui
         public static Action Released { get; set; }
 
         /// <summary>Take the microphone, after the app's listener has let go of it.</summary>
+        /// <returns>A task that completes when the app's listener has let go of the microphone (at once when something else already holds it)</returns>
         public static async Task EnterAsync()
         {
             if (Interlocked.Increment(ref _holders) == 1)

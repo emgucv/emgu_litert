@@ -79,6 +79,7 @@ public sealed class McpFeature : ChatFeature
     }
 
     /// <summary>Disconnect the servers (the chat is being closed).</summary>
+    /// <returns>A task that completes when every server is disconnected</returns>
     public async Task ShutdownAsync()
     {
         foreach (McpToolServer server in _mcpServers.Values.ToList())
@@ -112,6 +113,7 @@ public sealed class McpFeature : ChatFeature
     // The router's groups for the connected servers: tools come when a message mentions the server or its tools' subject.
     // Not in a hands-free chat: its full-screen view would hide the confirmation card.
     /// <inheritdoc/>
+    /// <returns>A group for each connected server that has tools</returns>
     public override IEnumerable<ToolGroup> ToolGroups()
     {
         foreach (McpToolServer server in _mcpServers.Values.ToList())
@@ -154,10 +156,12 @@ public sealed class McpFeature : ChatFeature
 
     /// <summary>Whether a function name is a connected server's tool.</summary>
     /// <param name="name">The function's name</param>
+    /// <returns>True when a connected server has a tool with that function name; false otherwise, and for null</returns>
     public bool IsMcpFunction(string name) => name != null && _mcpFunctions.ContainsKey(name);
 
     // The step line for a call of a server's tool, or null for any other tool.
     /// <inheritdoc/>
+    /// <returns>The step line for a connected server's tool; null for any other call</returns>
     public override string DescribeToolCall(FunctionCallContent call) =>
         call.Name != null && _mcpFunctions.TryGetValue(call.Name, out var names)
             ? McpToolServer.Describe(names.Server, names.Tool, call.Arguments?.ToDictionary(a => a.Key, a => a.Value))
@@ -258,6 +262,7 @@ public sealed class McpFeature : ChatFeature
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.SearchAndTools;
 
     /// <inheritdoc/>
+    /// <returns>The "Tool servers (MCP)" section: a note, the servers' list and the entries and button that add a server</returns>
     public override View BuildSettingsSection()
     {
         _mcpList = new VerticalStackLayout { Spacing = 8 };

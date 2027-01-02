@@ -113,6 +113,7 @@ public sealed partial class CameraFeature : CvFeature
 
     // The chat is being closed: the monitors and their alerts stop, the camera and the microphone are let go of.
     /// <summary>Close the camera, stop the monitors and the background service (the chat is being closed).</summary>
+    /// <returns>A task that completes when the monitors are stopped</returns>
     public async Task ShutdownAsync()
     {
         Task visual = DisposeVisualMonitoringAsync();
@@ -123,6 +124,7 @@ public sealed partial class CameraFeature : CvFeature
     }
 
     /// <inheritdoc/>
+    /// <returns>Two groups: the camera's tools (with the visual monitors' instructions) and the sound monitors' tools</returns>
     public override IEnumerable<ToolGroup> ToolGroups() => new[]
     {
         new ToolGroup(ChatCamera.GroupName, ChatCamera.GroupSummary, ChatCamera.GroupKeywords,
@@ -136,6 +138,7 @@ public sealed partial class CameraFeature : CvFeature
     // The camera group comes with every message while the camera is open or monitors watch; the sound group while
     // sound monitors listen.
     /// <inheritdoc/>
+    /// <returns>A task that completes when the camera group (the camera runs, or a visual monitor exists) and the sound group (a sound monitor exists) are activated</returns>
     public override async Task PrepareAsync(ChatMessageContext context)
     {
         await base.PrepareAsync(context);
@@ -163,6 +166,7 @@ public sealed partial class CameraFeature : CvFeature
     public override string SettingsGroup => Emgu.LiteRT.LM.Chat.SettingsGroups.CameraAndMeetings;
 
     /// <inheritdoc/>
+    /// <returns>The section: the camera and sound settings (on Android, iOS and Windows) and the alert sounds</returns>
     public override View BuildSettingsSection()
     {
         var sections = new VerticalStackLayout { Spacing = 6 };
@@ -323,6 +327,8 @@ public sealed partial class CameraFeature : CvFeature
 
     // The count shown over the maximized preview (the exercise feature's); null hides it. UI thread.
     /// <summary>Show a count and a detail over the maximized preview (the exercise counter), or clear them with nulls.</summary>
+    /// <param name="count">The count; null hides the overlay</param>
+    /// <param name="detail">The detail shown with the count</param>
     public void SetCameraOverlay(string count, string detail)
     {
         if (_cameraOverlay == null) return;
@@ -414,6 +420,8 @@ public sealed partial class CameraFeature : CvFeature
 
     // The camera tools: a request that names a camera ("use the selfie camera") switches to it.
     /// <summary>Open the live camera for a tool; returns what to tell the model.</summary>
+    /// <param name="token">Cancels opening it</param>
+    /// <returns>The text for the model: that the preview is open, or why the camera was not opened</returns>
     public Task<string> OpenCameraAsync(CancellationToken token) => OpenCameraCoreAsync(token, true);
 
     private Task<string> OpenCameraCoreAsync(CancellationToken token, bool followRequest) => MainThread.InvokeOnMainThreadAsync(async () =>
@@ -534,6 +542,7 @@ public sealed partial class CameraFeature : CvFeature
 
     // Forget the frames of the message being answered (before a send, and once they are with the conversation).
     /// <summary>Forget the frames captured for the last message (before the next is sent).</summary>
+    /// <param name="discardThumbnails">True to also remove the frames' cards from the page</param>
     public void ClearCameraTurn(bool discardThumbnails = false)
     {
         if (discardThumbnails)
@@ -588,6 +597,7 @@ public sealed partial class CameraFeature : CvFeature
     }
 
     /// <summary>Close the live camera.</summary>
+    /// <returns>A task that completes when the camera is closed</returns>
 
     public Task CloseCameraAsync() => CloseCameraAsync(endOpening: true);
 
@@ -605,6 +615,7 @@ public sealed partial class CameraFeature : CvFeature
 
     // Close the camera unless camera monitors need it.
     /// <summary>Close the live camera unless a monitor or the exercise counter still needs it.</summary>
+    /// <returns>A task that completes when the camera is closed, or at once when a monitor still uses it</returns>
     public async Task CloseCameraIfUnusedAsync()
     {
         if (!_visualRuntime.Snapshot().Any())

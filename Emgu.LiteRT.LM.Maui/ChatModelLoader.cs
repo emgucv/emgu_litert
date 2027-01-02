@@ -26,6 +26,7 @@ public static class ChatModelLoader
     /// </summary>
     /// <param name="settings">The chat's settings</param>
     /// <param name="option">The model</param>
+    /// <returns>"npu", "gpu", or the model's first backend ("cpu" when it names none)</returns>
     public static string PreferredBackend(IChatPageSettings settings, ChatModelOption option)
     {
         if (option.Backends.Contains("npu") && settings.Get("use_npu_" + DeviceInfo.Current.Platform, false))
@@ -37,6 +38,7 @@ public static class ChatModelLoader
     /// <summary>The context window the chat would give a model (its "context_tokens" setting, <see cref="ChatContextWindow.Choose"/>).</summary>
     /// <param name="settings">The chat's settings</param>
     /// <param name="option">The model</param>
+    /// <returns>The context window in tokens; the model's own when it has no maximum context window</returns>
     public static int ChatContextWindowFor(IChatPageSettings settings, ChatModelOption option)
     {
         bool phone = DeviceInfo.Current.Platform == DevicePlatform.Android || DeviceInfo.Current.Platform == DevicePlatform.iOS;
@@ -59,6 +61,7 @@ public static class ChatModelLoader
     /// <param name="configureEngine">Changes the engine's settings (after the CPU threads and the context), or null</param>
     /// <param name="loading">Told each attempt's load state, to show its download and progress, or null</param>
     /// <param name="cancellationToken">Stops loading</param>
+    /// <returns>The model and the backend it loaded on; or, with a null model, why it didn't load (its Error)</returns>
     public static async Task<ChatModelLoad> LoadAsync(ChatModelOption option, string backend, int context, bool download,
         Action<LanguageModel, string> prepare, Action<EngineSettings> configureEngine, Action<ModelLoadState> loading,
         CancellationToken cancellationToken)
