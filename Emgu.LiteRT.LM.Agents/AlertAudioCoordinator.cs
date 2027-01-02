@@ -34,6 +34,7 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
     /// <summary>Speaks a chat reply once no alert holds the audio; a newer pending reply replaces this one, and an alert stops it.</summary>
     /// <param name="text">The reply's text</param>
     /// <param name="token">Cancels the wait and the speech</param>
+    /// <returns>A task that completes when the reply has been spoken, or was replaced by a newer one or stopped by an alert.</returns>
     public async Task SpeakReplyAsync(string text, CancellationToken token)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -98,6 +99,7 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
     /// <summary>Reserves the audio for an action group, stopping a reply being spoken; dispose the result to release it.</summary>
     /// <param name="occurrence">The event the group acts on</param>
     /// <param name="token">Cancels the wait</param>
+    /// <returns>The reservation, to dispose when the group is done; one that holds nothing when the event's actions need no audio.</returns>
     public async Task<IDisposable> EnterAsync(VisualEvent occurrence, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -119,6 +121,7 @@ public sealed class AlertAudioCoordinator : IVisualActionGroupCoordinator
     /// <summary>Speaks an alert's text; only while the action group holds the reservation.</summary>
     /// <param name="text">The alert's text</param>
     /// <param name="token">Cancels the speech</param>
+    /// <returns>A task that completes when the alert has been spoken.</returns>
     public async Task SpeakAlertAsync(string text, CancellationToken token)
     {
         lock (_gate)

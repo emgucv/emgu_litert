@@ -82,6 +82,7 @@ public sealed class TaskPlan
 
     /// <summary>Whether a request looks like a task with several steps (see <see cref="ProposeMinWords"/>).</summary>
     /// <param name="request">The user's message</param>
+    /// <returns>True when the request has two or more list lines or sequence words and a number of words in range; false otherwise, and for an empty request.</returns>
     public static bool LooksLikeATask(string request)
     {
         if (string.IsNullOrWhiteSpace(request))
@@ -113,6 +114,7 @@ public sealed class TaskPlan
     /// characters and at most <see cref="EarlierChatLength"/> in all. Null when there is nothing before the request.
     /// </summary>
     /// <param name="messages">The messages, the request last</param>
+    /// <returns>The lines, oldest first; null when there is nothing before the request.</returns>
     public static string EarlierChatText(IEnumerable<ChatMessage> messages)
     {
         List<ChatMessage> all = (messages ?? Enumerable.Empty<ChatMessage>()).ToList();
@@ -169,6 +171,8 @@ public sealed class TaskPlan
     }
 
     /// <summary>Record pages a step drew on; each address gets a number (the same one if an earlier step used it).</summary>
+    /// <param name="step">The step that drew on the pages</param>
+    /// <param name="pages">The pages' titles and addresses; one without an address is left out</param>
     public void AddSources(Step step, IEnumerable<(string Title, string Url)> pages)
     {
         if (!_stepSources.TryGetValue(step, out List<int> numbers))
@@ -191,6 +195,8 @@ public sealed class TaskPlan
     }
 
     /// <summary>The numbers (from 1) of the sources a step drew on.</summary>
+    /// <param name="step">The step</param>
+    /// <returns>The numbers; empty for a step with no sources recorded.</returns>
     public IReadOnlyList<int> SourcesOf(Step step) => _stepSources.TryGetValue(step, out List<int> numbers) ? numbers : new List<int>();
 
     private static string HostOf(string url) => Uri.TryCreate(url, UriKind.Absolute, out Uri uri) ? uri.Host.Replace("www.", string.Empty) : url;
@@ -201,6 +207,8 @@ public sealed class TaskPlan
     /// The source a tool that isn't a web page answered from, for the sources list: Twelve Data for the stock tools,
     /// Open-Meteo for the weather, Frankfurter for exchange rates; null for others.
     /// </summary>
+    /// <param name="tool">The tool's name, e.g. "get_weather"</param>
+    /// <returns>The source's title and address, or null for a tool that has none.</returns>
     public static (string Title, string Url)? ToolSource(string tool)
     {
         switch (tool)
@@ -218,6 +226,8 @@ public sealed class TaskPlan
     }
 
     /// <summary>The pages a search_web result lists ("Page: title (address)" lines), in its order.</summary>
+    /// <param name="result">The text search_web returned; null counts as empty</param>
+    /// <returns>Each page's title and address; empty when the result lists none.</returns>
     public static List<(string Title, string Url)> SearchResultPages(string result) =>
         SearchResultPage.Matches(result ?? string.Empty).Cast<Match>().Select(m => (m.Groups["title"].Value, m.Groups["url"].Value)).ToList();
 
@@ -230,6 +240,7 @@ public sealed class TaskPlan
     /// <param name="question">The user's question</param>
     /// <param name="toolNames">The tools the research will have, or null</param>
     /// <param name="earlierChat">The chat before the question (<see cref="EarlierChatText"/>), or null</param>
+    /// <returns>The prompt's text.</returns>
     public static string ResearchPlanPrompt(string question, IEnumerable<string> toolNames = null, string earlierChat = null)
     {
         var tools = new HashSet<string>(toolNames ?? Enumerable.Empty<string>());
@@ -253,9 +264,14 @@ public sealed class TaskPlan
     /// introduction, "Here is the plan:" - are left out, and a line that continues the one before it joins it. At most
     /// <see cref="MaxSteps"/>, each at most 200 characters. Empty if the text has no list.
     /// </summary>
+    /// <param name="text">The model's reply to parse</param>
+    /// <returns>The steps found, in order; empty when the reply has no list.</returns>
     public static List<string> Parse(string text) => Parse(text, MaxSteps);
 
     /// <summary>The steps of a plan, at most <paramref name="max"/> (see <see cref="Parse(string)"/>).</summary>
+    /// <param name="text">The model's reply to parse</param>
+    /// <param name="max">The most steps to return</param>
+    /// <returns>The steps found, in order; empty when the reply has no list.</returns>
     public static List<string> Parse(string text, int max)
     {
         var steps = new List<string>();
@@ -278,9 +294,13 @@ public sealed class TaskPlan
         Regex.Replace(Regex.Replace(step, @"\*\*|__|`", string.Empty), @"\s+", " ").Trim().TrimEnd(':');
 
     /// <summary>The steps as the lines of the editor: one per line.</summary>
+    /// <param name="steps">The steps, in order</param>
+    /// <returns>The steps joined by line breaks.</returns>
     public static string ToLines(IEnumerable<string> steps) => string.Join("\n", steps);
 
     /// <summary>The steps of an edited list - one per line, numbers and bullets allowed.</summary>
+    /// <param name="lines">The edited text; null counts as empty</param>
+    /// <returns>The steps, in order, without empty lines; at most <see cref="MaxSteps"/>.</returns>
     public static List<string> FromLines(string lines) =>
         (lines ?? string.Empty).Replace("\r", "").Split('\n')
             .Select(l => Clean(Regex.Replace(l, @"^\s*(?:\d{1,2}\s*[.)]|[-*•])\s*", string.Empty)))
@@ -299,6 +319,7 @@ public sealed class TaskPlan
     /// <param name="attachments">Whether the request came with attachments (sent with the prompt)</param>
     /// <param name="earlierChat">The chat before the request (<see cref="EarlierChatText"/>), or null: a step names what it
     /// is about, so "the same trip" becomes the trip</param>
+    /// <returns>The prompt's text.</returns>
     public static string PlanPrompt(string request, string tools, bool attachments = false, string earlierChat = null) =>
         "You plan tasks for an assistant. Break the request below into 2 to 7 short steps - as few as it needs - each one " +
         "concrete action the assistant can do with its tools (" + tools + ") or by writing, whose result the next steps or the " +
@@ -317,6 +338,9 @@ public sealed class TaskPlan
         "step, nothing else.\n\n" + EarlierChatSection(earlierChat, "request") + "Request: " + request;
 
     /// <summary>The message for the step at this index (0-based): the task, the plan, the results so far and the step.</summary>
+    /// <param name="request">The user's request</param>
+    /// <param name="index">The step's index, from 0</param>
+    /// <returns>The prompt's text.</returns>
     public string StepPrompt(string request, int index)
     {
         if (Research)
@@ -376,6 +400,8 @@ public sealed class TaskPlan
     }
 
     /// <summary>The message that writes the final answer from the results.</summary>
+    /// <param name="request">The user's request</param>
+    /// <returns>The prompt's text.</returns>
     public string FinalPrompt(string request)
     {
         if (Research)
@@ -421,6 +447,7 @@ public sealed class TaskPlan
     }
 
     /// <summary>The sources, as a Markdown list to put after the answer (a blank line, "**Sources**", then "1. [title](address)"); empty without sources.</summary>
+    /// <returns>The Markdown, or an empty string without sources.</returns>
     public string SourcesMarkdown()
     {
         if (Sources.Count == 0)
@@ -439,6 +466,8 @@ public sealed class TaskPlan
     /// although it was told not to: the real list (<see cref="SourcesMarkdown"/>) follows the answer, so it and the rest are
     /// dropped - Gemma 4 E2B wrote "Sources:" and bare "[1]" lines above it.
     /// </summary>
+    /// <param name="line">A line of the report</param>
+    /// <returns>True for such a heading; false otherwise, and for null.</returns>
     public static bool IsSourcesHeading(string line) => line != null && SourcesHeading.IsMatch(line);
 
     private static readonly Regex CitationsLine = new Regex(@"^\s*(\*\*|__)?\s*(sources|references)\s*:?\s*(\*\*|__)?\s*:?\s*(\[\d+\]\s*,?\s*(and\s+)?)+\.?\s*$",
@@ -448,12 +477,18 @@ public sealed class TaskPlan
     /// Whether a line of the report only lists the sources by number ("Sources: [1], [2]"), which the model adds though told
     /// not to: dropped, the report going on after it (the numbered list follows from <see cref="SourcesMarkdown"/>).
     /// </summary>
+    /// <param name="line">A line of the report</param>
+    /// <returns>True for such a line; false otherwise, and for null.</returns>
     public static bool IsCitationsLine(string line) => line != null && CitationsLine.IsMatch(line);
 
     /// <summary>A step's reply kept short for the later steps (research notes longer).</summary>
+    /// <param name="reply">The step's reply; null counts as empty</param>
+    /// <returns>The reply on one line, cut with an ellipsis when it is longer than this plan's results may be.</returns>
     public string ShortResultFor(string reply) => Shorten(reply, Research ? ResearchNotesLength : ResultLength);
 
     /// <summary>A step's reply kept short for the later steps.</summary>
+    /// <param name="reply">The step's reply; null counts as empty</param>
+    /// <returns>The reply on one line, cut with an ellipsis when it is longer than <see cref="ResultLength"/> characters.</returns>
     public static string ShortResult(string reply) => Shorten(reply, ResultLength);
 
     private static string Shorten(string reply, int length)
@@ -463,6 +498,7 @@ public sealed class TaskPlan
     }
 
     /// <summary>What the user is told when they stop the task: how far it got, without calling the model again.</summary>
+    /// <returns>The text: the steps that were finished with their results (and for research the sources), or that none was.</returns>
     public string StoppedSummary()
     {
         var text = new StringBuilder(Research ? "I stopped the research here. " : "I stopped the task here. ");

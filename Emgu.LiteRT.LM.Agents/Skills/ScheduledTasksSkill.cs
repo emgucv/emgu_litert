@@ -62,6 +62,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         public override string Title => "Scheduled tasks";
 
         /// <inheritdoc/>
+        /// <returns>A completed task.</returns>
         public override Task PrepareAsync(ChatMessageContext context)
         {
             _on = !context.IsPrivate;
@@ -69,6 +70,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         }
 
         /// <inheritdoc/>
+        /// <returns>The scheduled tasks group; its tools are left out in a private chat.</returns>
         public override IEnumerable<ToolGroup> ToolGroups()
         {
             yield return new ToolGroup(GroupName,

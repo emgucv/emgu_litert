@@ -133,6 +133,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
         public event Action<CameraCapture, CameraCaptureRemoval> Removed;
 
         /// <summary>Add a capture as the newest, then drop the oldest past the caps.</summary>
+        /// <param name="capture">The capture to add; not null.</param>
         public void Add(CameraCapture capture)
         {
             if (capture == null) throw new ArgumentNullException(nameof(capture));
@@ -142,9 +143,12 @@ namespace Emgu.LiteRT.LM.Agents.Events
         }
 
         /// <summary>The captures one opening of the camera took, newest first.</summary>
+        /// <param name="opening">The opening's number, as in <see cref="CameraCapture.Opening"/>.</param>
+        /// <returns>That opening's captures still in the list, newest first; empty when there are none.</returns>
         public IEnumerable<CameraCapture> ItemsOf(int opening) => _items.Where(c => c.Opening == opening);
 
         /// <summary>Mark a capture kept (saved with the chat): it stops counting toward its kind's cap.</summary>
+        /// <param name="capture">The capture to mark; null is ignored.</param>
         public void Keep(CameraCapture capture)
         {
             if (capture != null)
@@ -198,10 +202,14 @@ namespace Emgu.LiteRT.LM.Agents.Events
         public const string ClipKind = "camera_clip";
 
         /// <summary>The attachment kind for a capture's kind.</summary>
+        /// <param name="kind">The capture's kind.</param>
+        /// <returns><see cref="SnapshotKind"/>, <see cref="PhotoKind"/> or <see cref="ClipKind"/>.</returns>
         public static string KindOf(CameraCaptureKind kind) =>
             kind == CameraCaptureKind.Snapshot ? SnapshotKind : kind == CameraCaptureKind.Photo ? PhotoKind : ClipKind;
 
         /// <summary>The capture's kind for an attachment kind, or null for one that isn't a capture's.</summary>
+        /// <param name="kind">An attachment's kind, such as <see cref="SnapshotKind"/>.</param>
+        /// <returns>The capture's kind, or null when the attachment kind is none of the three capture kinds.</returns>
         public static CameraCaptureKind? FromKind(string kind) =>
             kind == SnapshotKind ? CameraCaptureKind.Snapshot : kind == PhotoKind ? CameraCaptureKind.Photo : kind == ClipKind ? CameraCaptureKind.Clip
             : (CameraCaptureKind?)null;
@@ -210,6 +218,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// What a set of captures is, for a row's header: "3 pictures, 1 clip · 15:24–15:27" (snapshots and photos are
         /// pictures; the times are the captures' own, one when they are in the same minute). Empty for none.
         /// </summary>
+        /// <param name="captures">The captures to describe; null entries are skipped and null is read as none.</param>
+        /// <returns>The header text, or an empty string when there are no captures.</returns>
         public static string Summary(IEnumerable<CameraCapture> captures)
         {
             List<CameraCapture> list = captures?.Where(c => c != null).ToList() ?? new List<CameraCapture>();
@@ -227,6 +237,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
         }
 
         /// <summary>The media type to save a capture with: "image/jpeg" or "video/mp4" and its details as parameters.</summary>
+        /// <param name="capture">The capture to save; not null.</param>
+        /// <returns>The media type followed by its parameters, separated by "; ": when it was taken, the condition if any, the size if known and, for a clip, its length in milliseconds and whether it has sound.</returns>
         public static string MediaTypeOf(CameraCapture capture)
         {
             if (capture == null) throw new ArgumentNullException(nameof(capture));
@@ -251,6 +263,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <param name="kind">The attachment's kind</param>
         /// <param name="mediaType">Its media type, with the details</param>
         /// <param name="data">The bytes</param>
+        /// <returns>The capture, marked kept, with the details the media type holds; null when the kind isn't a capture's.</returns>
         public static CameraCapture Parse(string kind, string mediaType, byte[] data)
         {
             CameraCaptureKind? captureKind = FromKind(kind);

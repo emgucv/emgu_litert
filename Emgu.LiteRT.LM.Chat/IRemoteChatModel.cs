@@ -27,6 +27,7 @@ namespace Emgu.LiteRT.LM.Chat
         Task<string> ConnectAsync(CancellationToken cancellationToken);
 
         /// <summary>A client that talks to the model, before the page adds function invocation (made again for each connection).</summary>
+        /// <returns>The client</returns>
         IChatClient CreateChatClient();
 
         /// <summary>
@@ -52,6 +53,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="prompt">The question</param>
         /// <param name="maxTokens">The longest answer</param>
         /// <param name="cancellationToken">Cancels it</param>
+        /// <returns>The model's answer</returns>
         Task<string> AskOnceAsync(string prompt, int maxTokens, CancellationToken cancellationToken);
     }
 }

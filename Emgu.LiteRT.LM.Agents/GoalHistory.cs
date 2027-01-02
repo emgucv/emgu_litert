@@ -149,6 +149,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="period">The period</param>
         /// <param name="goal">The goal</param>
+        /// <returns>The line: the period's name, the amount done of the target and " - reached" when it was met.</returns>
         public string Describe(GoalPeriodResult period, AgentGoal goal)
         {
             if (period == null)

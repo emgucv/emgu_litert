@@ -32,6 +32,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// The query in words, e.g. "of \"beach\" from Spain, 2025-06-01 to 2025-08-31"
         /// </summary>
+        /// <returns>The parts the query has, in words, joined by spaces; empty when it has none.</returns>
         public override String ToString()
         {
             System.Collections.Generic.List<String> parts = new System.Collections.Generic.List<String>();

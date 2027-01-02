@@ -43,9 +43,17 @@ namespace Emgu.LiteRT.LM.Chat
         bool HasAudio { get; }
 
         /// <summary>The frame at a time as a JPEG at most maxSize pixels on its longer side, or null</summary>
+        /// <param name="ms">The time in the video, in milliseconds</param>
+        /// <param name="maxSize">The most pixels on the frame's longer side</param>
+        /// <param name="cancel">Cancels the read</param>
+        /// <returns>The JPEG's bytes, or null</returns>
         Task<byte[]> FrameAtAsync(long ms, int maxSize, CancellationToken cancel);
 
         /// <summary>The sound between two times, 16 kHz mono, or null</summary>
+        /// <param name="fromMs">Where the sound starts, in milliseconds</param>
+        /// <param name="toMs">Where it ends, in milliseconds</param>
+        /// <param name="cancel">Cancels the read</param>
+        /// <returns>The samples (16 kHz, mono), or null</returns>
         Task<short[]> ReadAudioAsync(long fromMs, long toMs, CancellationToken cancel);
     }
 
@@ -53,9 +61,14 @@ namespace Emgu.LiteRT.LM.Chat
     public interface IVideoLibrarySource
     {
         /// <summary>The newest videos, newest first, at most max (0 for all); null without access</summary>
+        /// <param name="max">The most videos to return, or 0 for all</param>
+        /// <returns>The videos, newest first, or null without access to the library</returns>
         Task<IReadOnlyList<LibraryVideo>> GetRecentVideosAsync(int max);
 
         /// <summary>Open a video to read its frames and sound; null if it can't be read (e.g. only in the cloud)</summary>
+        /// <param name="id">The video's id in the library</param>
+        /// <param name="cancel">Cancels opening it</param>
+        /// <returns>The video's reader, or null if it can't be read</returns>
         Task<ILibraryVideoReader> OpenAsync(string id, CancellationToken cancel);
     }
 
@@ -113,18 +126,26 @@ namespace Emgu.LiteRT.LM.Chat
     public interface IVideoIndexStore
     {
         /// <summary>Every indexed video</summary>
+        /// <returns>The videos' entries</returns>
         Task<IReadOnlyList<ChatVideoEntry>> GetVideoEntriesAsync();
 
         /// <summary>Every indexed window</summary>
+        /// <returns>The windows, of every video</returns>
         Task<IReadOnlyList<ChatVideoWindow>> GetVideoWindowsAsync();
 
         /// <summary>Save a video's entry and windows, replacing what it had</summary>
+        /// <param name="entry">The video's entry</param>
+        /// <param name="windows">Its windows</param>
+        /// <returns>A task that completes when the video is saved</returns>
         Task SaveVideoAsync(ChatVideoEntry entry, IReadOnlyList<ChatVideoWindow> windows);
 
         /// <summary>Remove videos and their windows</summary>
+        /// <param name="videoIds">The ids of the videos to remove</param>
+        /// <returns>A task that completes when they are removed</returns>
         Task DeleteVideosAsync(IEnumerable<string> videoIds);
 
         /// <summary>Remove everything</summary>
+        /// <returns>A task that completes when the index is empty</returns>
         Task ClearVideoIndexAsync();
     }
 
@@ -183,6 +204,8 @@ namespace Emgu.LiteRT.LM.Chat
         private Dictionary<string, List<(VideoWindow Window, float[] Embedding)>> _windows;
 
         /// <summary>Create the index over a store and a library.</summary>
+        /// <param name="store">Where the index is saved; not null</param>
+        /// <param name="library">The device's videos; not null</param>
         public VideoLibraryIndex(IVideoIndexStore store, IVideoLibrarySource library)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -208,6 +231,7 @@ namespace Emgu.LiteRT.LM.Chat
         public bool IsIndexing { get; private set; }
 
         /// <summary>Read the saved index, once.</summary>
+        /// <returns>A task that completes when the saved index is read</returns>
         public async Task LoadAsync()
         {
             lock (_lock)
@@ -242,6 +266,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="status">Told the progress ("Indexing video 3 of 20"), or null</param>
         /// <param name="cancel">Stops between windows</param>
         /// <param name="waitForWork">Waited before each video (e.g. for a charger), or null</param>
+        /// <returns>A task that completes when the indexing is done</returns>
         public async Task IndexAsync(EmbeddingModel model, string modelName,
             Func<Func<float[]>, CancellationToken, Task<float[]>> runEmbedding, int maxVideos, Action<string> status,
             CancellationToken cancel, Func<CancellationToken, Task> waitForWork = null)
@@ -386,6 +411,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="from">Taken from (inclusive), or null</param>
         /// <param name="to">Taken before (exclusive), or null</param>
         /// <param name="cancel">Stops waiting for the model</param>
+        /// <returns>The videos found, best first, each with its best moments</returns>
         public Task<List<VideoLibraryMatch>> SearchAsync(EmbeddingModel model, string modelName,
             Func<CancellationToken, Task<IDisposable>> enterSearch, string description, DateTime? from, DateTime? to,
             CancellationToken cancel) =>
@@ -403,6 +429,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="from">Taken from (inclusive), or null</param>
         /// <param name="to">Taken before (exclusive), or null</param>
         /// <param name="cancel">Stops waiting for the model</param>
+        /// <returns>The videos found, best first, each with its best moments</returns>
         public async Task<List<VideoLibraryMatch>> SearchAsync(EmbeddingModel model, string modelName,
             Func<CancellationToken, Task<IDisposable>> enterSearch, IReadOnlyList<string> descriptions, DateTime? from, DateTime? to,
             CancellationToken cancel)
@@ -439,6 +466,10 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>Rank indexed videos against one query's embedding (see the overload for several).</summary>
+        /// <param name="candidates">The indexed videos to rank</param>
+        /// <param name="query">The request's embedding</param>
+        /// <param name="baseline">The baseline's embedding</param>
+        /// <returns>The videos to show, best first, each with its best moments; empty when no video stands out</returns>
         public List<VideoLibraryMatch> Rank(List<ChatVideoEntry> candidates, float[] query, float[] baseline) =>
             Rank(candidates, new[] { query }, baseline);
 
@@ -446,6 +477,10 @@ namespace Emgu.LiteRT.LM.Chat
         /// Rank indexed videos' windows against a query's and the baseline's embeddings: the videos to show, best first,
         /// with their best moments.
         /// </summary>
+        /// <param name="candidates">The indexed videos to rank</param>
+        /// <param name="queries">The embeddings of the request's wordings; a video is judged by the one it stands out most for</param>
+        /// <param name="baseline">The baseline's embedding</param>
+        /// <returns>The videos to show, best first, each with its best moments; empty when no video stands out</returns>
         public List<VideoLibraryMatch> Rank(List<ChatVideoEntry> candidates, IReadOnlyList<float[]> queries, float[] baseline)
         {
             var scores = new List<float>();
@@ -493,6 +528,8 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>The windows of an indexed video (for tests and the card).</summary>
+        /// <param name="videoId">The video's id</param>
+        /// <returns>The windows; empty if the video isn't indexed</returns>
         public IReadOnlyList<VideoWindow> WindowsOf(string videoId)
         {
             lock (_lock)
@@ -500,6 +537,8 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>An indexed video's entry, or null.</summary>
+        /// <param name="videoId">The video's id</param>
+        /// <returns>The entry, or null if the video isn't indexed</returns>
         public ChatVideoEntry EntryOf(string videoId)
         {
             lock (_lock)
@@ -507,6 +546,7 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>Forget the index (the store too).</summary>
+        /// <returns>A task that completes when the index is empty</returns>
         public async Task ClearAsync()
         {
             await _store.ClearVideoIndexAsync().ConfigureAwait(false);
@@ -521,6 +561,8 @@ namespace Emgu.LiteRT.LM.Chat
         private static VideoWindow ToWindow(long start, long end) => new VideoWindow(start, end, new[] { start + (end - start) / 2 });
 
         /// <summary>Floats as their bytes.</summary>
+        /// <param name="values">The floats; not null</param>
+        /// <returns>Their bytes, four for each float</returns>
         public static byte[] ToBytes(float[] values)
         {
             var bytes = new byte[values.Length * sizeof(float)];
@@ -529,6 +571,8 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>Bytes as floats.</summary>
+        /// <param name="bytes">The bytes, four for each float; or null</param>
+        /// <returns>The floats; empty for null or fewer than four bytes</returns>
         public static float[] ToFloats(byte[] bytes)
         {
             var values = new float[(bytes?.Length ?? 0) / sizeof(float)];
@@ -576,9 +620,12 @@ namespace Emgu.LiteRT.LM.Chat
         public List<ChatFoundVideo> Videos { get; set; } = new List<ChatFoundVideo>();
 
         /// <summary>As JSON (UTF-8).</summary>
+        /// <returns>The JSON's UTF-8 bytes</returns>
         public byte[] ToJson() => JsonSerializer.SerializeToUtf8Bytes(this);
 
         /// <summary>From ToJson's bytes, or null.</summary>
+        /// <param name="json">The bytes <see cref="ToJson"/> gave</param>
+        /// <returns>The found videos, or null if the bytes are null, empty or not that JSON</returns>
         public static ChatFoundVideos FromJson(byte[] json)
         {
             if (json == null || json.Length == 0)
@@ -624,6 +671,10 @@ namespace Emgu.LiteRT.LM.Chat
         public const int MaxResults = 6;
 
         /// <summary>Which videos to show, best first, by photos' rules (<see cref="ChatPhotos.SelectMatches"/>) with <see cref="MinLift"/>.</summary>
+        /// <param name="scores">Each video's similarity to the request</param>
+        /// <param name="baselineScores">Each video's similarity to the baseline, one for each of <paramref name="scores"/></param>
+        /// <param name="maxResults">The most to return</param>
+        /// <returns>The indexes of the videos to show in <paramref name="scores"/>, best first; empty when no video stands out</returns>
         public static List<int> SelectMatches(IReadOnlyList<float> scores, IReadOnlyList<float> baselineScores, int maxResults = MaxResults)
         {
             if (scores == null)
@@ -653,6 +704,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="indexed">How many videos are indexed</param>
         /// <param name="total">How many there are to index</param>
         /// <param name="now">Now, for "3 days ago"</param>
+        /// <returns>The text for the model; it says that no video matches when none was found</returns>
         public static string Reply(string request, IReadOnlyList<ChatFoundVideo> found, int indexed, int total, DateTime now)
         {
             string partial = indexed < total
@@ -670,6 +722,9 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>"“IMG_0042.MOV”, taken 3 days ago, 01:20 long, best at 00:40" - a video for the model.</summary>
+        /// <param name="video">The video found</param>
+        /// <param name="now">Now, for "3 days ago"</param>
+        /// <returns>The description: the name if it has one, when it was taken, its length and its best moment</returns>
         public static string Describe(ChatFoundVideo video, DateTime now)
         {
             string name = String.IsNullOrWhiteSpace(video.Name) ? string.Empty : "“" + video.Name + "”, ";
@@ -678,6 +733,9 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>"today", "yesterday", "3 days ago", "on 12 May 2025".</summary>
+        /// <param name="takenUtc">When the video was taken (a UTC time is converted to local time)</param>
+        /// <param name="now">The current local time</param>
+        /// <returns>"today", "yesterday", the number of days for less than a week, else "on" and the date</returns>
         public static string Ago(DateTime takenUtc, DateTime now)
         {
             DateTime taken = takenUtc.Kind == DateTimeKind.Utc ? takenUtc.ToLocalTime() : takenUtc;

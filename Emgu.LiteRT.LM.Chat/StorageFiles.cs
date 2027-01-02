@@ -21,6 +21,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <summary>True when the path is inside the root (not the root itself).</summary>
         /// <param name="root">The root folder</param>
         /// <param name="path">The path</param>
+        /// <returns>True if the path is inside the root; false for the root itself and for a path outside it</returns>
         public static bool IsWithin(string root, string path)
         {
             string parent = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -29,6 +30,7 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>A model's files: the model, its partial download and markers, and its CPU/GPU caches beside it.</summary>
         /// <param name="model">The model file's path</param>
+        /// <returns>The files' paths; empty when the model's folder isn't there</returns>
         public static List<string> ModelFiles(string model)
         {
             string folder = Path.GetDirectoryName(Path.GetFullPath(model));
@@ -50,6 +52,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// 220 MB for Gemma 4 E2B, 390 MB for E4B), when there; not links.
         /// </summary>
         /// <param name="model">The model file</param>
+        /// <returns>The folders' paths; empty when the model has none</returns>
         public static List<string> ModelCacheFolders(string model)
         {
             string folder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(model)), Path.GetFileNameWithoutExtension(model) + "_tensorrt_rtx");
@@ -59,6 +62,7 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>The size of a file, or of a folder's contents; 0 for a link or nothing there.</summary>
         /// <param name="path">The file or folder</param>
+        /// <returns>The size in bytes</returns>
         public static long Size(string path)
         {
             try

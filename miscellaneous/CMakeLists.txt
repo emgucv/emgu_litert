@@ -15,7 +15,7 @@ IF("${MSBUILD_EXECUTABLE}" STREQUAL "")
   MESSAGE(STATUS "MSBUILD_EXECUTABLE NOT FOUND, skipping documentation projects.")
 ELSE()
   IF(HAVE_WINDESKTOP_LITE)
-    PROJECT(Emgu.TF.Lite.Document)
+    PROJECT(Emgu.LiteRT.Document)
 
     # Emgu.LiteRT.html.shfbproj's own HelpFileFormat is "HtmlHelp1, Website", so this first
     # pass produces both the .chm and the website in one build. Emgu.LiteRT.OpenXml.shfbproj is
@@ -35,16 +35,15 @@ ELSE()
        COMMAND ${MSBUILD_EXECUTABLE} /p:Configuration=Release ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.OpenXml.shfbproj
        SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.html.shfbproj ${CMAKE_CURRENT_SOURCE_DIR}/Emgu.LiteRT.OpenXml.shfbproj
     )
-    # Both projects document the assemblies that Solution/Windows.Desktop/Emgu.LiteRT.sln builds (Directory.Build.props,
-    # DocumentationSources): keep this list the same as its csproj files. The top level CMakeLists.txt adds this folder after
-    # theirs, so IF(TARGET) sees every one this configuration builds.
+    # Both projects document the assemblies of every project in Solution/Windows.Desktop/Emgu.LiteRT.sln (Directory.Build.props,
+    # DocumentationSources) and do not build them: keep this list the same as its csproj files. The top level CMakeLists.txt
+    # adds this folder after theirs, so IF(TARGET) sees every one this configuration builds.
     FOREACH(DOCUMENTED_ASSEMBLY
-        Emgu.LiteRT.Util
-        Emgu.LiteRT
-        Emgu.TF.Lite
-        Emgu.TF.Lite.Models
-        Emgu.LiteRT.Models
-        Emgu.LiteRT.Models.CV)
+        Emgu.LiteRT.Util Emgu.LiteRT Emgu.TF.Lite Emgu.TF.Lite.Models Emgu.TF.Lite.ImageIO
+        Emgu.LiteRT.Models Emgu.LiteRT.Models.CV
+        Emgu.LiteRT.LM Emgu.LiteRT.LM.Models Emgu.LiteRT.LM.Extensions.AI
+        Emgu.LiteRT.LM.Agents Emgu.LiteRT.LM.Agents.CV Emgu.LiteRT.LM.Agents.Documents Emgu.LiteRT.LM.Agents.Mcp
+        Emgu.LiteRT.LM.Chat Emgu.LiteRT.LM.Chat.Sqlite Emgu.LiteRT.LM.Server)
       IF(TARGET ${DOCUMENTED_ASSEMBLY})
         ADD_DEPENDENCIES(${PROJECT_NAME} ${DOCUMENTED_ASSEMBLY})
       ELSE()
@@ -54,7 +53,7 @@ ELSE()
 
     INSTALL(
       FILES
-      "${CMAKE_CURRENT_SOURCE_DIR}/../Help/Emgu.TF.Lite.Documentation.chm"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../Help/Emgu.LiteRT.Documentation.chm"
       DESTINATION .
       COMPONENT emgulitert_document
       )

@@ -64,6 +64,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="now">Today, for relative dates</param>
         /// <param name="places">The places of the app's photos ("Town, Region, Country"), for recognising place names; or null</param>
         /// <param name="cameras">The cameras of the app's photos ("Google Pixel 8"), for recognising them; or null</param>
+        /// <returns>The query: what the request says about the photos' content, kind, place, dates and camera.</returns>
         public static PhotoQuery Parse(String request, DateTime now, IEnumerable<String> places = null, IEnumerable<String> cameras = null)
         {
             PhotoQuery query = new PhotoQuery();
@@ -205,6 +206,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="text">The request text.</param>
         /// <param name="now">The local date used for relative dates.</param>
         /// <param name="query">Receives the date bounds.</param>
+        /// <returns>The text without the words that gave the dates; unchanged when it has none.</returns>
         public static String ParseDates(String text, DateTime now, PhotoQuery query)
         {
             DateTime today = now.Date;

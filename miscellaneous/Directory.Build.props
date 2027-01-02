@@ -20,8 +20,8 @@
     <Name>Documentation</Name>
     <!-- SHFB properties -->
     <OutputPath>..\Help\</OutputPath>
-    <HtmlHelpName>Emgu.TF.Lite.Documentation</HtmlHelpName>
-    <ProjectSummary>Emgu TF Lite is a cross platform .Net wrapper for the Google Tensorflow Lite library. Allows Tensorflow Lite functions to be called from .NET compatible languages such as C#, VB, VC++, IronPython.</ProjectSummary>
+    <HtmlHelpName>Emgu.LiteRT.Documentation</HtmlHelpName>
+    <ProjectSummary>Emgu LiteRT is a cross platform .Net wrapper for Google's LiteRT, LiteRT-LM and TensorFlow Lite libraries. Allows LiteRT, LiteRT-LM and TensorFlow Lite functions to be called from .NET compatible languages such as C#, VB, VC++, IronPython.</ProjectSummary>
     <MissingTags>Summary, Parameter, Returns, AutoDocumentCtors, Namespace, TypeParameter</MissingTags>
     <VisibleItems>InheritedMembers, InheritedFrameworkMembers, Protected, SealedProtected, EditorBrowsableNever, NonBrowsable</VisibleItems>
     <HtmlHelp1xCompilerPath>
@@ -36,30 +36,47 @@
     </BuildLogFile>
     <CppCommentsFixup>False</CppCommentsFixup>
     <FrameworkVersion>.NET Core/.NET Standard/.NET 5.0+</FrameworkVersion>
-    <HelpTitle>Emgu TF Lite Library Documentation</HelpTitle>
+    <HelpTitle>Emgu LiteRT Library Documentation</HelpTitle>
     <CopyrightText>$([System.DateTime]::Now.ToString(yyyy)) Emgu Corporation, All Rights Reserved,</CopyrightText>
     <FeedbackEMailAddress>support%40emgu.com</FeedbackEMailAddress>
     <HeaderText>https://www.emgu.com</HeaderText>
-    <FooterText>For questions and discussions please visit https://github.com/emgucv/emgutf/issues</FooterText>
+    <FooterText>For questions and discussions please visit https://github.com/emgucv/emgu_litert/issues</FooterText>
     <DocumentationSources>
       <!-- Emgu.LiteRT.Util and Emgu.LiteRT are in this solution (Solution/Windows.Desktop/Emgu.LiteRT.sln)
            alongside the four projects that were already here: Emgu.LiteRT.Models/.Models.CV's doc comments
            <see cref=".."/> into those two (DisposableObject, UnmanagedObject, DownloadableFile,
            TensorBuffer, HwAccelerators, GpuPrecision...), and without them in the solution Sandcastle
-           can't resolve those links (BE0066 ResolveReferenceLinksComponent "Unknown reference link target"). -->
+           can't resolve those links (BE0066 ResolveReferenceLinksComponent "Unknown reference link target").
+           Every library project with a NetStandard build is in the solution (2027-01-01: Emgu.TF.Lite.ImageIO and the
+           Emgu.LiteRT.LM.* libraries were added); the MAUI libraries are not. A namespace a new project adds needs a
+           NamespaceSummaryItem below. -->
       <DocumentationSource sourceFile="..\Solution\Windows.Desktop\Emgu.LiteRT.sln" />
     </DocumentationSources>
     <NamespaceSummaries>
-      <NamespaceSummaryItem name="(global)" isDocumented="True">Emgu LiteRT is a cross platform .Net wrapper for Google's LiteRT and TensorFlow Lite libraries. Allows LiteRT and TensorFlow Lite functions to be called from .NET compatible languages such as C#, VB, VC++, IronPython.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu" isDocumented="True">Root namespace for class and functions implemented by Emgu Corporation</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.TF.Lite" isDocumented="True">Managed wrapper (Interpreter, Tensor, TfLiteInvoke) over the TensorFlow Lite C API, exposed through the tfliteextern native library.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.TF.Lite.Models" isDocumented="True">High-level pre-built model helpers (MobileNet, COCO SSD, etc.) that download weights and run inference, built on the Emgu.TF.Lite Interpreter API.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.TF.Lite.ImageIO" isDocumented="True">Image loading helpers (NativeImageIO, JpegData) for decoding images into tensors.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.LiteRT" isDocumented="True">Managed wrapper (Model, CompiledModel, Environment, TensorBuffer) over LiteRT's own libLiteRt C API.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.LiteRT.Util" isDocumented="True">Base classes (UnmanagedObject, DisposableObject) and shared utilities (Annotation, DownloadableFile, FileDownloadManager) used across the Emgu LiteRT libraries.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.LiteRT.Models" isDocumented="True">Ready-made models on LiteRT's CompiledModel API: MobileNet, COCO SSD, YOLOX, PicoDet, D-FINE, MediaPipe hands/pose/face/holistic trackers and gesture/exercise classifiers, YAMNet, Z-Image-Turbo, PP-OCR and the speech models.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.LiteRT.LM" isDocumented="True">Managed wrapper (EngineSettings, Engine, Session, Conversation) over LiteRT-LM's C API for running on-device language models.</NamespaceSummaryItem>
-<NamespaceSummaryItem name="Emgu.LiteRT.LM.Models" isDocumented="True">Ready-to-use language models (Qwen3, Qwen3.5, Gemma 4) and chat helpers (Chat, ChatMessage, ChatAttachment) built on Emgu.LiteRT.LM.</NamespaceSummaryItem></NamespaceSummaries>
+      <NamespaceSummaryItem name="(global)" isDocumented="True">Emgu LiteRT is a cross platform .Net wrapper for Google's LiteRT, LiteRT-LM and TensorFlow Lite libraries. Allows LiteRT, LiteRT-LM and TensorFlow Lite functions to be called from .NET compatible languages such as C#, VB, VC++, IronPython.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu" isDocumented="True">Root namespace for class and functions implemented by Emgu Corporation</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT" isDocumented="True">Managed wrapper (Model, CompiledModel, Environment, TensorBuffer) over LiteRT's own libLiteRt C API.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.Util" isDocumented="True">Base classes (UnmanagedObject, DisposableObject) and shared utilities (Annotation, DownloadableFile, FileDownloadManager) used across the Emgu LiteRT libraries.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.Models" isDocumented="True">Ready-made models on LiteRT's CompiledModel API: MobileNet, COCO SSD, YOLOX, PicoDet, D-FINE, MediaPipe hands/pose/face/holistic trackers and gesture/exercise classifiers, YAMNet, Z-Image-Turbo, PP-OCR and the speech models. The Emgu.LiteRT.Models.CV assembly adds the vision models that take Emgu CV Mats to this namespace.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM" isDocumented="True">Managed wrapper (EngineSettings, Engine, Session, Conversation, EmbeddingEngine) over LiteRT-LM's C API for running on-device language and embedding models, and speech recognition, text to image and text to speech through the omniextern native library.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Models" isDocumented="True">Ready-to-use language, embedding, speech recognition, text-to-image and text-to-speech models (Qwen3, Qwen3.5, Gemma 4, MedGemma 2, EmbeddingGemma 2, Parakeet-TDT, Qwen3-ASR, Bonsai Image, FLUX.2-klein, Kokoro) and chat helpers (Chat, ChatMessage, ChatAttachment) built on Emgu.LiteRT.LM.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Extensions.AI" isDocumented="True">Microsoft.Extensions.AI adapters over the language models: an IChatClient (LiteRtLmChatClient) and an embedding generator (LiteRtLmEmbeddingGenerator).</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents" isDocumented="True">The chat agent's reusable tools and the logic behind them: calculator, unit conversion, weather, goals, memory, scheduled tasks, device actions, meeting notes and homework checking.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Audio" isDocumented="True">Sound monitoring for the agent: sound sources, voice activity detection, speech segmenting, sound events and alert sounds.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Code" isDocumented="True">Tools for a coding agent: reading, searching and editing files and running commands inside a sandboxed workspace (CodeTools, CommandRunner, WorkspaceSandbox).</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Documents" isDocumented="True">Reading PDF, Word and text files (DocumentReader) and searching saved passages (DocumentLibrarySearch).</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Events" isDocumented="True">Camera monitors: visual conditions, the events they raise, the actions run on an event and the captures they save.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Skills" isDocumented="True">Groups of related agent tools offered to the model together (core tools, web, memory, goals, scheduled tasks).</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Vision" isDocumented="True">Visual agents that describe what a camera frame shows (objects, faces, hands, poses) for the language model. The Emgu.LiteRT.LM.Agents.CV assembly adds the agents built on the Emgu.LiteRT.Models detectors to this namespace.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.CV" isDocumented="True">Camera support for the agent on Emgu CV: taking a snapshot, playing a file and photo effects.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Agents.Mcp" isDocumented="True">Model Context Protocol (MCP) tool servers offered to the agent as tools (McpToolServer, McpServerConfig).</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Chat" isDocumented="True">The reusable chat, without a user interface: the conversation and its context window, the model catalog, documents, photos, videos and search over saved chats.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Chat.Sqlite" isDocumented="True">Chats, agent memory, goals, tasks, documents and search indexes saved in a SQLite database (ChatHistoryStore, ChatExporter).</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.LiteRT.LM.Server" isDocumented="True">Serves the models on this device to other devices through an OpenAI-compatible HTTP API (ChatServer), with device pairing, and the clients for such a server's embeddings and images.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.TF.Lite" isDocumented="True">Managed wrapper (Interpreter, Tensor, TfLiteInvoke) over the TensorFlow Lite C API, exposed through the tfliteextern native library.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.TF.Lite.Models" isDocumented="True">High-level pre-built model helpers (MobileNet, COCO SSD, etc.) that download weights and run inference, built on the Emgu.TF.Lite Interpreter API.</NamespaceSummaryItem>
+      <NamespaceSummaryItem name="Emgu.TF.Lite.ImageIO" isDocumented="True">Image loading helpers (NativeImageIO, JpegData) for decoding images into tensors.</NamespaceSummaryItem>
+    </NamespaceSummaries>
     <PlugInConfigurations>
     </PlugInConfigurations>
     <MaximumGroupParts>2</MaximumGroupParts>

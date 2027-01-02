@@ -46,6 +46,7 @@ namespace Emgu.LiteRT.LM.Server
     public interface IServerTokenStore
     {
         /// <summary>The paired devices.</summary>
+        /// <returns>The devices that were kept</returns>
         IList<PairedDevice> Load();
 
         /// <summary>Keep the paired devices.</summary>
@@ -59,6 +60,7 @@ namespace Emgu.LiteRT.LM.Server
         private List<PairedDevice> _devices = new List<PairedDevice>();
 
         /// <inheritdoc/>
+        /// <returns>A copy of the list of paired devices</returns>
         public IList<PairedDevice> Load() => _devices.ToList();
 
         /// <inheritdoc/>
@@ -108,6 +110,7 @@ namespace Emgu.LiteRT.LM.Server
         }
 
         /// <summary>A new 6-digit code for pairing (the last one ends), valid for <see cref="CodeLifetime"/>.</summary>
+        /// <returns>The code: 6 digits</returns>
         public string NewCode()
         {
             lock (_lock)
@@ -148,6 +151,7 @@ namespace Emgu.LiteRT.LM.Server
         /// </summary>
         /// <param name="code">The code the device sent</param>
         /// <param name="deviceName">The device's name, e.g. "Galaxy S10"</param>
+        /// <returns>The device's token, or null for a wrong or ended code</returns>
         public string TryPair(string code, string deviceName)
         {
             string token;
@@ -178,6 +182,7 @@ namespace Emgu.LiteRT.LM.Server
 
         /// <summary>The device a token belongs to (its last use noted), or null.</summary>
         /// <param name="token">The token from the request</param>
+        /// <returns>The device, or null for a null or empty token or one of no paired device</returns>
         public PairedDevice Validate(string token)
         {
             if (string.IsNullOrEmpty(token))

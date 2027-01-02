@@ -20,6 +20,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         public override string Title => "Date, calculator and units";
 
         /// <inheritdoc/>
+        /// <returns>The date and time, calculator and unit conversion tools.</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) =>
             new AITool[] { AgentTools.CurrentDateTime(), AgentTools.Calculate(), AgentTools.ConvertUnits() };
 

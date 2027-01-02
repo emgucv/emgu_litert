@@ -44,6 +44,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         public event EventHandler<Exception> SaveFailed;
 
         /// <summary>Wait until everything given to it so far is saved (e.g. before the app closes).</summary>
+        /// <returns>A task that completes when everything given to it so far is saved</returns>
         public Task FlushAsync()
         {
             lock (_lock)

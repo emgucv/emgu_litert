@@ -17,6 +17,7 @@ public static class VisualHostCatalog
 {
     /// <summary>The camera planner's instructions for the visual agents and the alert actions. The camera switching, clip and full-resolution photo sentences are for the platforms with them (Android and iOS).</summary>
     /// <param name="cameraActions">Whether the app can switch cameras, take photos and record clips (Android and iOS)</param>
+    /// <returns>The instructions as one text, with the camera switching, clip and photo sentences only when <paramref name="cameraActions"/> is true.</returns>
     public static string PlannerInstructions(bool cameraActions) => PlannerInstructions(cameraActions, cameraActions, clipSound: true);
 
     /// <summary>
@@ -26,6 +27,7 @@ public static class VisualHostCatalog
     /// <param name="switchCameras">Whether the app switches between the back and the selfie camera</param>
     /// <param name="photosAndClips">Whether the app takes full-resolution photos and records clips</param>
     /// <param name="clipSound">Whether a clip has sound (the microphone's; not on Windows)</param>
+    /// <returns>The instructions as one text, with the camera switching, clip and photo sentences the arguments ask for.</returns>
     public static string PlannerInstructions(bool switchCameras, bool photosAndClips, bool clipSound) => VisualAgentTools.Instructions +
         " Prefer coco-ssd-mobilenet-v3 for ordinary object monitors. Use the experimental coco-yolox-nano when the user asks for YOLOX." +
         " For a hand gesture use the hand-gesture agent and pick the label that matches the user's words: thumbs up = thumb up, thumbs down = thumb down, peace sign or V sign = victory, " +
@@ -73,6 +75,7 @@ public static class VisualHostCatalog
 
     /// <summary>The play_file action: one of the app's alert sounds - the names change as the user adds some, so the descriptor is built on request.</summary>
     /// <param name="names">The sounds' names</param>
+    /// <returns>The descriptor, with the names listed in its description; it is not available when there are no sounds.</returns>
     public static VisualActionDescriptor PlayFile(IReadOnlyList<string> names) => new("play_file", "Play a sound",
         "Play one of the app's alert sounds when the alert fires: soft white noise, a lullaby, or sounds the user added. It plays once, or repeated for " +
         "`seconds` (1 to 300) - use that for a lullaby or white noise meant to go on. The volume is the device's media volume. Available sounds: " +
@@ -86,6 +89,7 @@ public static class VisualHostCatalog
 
     /// <summary>The user's own words behind a monitor, for its card: one line of text, at most 300 characters (an ellipsis if cut); null if blank.</summary>
     /// <param name="text">The request</param>
+    /// <returns>The request on one line, cut to <see cref="MaximumRequestLength"/> characters; null when it is null or blank.</returns>
     public static string CleanRequest(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
@@ -95,6 +99,7 @@ public static class VisualHostCatalog
 
     /// <summary>Which camera the user's words ask for: "front" (selfie, front-facing...), "back" (rear, back-facing, main camera...) or null. The one mentioned last wins.</summary>
     /// <param name="text">The request</param>
+    /// <returns>"front", "back", or null when the words name no camera.</returns>
     public static string CameraFacingRequest(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
@@ -131,6 +136,7 @@ public static class VisualHostCatalog
     /// <summary>The clip's length in seconds (the default if none is given) and its normalized parameters; rejects anything else.</summary>
     /// <param name="parameters">The action's parameters</param>
     /// <param name="normalized">The parameters as kept</param>
+    /// <returns>The clip's length in seconds, from <see cref="MinimumClipSeconds"/> to <see cref="MaximumClipSeconds"/>; <see cref="DefaultClipSeconds"/> when the parameters give none.</returns>
     public static int ClipSeconds(System.Text.Json.JsonElement parameters, out System.Text.Json.JsonElement normalized)
     {
         VisualActionParameters.AllowOnly(parameters, "seconds");
@@ -147,6 +153,7 @@ public static class VisualHostCatalog
 
     /// <summary>A monitor's state for the model: its id, state, status, condition and actions.</summary>
     /// <param name="monitor">The monitor</param>
+    /// <returns>One line of text with the monitor's id, state, status, condition and action ids.</returns>
     public static string MonitorResult(VisualMonitorInfo monitor) =>
         "Monitor " + monitor.Id + ": " + monitor.State + ". " + monitor.Status + ". " + monitor.Condition +
         ". Actions: " + string.Join(", ", monitor.Actions.Select(a => a.ActionId)) + ".";

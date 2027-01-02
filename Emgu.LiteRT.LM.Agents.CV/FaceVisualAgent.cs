@@ -28,12 +28,17 @@ public sealed class FaceVisualAgent : IVisualAgent
     }
 
     /// <summary>The "face-expression" agent's descriptor, with the backend in its name once prepared.</summary>
+    /// <param name="requiresPreparation">Whether the models still have to be prepared before analysis.</param>
+    /// <param name="backend">The backend the models run on, added to the name; null leaves it out.</param>
+    /// <returns>The agent's descriptor.</returns>
     public static VisualAgentDescriptor Describe(bool requiresPreparation = true, string backend = null) => new VisualAgentDescriptor(
         "face-expression", "Face expressions · MediaPipe" + (backend == null ? "" : " · LiteRT " + backend),
         new[] { "object_detection", "face_expression" }, VisualClasses.FaceClasses, requiresPreparation: requiresPreparation);
 
     /// <summary>The expressions of a face as observations of their classes, each with the box of the face's landmarks; none without a face. Their scores
     /// are scaled so each expression's threshold is 0.5, the confidence the planner passes by default.</summary>
+    /// <param name="face">The face, or null when there is none.</param>
+    /// <returns>One observation per expression the face shows; empty when the face is null.</returns>
     public static IReadOnlyList<VisualObservation> Observations(Face face) => face == null ? new List<VisualObservation>()
         : VisualFrames.Observations(FaceExpressions.Classify(face).Select(r => (r.Name, r.Score)), FaceExpressions.BoxOf(face));
 
@@ -41,10 +46,16 @@ public sealed class FaceVisualAgent : IVisualAgent
     public VisualAgentDescriptor Descriptor => Describe(!_detector.Imported, _detector.Backend);
 
     /// <inheritdoc/>
+    /// <param name="progress">Receives progress messages while the models are prepared; can be null.</param>
+    /// <param name="cancellationToken">Cancels the preparation.</param>
+    /// <returns>A task that completes when the face models are ready.</returns>
     public Task PrepareAsync(Action<string> progress, CancellationToken cancellationToken) =>
         _detector.PrepareAsync(_preferGpu, _numThreads(), progress, cancellationToken);
 
     /// <inheritdoc/>
+    /// <param name="frame">The frame to analyse; the caller keeps its pixels valid until the task completes.</param>
+    /// <param name="cancellationToken">Checked before and after the detection; a cancelled token throws.</param>
+    /// <returns>The expressions of the first face the detector returns, as observations; none when there is no face.</returns>
     public Task<VisualAnalysis> AnalyzeAsync(VisualFrame frame, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

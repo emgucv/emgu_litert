@@ -108,6 +108,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// adds its columns: <c>await connection.CreateTableAsync&lt;MyMessageRecord&gt;()</c>.
         /// </summary>
         /// <param name="connection">The database</param>
+        /// <returns>A task that completes when the tables are created</returns>
         protected virtual Task CreateTablesAsync(SQLiteAsyncConnection connection)
         {
             return Task.CompletedTask;
@@ -123,12 +124,14 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <summary>The database, opened (and its tables created) on first use.</summary>
+        /// <returns>The open connection</returns>
         public Task<SQLiteAsyncConnection> GetConnectionAsync()
         {
             return _connection.Value;
         }
 
         /// <summary>Close the database, if it was opened.</summary>
+        /// <returns>A task that completes when the database is closed</returns>
         public async Task CloseAsync()
         {
             if (_connection.IsValueCreated)
@@ -138,6 +141,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         // ---------- Chats ----------
 
         /// <summary>The saved chats, the most recently updated first (none while <see cref="IsPrivate"/>).</summary>
+        /// <returns>The chats' rows</returns>
         public async Task<List<ChatRecord>> GetChatsAsync()
         {
             if (IsPrivate)
@@ -148,6 +152,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>A saved chat, or null.</summary>
         /// <param name="chatId">Its id</param>
+        /// <returns>The chat's row; null if there is none, or while <see cref="IsPrivate"/></returns>
         public async Task<ChatRecord> GetChatAsync(int chatId)
         {
             if (IsPrivate)
@@ -176,6 +181,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <see cref="ChatMessageItem.Transcript"/>, when written down already), else "Image" or "Voice message".
         /// </summary>
         /// <param name="message">The first message</param>
+        /// <returns>The title, not shortened</returns>
         public static string TitleOf(ChatMessageItem message)
         {
             if (message != null && !string.IsNullOrWhiteSpace(message.Text))
@@ -189,6 +195,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>Delete a chat, its messages (and the app's rows: <see cref="DeletingChat"/>) and its files.</summary>
         /// <param name="chatId">The chat</param>
+        /// <returns>A task that completes when the chat is deleted</returns>
         public async Task DeleteChatAsync(int chatId)
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -308,6 +315,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// message this store didn't save or load, or while <see cref="IsPrivate"/>.
         /// </summary>
         /// <param name="message">The message</param>
+        /// <returns>A task that completes when the changes are saved</returns>
         public async Task SaveMessageChangesAsync(ChatMessageItem message)
         {
             if (message == null)
@@ -369,6 +377,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <summary>Record a saved message's language (null for unknown); nothing while <see cref="IsPrivate"/>.</summary>
         /// <param name="messageId">The message's id</param>
         /// <param name="language">A two-letter code, or null</param>
+        /// <returns>A task that completes when it is recorded</returns>
         public async Task SetLanguageAsync(int messageId, string language)
         {
             if (messageId <= 0 || IsPrivate)
@@ -381,6 +390,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <param name="messageId">The reply's id</param>
         /// <param name="language">The translation's language</param>
         /// <param name="translation">The translation</param>
+        /// <returns>A task that completes when it is recorded</returns>
         public async Task SetThinkingTranslationAsync(int messageId, string language, string translation)
         {
             if (messageId <= 0 || IsPrivate)
@@ -423,6 +433,14 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// Add one row to a chat - a message, or a step line (<see cref="ChatMessageRecord.StepRole"/>) - saving its files.
         /// For what <see cref="SaveExchangeAsync"/> doesn't do, e.g. an app's own step line.
         /// </summary>
+        /// <param name="chatId">The chat the row is added to</param>
+        /// <param name="role">The row's role: <see cref="ChatMessageRecord.UserRole"/>, <see cref="ChatMessageRecord.AssistantRole"/> or <see cref="ChatMessageRecord.StepRole"/></param>
+        /// <param name="text">The text (null is saved as empty)</param>
+        /// <param name="thinking">A reply's thinking, or null</param>
+        /// <param name="attachments">The files to save with it, each with its kind ("image", "audio", or an app's own), its media type and its bytes; or null</param>
+        /// <param name="context">What the model was given before a user message's text (e.g. document excerpts), or null</param>
+        /// <param name="transcript">A voice message's words, or null</param>
+        /// <param name="thinkingSeconds">How long a reply thought, in seconds, or null</param>
         /// <returns>The row's id</returns>
         public async Task<int> AddMessageAsync(int chatId, string role, string text, string thinking = null,
             IEnumerable<(string Kind, string MediaType, byte[] Data)> attachments = null, string context = null, string transcript = null,
@@ -442,6 +460,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <param name="chatId">The chat</param>
         /// <param name="messageId">The message (<see cref="GetMessageId"/>)</param>
         /// <param name="transcript">The words</param>
+        /// <returns>A task that completes when it is saved</returns>
         public async Task SetTranscriptAsync(int chatId, int messageId, string transcript)
         {
             if (IsPrivate || messageId <= 0 || string.IsNullOrWhiteSpace(transcript))
@@ -461,6 +480,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// </summary>
         /// <param name="chatId">The chat</param>
         /// <param name="conversation">The conversation that was compacted</param>
+        /// <returns>A task that completes when it is saved</returns>
         public Task SaveCompactionAsync(int chatId, ChatConversation conversation)
         {
             if (conversation == null)
@@ -476,6 +496,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <param name="chatId">The chat</param>
         /// <param name="summary">The summary, or null</param>
         /// <param name="upToMessageId">The last message the model no longer sees</param>
+        /// <returns>A task that completes when it is saved</returns>
         public async Task SetSummaryAsync(int chatId, string summary, int upToMessageId)
         {
             if (IsPrivate)
@@ -486,6 +507,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>The id of a message this store saved or loaded, or 0.</summary>
         /// <param name="message">The message</param>
+        /// <returns>The id, or 0 for null and for a message the store didn't save or load</returns>
         public int GetMessageId(ChatMessageItem message)
         {
             return message != null && _ids.TryGetValue(message, out SavedId saved) ? saved.Id : 0;
@@ -567,6 +589,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <summary>A chat's rows, in order (none while <see cref="IsPrivate"/>).</summary>
         /// <typeparam name="TMessage"><see cref="ChatMessageRecord"/>, or an app's record derived from it</typeparam>
         /// <param name="chatId">The chat</param>
+        /// <returns>The rows, in the order they were added</returns>
         public async Task<List<TMessage>> GetMessagesAsync<TMessage>(int chatId) where TMessage : ChatMessageRecord, new()
         {
             if (IsPrivate)
@@ -577,6 +600,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>Read a saved chat back, to show and continue it (<see cref="ChatHistory.Load"/>); null if there is none.</summary>
         /// <param name="chatId">The chat</param>
+        /// <returns>The chat's history, or null if there is no such chat</returns>
         public Task<ChatHistory> LoadAsync(int chatId)
         {
             return LoadAsync<ChatMessageRecord>(chatId);
@@ -588,6 +612,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// </summary>
         /// <typeparam name="TMessage">An app's record derived from <see cref="ChatMessageRecord"/></typeparam>
         /// <param name="chatId">The chat</param>
+        /// <returns>The chat's history, or null if there is no such chat</returns>
         public async Task<ChatHistory> LoadAsync<TMessage>(int chatId) where TMessage : ChatMessageRecord, new()
         {
             ChatRecord chat = await GetChatAsync(chatId).ConfigureAwait(false);
@@ -647,6 +672,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <summary>The files saved with a row, with their full paths.</summary>
         /// <param name="message">The row</param>
         /// <param name="includeMissing">True to include files that are no longer there</param>
+        /// <returns>The files; empty for a row that has none</returns>
         public List<ChatSavedAttachment> GetAttachments(ChatMessageRecord message, bool includeMissing = false)
         {
             var result = new List<ChatSavedAttachment>();
@@ -694,6 +720,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         // ---------- The past-chat search's index (IChatSearchStore) ----------
 
         /// <inheritdoc/>
+        /// <returns>The messages, oldest first; none while <see cref="IsPrivate"/></returns>
         public async Task<IReadOnlyList<ChatSearchMessage>> GetSearchMessagesAsync()
         {
             if (IsPrivate)
@@ -706,6 +733,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The indexed passages; none while <see cref="IsPrivate"/></returns>
         public async Task<IReadOnlyList<ChatSearchHit>> GetChatEmbeddingsAsync()
         {
             if (IsPrivate)
@@ -722,6 +750,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the passages are saved</returns>
         public async Task SaveChatEmbeddingsAsync(int messageId, IReadOnlyList<ChatSearchPassage> passages)
         {
             if (IsPrivate)
@@ -741,6 +770,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the index is deleted</returns>
         public async Task ClearChatEmbeddingsAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -748,6 +778,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The ids; none while <see cref="IsPrivate"/></returns>
         public async Task<IReadOnlyList<int>> GetChatIdsAsync()
         {
             if (IsPrivate)
@@ -760,6 +791,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>A saved document, or null (none while <see cref="IsPrivate"/>).</summary>
         /// <param name="id">Its id</param>
+        /// <returns>The document's row, or null</returns>
         public async Task<DocumentRecord> GetDocumentAsync(string id)
         {
             if (IsPrivate)
@@ -779,6 +811,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>A saved document's passages and images, in order (none while <see cref="IsPrivate"/>).</summary>
         /// <param name="id">The document</param>
+        /// <returns>The rows, in order</returns>
         public async Task<List<DocumentItemRecord>> GetDocumentItemsAsync(string id)
         {
             if (IsPrivate)
@@ -797,6 +830,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         };
 
         /// <inheritdoc/>
+        /// <returns>The passages, each with its document; none while <see cref="IsPrivate"/></returns>
         public async Task<IReadOnlyList<ChatDocumentPassage>> GetDocumentPassagesAsync(string embeddingFile)
         {
             var result = new List<ChatDocumentPassage>();
@@ -821,6 +855,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// <summary>Save a document's index, replacing an older one of the same file (nothing while <see cref="IsPrivate"/>).</summary>
         /// <param name="document">The document</param>
         /// <param name="items">Its passages and images</param>
+        /// <returns>A task that completes when the document is saved</returns>
         public async Task SaveDocumentAsync(DocumentRecord document, IEnumerable<DocumentItemRecord> items)
         {
             if (IsPrivate)
@@ -836,6 +871,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the document is saved</returns>
         public Task SaveDocumentAsync(ChatDocument document, IEnumerable<ChatDocumentItem> items) =>
             SaveDocumentAsync(new DocumentRecord
             {
@@ -847,6 +883,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
             }));
 
         /// <inheritdoc/>
+        /// <returns>The document's id, or null if the chat uses none</returns>
         public async Task<string> GetChatDocumentAsync(int chatId)
         {
             if (IsPrivate)
@@ -857,6 +894,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when it is recorded</returns>
         public async Task SetChatDocumentAsync(int chatId, string documentId)
         {
             if (IsPrivate)
@@ -869,6 +907,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when they are deleted</returns>
         public async Task DeleteUnusedDocumentsAsync(string keepId = null)
         {
             if (IsPrivate)
@@ -888,6 +927,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the document is deleted</returns>
         public async Task DeleteDocumentAsync(string id)
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -902,6 +942,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         // ---------- The photo search's index (IPhotoIndexStore) ----------
 
         /// <summary>Every indexed photo, as records.</summary>
+        /// <returns>The records</returns>
         public async Task<List<PhotoEmbeddingRecord>> GetPhotoEmbeddingRecordsAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -909,6 +950,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The indexed photos</returns>
         public async Task<IReadOnlyList<ChatPhotoEmbedding>> GetPhotoEmbeddingsAsync() =>
             (await GetPhotoEmbeddingRecordsAsync().ConfigureAwait(false)).Select(r => new ChatPhotoEmbedding
             {
@@ -919,6 +961,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
 
         /// <summary>Save a photo's embedding and details, as a record.</summary>
         /// <param name="record">The photo</param>
+        /// <returns>A task that completes when the photo is saved</returns>
         public async Task SavePhotoEmbeddingAsync(PhotoEmbeddingRecord record)
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -926,6 +969,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the photo is saved</returns>
         public Task SavePhotoEmbeddingAsync(ChatPhotoEmbedding record) => SavePhotoEmbeddingAsync(new PhotoEmbeddingRecord
         {
             EmbeddingModel = record.EmbeddingModel, PhotoId = record.PhotoId, Version = record.Version, Taken = record.Taken, VisionTokens = record.VisionTokens,
@@ -934,6 +978,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         });
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the photos are forgotten</returns>
         public async Task DeletePhotoEmbeddingsAsync(IEnumerable<string> photoIds)
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -942,6 +987,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the index is deleted</returns>
         public async Task ClearPhotoEmbeddingsAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -951,6 +997,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         // ---------- "Search my videos"' index (IVideoIndexStore) ----------
 
         /// <inheritdoc/>
+        /// <returns>The videos' entries</returns>
         public async Task<IReadOnlyList<ChatVideoEntry>> GetVideoEntriesAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -963,6 +1010,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The windows, of every video</returns>
         public async Task<IReadOnlyList<ChatVideoWindow>> GetVideoWindowsAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -973,6 +1021,9 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <param name="entry">The video's entry; not null</param>
+        /// <param name="windows">Its windows</param>
+        /// <returns>A task that completes when the video is saved</returns>
         public async Task SaveVideoAsync(ChatVideoEntry entry, IReadOnlyList<ChatVideoWindow> windows)
         {
             if (entry == null)
@@ -993,6 +1044,8 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <param name="videoIds">The ids of the videos to remove</param>
+        /// <returns>A task that completes when they are removed</returns>
         public async Task DeleteVideosAsync(IEnumerable<string> videoIds)
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -1008,6 +1061,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the index is deleted</returns>
         public async Task ClearVideoIndexAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -1018,6 +1072,9 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         // ---------- Helpers ----------
 
         /// <summary>A text on one line, at most this long (cut with "…").</summary>
+        /// <param name="text">The text; null counts as empty</param>
+        /// <param name="length">The most characters to keep, the "…" included</param>
+        /// <returns>The text with its line breaks as spaces, trimmed, and cut when it is longer</returns>
         public static string Shorten(string text, int length)
         {
             text = (text ?? string.Empty).Replace('\n', ' ').Trim();

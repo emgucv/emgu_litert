@@ -54,6 +54,9 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>Use 32-bit activations for reliable GPU multi-turn inference.</summary>
+        /// <param name="modelPath">The local path of the model file</param>
+        /// <param name="backend">The backend of the main model</param>
+        /// <returns>The engine settings, with 32-bit activations when the backend is "gpu"</returns>
         protected override EngineSettings CreateEngineSettings(String modelPath, String backend)
         {
             EngineSettings settings = base.CreateEngineSettings(modelPath, backend);

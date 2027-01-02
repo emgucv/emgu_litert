@@ -50,6 +50,9 @@ namespace Emgu.LiteRT.LM.Agents.Documents
         public const float Margin = 0.12f;
 
         /// <summary>The passages of the documents whose name contains <paramref name="documentName"/> (ignoring case); all of them for an empty name.</summary>
+        /// <param name="passages">The saved passages</param>
+        /// <param name="documentName">The name, or a part of it; null or empty for every document</param>
+        /// <returns>The matching passages; empty when no document's name contains it.</returns>
         public static IList<DocumentLibraryPassage> Named(IEnumerable<DocumentLibraryPassage> passages, string documentName)
         {
             if (string.IsNullOrWhiteSpace(documentName))
@@ -65,6 +68,7 @@ namespace Emgu.LiteRT.LM.Agents.Documents
         /// <param name="passages">The saved passages</param>
         /// <param name="query">The request's embedding (as a query)</param>
         /// <param name="budget">At most this many characters of passage text in all</param>
+        /// <returns>The passages with their scores, best first; empty when there are no passages or none scores enough.</returns>
         public static List<DocumentLibraryMatch> Rank(IEnumerable<DocumentLibraryPassage> passages, float[] query, int budget)
         {
             var scored = passages.Select(p => (Passage: p, Score: CosineSimilarity(query, p.Embedding))).OrderByDescending(p => p.Score).ToList();
@@ -96,6 +100,8 @@ namespace Emgu.LiteRT.LM.Agents.Documents
         /// <summary>
         /// The tool's result text: quoted passages in score order, each with its document and page, as data, not instructions.
         /// </summary>
+        /// <param name="found">The passages found, in score order</param>
+        /// <returns>The text for the model: a line that says what the passages are, then each passage under its document, place and score.</returns>
         public static string Format(IList<DocumentLibraryMatch> found)
         {
             StringBuilder text = new StringBuilder(

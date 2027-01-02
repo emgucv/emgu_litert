@@ -66,6 +66,8 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// The 2026-12-14 file answered right with 16-bit activations on the GPU on every platform it was tried on.
         /// </summary>
+        /// <param name="file">The model file being loaded; may be null</param>
+        /// <returns>True if the file has the SHA-256 of <see cref="ModelFile"/>; false for any other file and for null</returns>
         protected override bool Accurate16BitOnGpu(DownloadableFile file)
         {
             return file != null && file.Sha256Hash != null && String.Equals(file.Sha256Hash, ModelFile.Sha256Hash, StringComparison.OrdinalIgnoreCase);

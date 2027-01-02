@@ -138,6 +138,9 @@ namespace Emgu.LiteRT.LM
         /// it is null or empty; null for LiteRT-LM's special values (":memory", ":nocache") and a model with no path
         /// (read from a file descriptor).
         /// </summary>
+        /// <param name="modelPath">The path of the model file; null or empty for a model with no path</param>
+        /// <param name="cacheDir">The cache folder LiteRT-LM was given, or one of its special values; null or empty for the model file's folder</param>
+        /// <returns>The folder ("." for a model path with no folder in it), or null when there is none</returns>
         public static String CacheFolder(String modelPath, String cacheDir)
         {
             if (!String.IsNullOrEmpty(cacheDir))

@@ -16,6 +16,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>The length of a WAV or MPEG-4 audio file, or null when it can't be told.</summary>
         /// <param name="data">The file's bytes</param>
         /// <param name="mediaType">"audio/wav" or "audio/mp4" (others: null)</param>
+        /// <returns>The length, or null for no data, another media type or a file it can't read.</returns>
         public static TimeSpan? Of(byte[] data, string mediaType)
         {
             if (data == null) return null;

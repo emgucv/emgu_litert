@@ -10,7 +10,12 @@
   <PropertyGroup>
     <TensorflowBinaryDir>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\lib))</TensorflowBinaryDir>
 	<OutputPath>$(TensorflowBinaryDir)\Build\$(AssemblyName)\$(Platform)\$(Configuration)\</OutputPath>
+    <!-- This project also builds for iOS, Android and Mac Catalyst, whose NativeImageIO has other members. With one XML path
+         for all of them the last build won, and Sandcastle documented the .NET Standard assembly with the iOS comments
+         ("Missing <param>" for ReadImageFilesToTensor, 2027-01-01). The .NET Standard build keeps the path Sandcastle reads
+         (it evaluates the project without a target framework); the others write theirs into their own folder. -->
     <DocumentationFile>$(OutputPath)$(AssemblyName).xml</DocumentationFile>
+    <DocumentationFile Condition="'$(TargetFramework)' != '' and '$(TargetFramework)' != 'netstandard2.0'">$(OutputPath)$(TargetFramework)\$(AssemblyName).xml</DocumentationFile>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">

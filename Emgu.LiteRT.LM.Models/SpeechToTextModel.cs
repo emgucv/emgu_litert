@@ -100,6 +100,7 @@ namespace Emgu.LiteRT.LM.Models
         /// libLiteRt before LiteRT-LM v0.19.0.)</param>
         /// <param name="numThreads">The CPU threads, or 0 for the default (4)</param>
         /// <param name="cancellationToken">Cancels the download</param>
+        /// <returns>A task that completes when the files are downloaded and the model is loaded</returns>
         public async Task Init(String backend = "cpu", int numThreads = 0, CancellationToken cancellationToken = default(CancellationToken))
         {
             List<DownloadableFile> files = new List<DownloadableFile>(Files);
@@ -134,6 +135,7 @@ namespace Emgu.LiteRT.LM.Models
         /// Start recognizing a stream of audio (e.g. from the microphone): push 16 kHz mono samples to the session as
         /// they come, and process it for the text.
         /// </summary>
+        /// <returns>The new session</returns>
         public SpeechToTextSession CreateSession()
         {
             return CheckEngine().CreateSession();

@@ -33,6 +33,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="labels">Each piece's speaker (<see cref="ClusterSequence"/>)</param>
         /// <param name="seconds">How much speech each piece has</param>
         /// <param name="minSpeakerSeconds">The least speech a speaker has</param>
+        /// <returns>False when the grouping looks like noise rather than speakers; true otherwise, and for no pieces.</returns>
         public static bool IsPlausible(IReadOnlyList<int> labels, IReadOnlyList<double> seconds, double minSpeakerSeconds = MinSpeakerSeconds)
         {
             if (labels == null) throw new ArgumentNullException(nameof(labels));
@@ -52,6 +53,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="threshold">The largest centroid distance merged</param>
         /// <param name="seconds">How much speech each embedding stands for; with it, speakers with less than <paramref name="minSpeakerSeconds"/> join the nearest other</param>
         /// <param name="minSpeakerSeconds">The least speech a speaker has</param>
+        /// <returns>A speaker number for each embedding, in the embeddings' order; empty for no embeddings.</returns>
         public static int[] Cluster(IReadOnlyList<float[]> embeddings, double threshold = DefaultThreshold,
             IReadOnlyList<double> seconds = null, double minSpeakerSeconds = MinSpeakerSeconds)
         {
@@ -162,6 +164,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="seconds">How much speech each piece has</param>
         /// <param name="threshold">The largest centroid distance merged</param>
         /// <param name="turnSimilarity">How alike pieces in a row must be to be one turn</param>
+        /// <returns>A speaker number for each piece, in the pieces' order; empty for no pieces.</returns>
         public static int[] ClusterSequence(IReadOnlyList<float[]> embeddings, IReadOnlyList<double> seconds,
             double threshold = DefaultThreshold, double turnSimilarity = TurnSimilarity)
         {

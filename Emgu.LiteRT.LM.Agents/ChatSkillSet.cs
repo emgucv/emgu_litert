@@ -114,10 +114,12 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The skill with a name, or null.</summary>
         /// <param name="name">The name</param>
+        /// <returns>The first skill with that name, or null when there is none.</returns>
         public ChatSkill Find(string name) => _skills.FirstOrDefault(s => s.Name == name);
 
         /// <summary>The skill of a type, or null.</summary>
         /// <typeparam name="T">The type</typeparam>
+        /// <returns>The first skill of that type, or null when there is none.</returns>
         public T Find<T>() where T : ChatSkill => _skills.OfType<T>().FirstOrDefault();
 
         /// <summary>The router of the skills' tool groups (made again when the skills change; the groups in use are kept).</summary>
@@ -175,6 +177,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="context">The message</param>
         /// <param name="instructions">The base instructions (e.g. <see cref="DefaultInstructions"/>), or null</param>
+        /// <returns>The tools and the instructions to send with the message.</returns>
         public async Task<ChatSkillComposition> ComposeAsync(ChatMessageContext context, string instructions)
         {
             if (context == null)
@@ -245,9 +248,11 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Use a group from now on (see <see cref="ToolRouter.Activate"/>).</summary>
         /// <param name="name">The group's name</param>
+        /// <returns>True if the group wasn't in use yet; false if it was, or no group has that name.</returns>
         public bool Activate(string name) => Router.Activate(name);
 
         /// <summary>Whether a stub ended the last request so the message should be sent again (see <see cref="ToolRouter.TakeRerun"/>).</summary>
+        /// <returns>True when the message should be sent again; false otherwise, and on the next call.</returns>
         public bool TakeRerun() => _router != null && _router.TakeRerun();
 
         /// <summary>

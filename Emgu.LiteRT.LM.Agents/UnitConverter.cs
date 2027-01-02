@@ -183,6 +183,8 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// The standard symbol of a unit, e.g. "km" for "kilometres", or null if it isn't known.
         /// </summary>
+        /// <param name="unit">The unit's name or symbol</param>
+        /// <returns>The symbol, or null for an unknown unit.</returns>
         public static string Symbol(string unit)
         {
             return Find(unit)?.Name;
@@ -192,6 +194,8 @@ namespace Emgu.LiteRT.LM.Agents
         /// What a unit measures ("length", "mass", "volume", "temperature", "speed", "area", "time", "data", "energy",
         /// "pressure"), or null if it isn't known.
         /// </summary>
+        /// <param name="unit">The unit's name or symbol</param>
+        /// <returns>The kind of quantity, or null for an unknown unit.</returns>
         public static string Kind(string unit)
         {
             return Find(unit)?.Kind;

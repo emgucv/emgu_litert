@@ -102,6 +102,7 @@ public static class HomeworkLayout
     /// <summary>Whether a text starts with a question's number ("12." or "3)" and not a decimal such as "3.48").</summary>
     /// <param name="start">What a line starts with</param>
     /// <param name="number">The number</param>
+    /// <returns>True when the text starts with a question's number; false otherwise, and the number is then null.</returns>
     public static bool TryParseNumber(string start, out string number)
     {
         Match match = NumberLabel.Match(start ?? string.Empty);
@@ -112,6 +113,7 @@ public static class HomeworkLayout
     /// <summary>Whether a text starts with a part's letter ("a)" or "(b)").</summary>
     /// <param name="start">What a line starts with</param>
     /// <param name="letter">The letter</param>
+    /// <returns>True when the text starts with a part's letter; false otherwise, and the letter is then null.</returns>
     public static bool TryParsePart(string start, out string letter)
     {
         Match match = PartLabel.Match(start ?? string.Empty);

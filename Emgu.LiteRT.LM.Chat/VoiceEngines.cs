@@ -29,6 +29,8 @@ public static class VoiceEngines
     public const string SettingKey = "voice_engine";
 
     /// <summary>The settings key of the Kokoro voice chosen for a language (BCP-47, as <see cref="KokoroLanguage"/> gives it).</summary>
+    /// <param name="kokoroLanguage">The Kokoro language's tag, e.g. "en-GB"</param>
+    /// <returns>The key: "kokoro_voice_" and the tag</returns>
     public static string VoiceSettingKey(string kokoroLanguage) => "kokoro_voice_" + kokoroLanguage;
 
     /// <summary>Kokoro's languages, BCP-47 as LiteRT-LM names them, with their names to show.</summary>
@@ -47,6 +49,7 @@ public static class VoiceEngines
     /// <param name="language">The text's language (two-letter code, or a BCP-47 tag), or null for the device's</param>
     /// <param name="deviceRegion">The device's region (two letters), or null</param>
     /// <param name="deviceLanguage">The device's language (two letters), used when language is null</param>
+    /// <returns>The Kokoro language's BCP-47 tag (e.g. "en-GB"), or null when Kokoro doesn't speak the language or none is known</returns>
     public static string KokoroLanguage(string language, string deviceRegion, string deviceLanguage = null)
     {
         string tag = string.IsNullOrWhiteSpace(language) ? deviceLanguage : language;
@@ -76,20 +79,27 @@ public static class VoiceEngines
     /// <param name="choice">The user's choice</param>
     /// <param name="kokoroAvailable">Whether Kokoro can run here (its native library is in the app)</param>
     /// <param name="kokoroLanguage">The text's Kokoro language (<see cref="KokoroLanguage"/>), or null</param>
+    /// <returns>Kokoro, or the platform's voices</returns>
     public static VoiceEngine Choose(VoiceEngine choice, bool kokoroAvailable, string kokoroLanguage) =>
         choice == VoiceEngine.Kokoro && kokoroAvailable && kokoroLanguage != null ? VoiceEngine.Kokoro : VoiceEngine.System;
 
     /// <summary>The choice in a setting's value: Kokoro for "kokoro", else the platform's.</summary>
+    /// <param name="value">The setting's value, or null</param>
+    /// <returns>Kokoro for "kokoro" (in any case), else the platform's voices</returns>
     public static VoiceEngine Parse(string value) =>
         string.Equals(value, "kokoro", StringComparison.OrdinalIgnoreCase) ? VoiceEngine.Kokoro : VoiceEngine.System;
 
     /// <summary>A choice's setting value.</summary>
+    /// <param name="engine">The choice</param>
+    /// <returns>"kokoro" or "system"</returns>
     public static string ToSetting(VoiceEngine engine) => engine == VoiceEngine.Kokoro ? "kokoro" : "system";
 
     // Sentence ends: . ! ? … and the CJK ones, with what closes them (quotes, brackets).
     private static readonly Regex SentenceEnd = new Regex(@"(?<=[.!?…。！？]['""”’)\]]*)\s+|(?<=[。！？])", RegexOptions.Compiled);
 
     /// <summary>A text's sentences, in order, without empty ones.</summary>
+    /// <param name="speech">The text; null counts as empty</param>
+    /// <returns>The sentences, trimmed; none for an empty text</returns>
     public static IReadOnlyList<string> Sentences(string speech) =>
         SentenceEnd.Split(speech ?? string.Empty).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
 
@@ -104,6 +114,8 @@ public static class VoiceEngines
     /// starts), then the next sentences together, up to <see cref="PieceWeight"/> - fewer runs and fewer player starts
     /// than a piece per sentence. A longer sentence is a piece of its own; Kokoro splits it itself.
     /// </summary>
+    /// <param name="speech">The text to say; null counts as empty</param>
+    /// <returns>The pieces, in order; none for an empty text</returns>
     public static IReadOnlyList<string> SpeechPieces(string speech)
     {
         IReadOnlyList<string> sentences = Sentences(speech);

@@ -34,6 +34,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Every day at a time of day.</summary>
         /// <param name="time">The time of day</param>
+        /// <returns>The daily schedule.</returns>
         public static TaskSchedule Daily(TimeSpan time)
         {
             if (time < TimeSpan.Zero || time >= TimeSpan.FromDays(1))
@@ -44,6 +45,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>Every so many hours, the first run at a start.</summary>
         /// <param name="hours">The hours between two runs, from <see cref="MinHours"/> to <see cref="MaxHours"/></param>
         /// <param name="start">The first run (local time)</param>
+        /// <returns>The hourly schedule.</returns>
         public static TaskSchedule Every(int hours, DateTime start)
         {
             if (hours < MinHours || hours > MaxHours)
@@ -62,6 +64,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The first run after a time (local time).</summary>
         /// <param name="after">The time</param>
+        /// <returns>The time of the first run later than that time (local).</returns>
         public DateTime Next(DateTime after)
         {
             if (TimeOfDay is TimeSpan time)
@@ -77,11 +80,13 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The schedule in words: "every day at 7:00 AM", "every 6 hours".</summary>
+        /// <returns>The schedule in words.</returns>
         public string Describe() => TimeOfDay is TimeSpan time
             ? "every day at " + GoalReminders.FormatTime(time, CultureInfo.InvariantCulture)
             : "every " + Hours.ToString(CultureInfo.InvariantCulture) + " hours";
 
         /// <summary>The schedule as a line of text, for a store: "daily 07:00" or "every 6 2026-11-05T07:00:00".</summary>
+        /// <returns>The line of text.</returns>
         public string Serialize() => TimeOfDay is TimeSpan time
             ? "daily " + time.ToString(@"hh\:mm", CultureInfo.InvariantCulture)
             : "every " + Hours.ToString(CultureInfo.InvariantCulture) + " " + Start.ToString("s", CultureInfo.InvariantCulture);
@@ -154,6 +159,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The next run after a time, or null while paused.</summary>
         /// <param name="after">The time (local)</param>
+        /// <returns>The time of the next run (local), or null while the task is paused.</returns>
         public DateTime? NextRun(DateTime after) => Paused ? (DateTime?)null : Schedule.Next(after);
     }
 
@@ -163,10 +169,12 @@ namespace Emgu.LiteRT.LM.Agents
     public interface IAgentTaskStore
     {
         /// <summary>All tasks, oldest first</summary>
+        /// <returns>The tasks, oldest first; empty when there are none.</returns>
         Task<IList<ScheduledTask>> GetTasksAsync();
 
         /// <summary>A task, or null if it is gone.</summary>
         /// <param name="id">Its id</param>
+        /// <returns>The task, or null when the store has none with that id.</returns>
         Task<ScheduledTask> GetTaskAsync(string id);
 
         /// <summary>Save a new task.</summary>
@@ -176,10 +184,12 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Save a task's state: paused, its last run and result.</summary>
         /// <param name="task">The task, with its id</param>
+        /// <returns>A task that completes when the state is saved.</returns>
         Task UpdateTaskAsync(ScheduledTask task);
 
         /// <summary>Delete a task.</summary>
         /// <param name="id">Its id</param>
+        /// <returns>A task that completes when the task is deleted.</returns>
         Task DeleteTaskAsync(string id);
     }
 
@@ -201,6 +211,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="task">The task</param>
         /// <param name="now">When it runs (local time)</param>
+        /// <returns>The instructions text for this run.</returns>
         public static string Instructions(ScheduledTask task, DateTime now)
         {
             if (task == null)
@@ -218,6 +229,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>Whether to tell the user: the answer has something to say and doesn't start with <see cref="NothingToReport"/>.</summary>
         /// <param name="task">The task</param>
         /// <param name="answer">The run's answer</param>
+        /// <returns>False when the answer is empty, or when the task has a condition and the answer starts with the marker; true otherwise.</returns>
         public static bool ShouldNotify(ScheduledTask task, string answer)
         {
             string text = Plain(answer);
@@ -228,6 +240,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The notification's text: the answer's first sentences, without markup and the marker, at most <see cref="MaxNotificationLength"/> characters.</summary>
         /// <param name="answer">The run's answer</param>
+        /// <returns>The text to show, cut at a sentence or word end when the answer is longer than the limit.</returns>
         public static string NotificationText(string answer)
         {
             string text = Plain(answer);
@@ -251,6 +264,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The title of a run's saved chat: "⏰ " and the task.</summary>
         /// <param name="task">The task</param>
+        /// <returns>The title.</returns>
         public static string ChatTitle(ScheduledTask task) => "⏰ " + task.Description;
 
         private static readonly Regex SentenceEnd = new Regex(@"[.!?](?=\s|$)", RegexOptions.CultureInvariant);
@@ -388,6 +402,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="task">The task</param>
         /// <param name="now">The current local time</param>
+        /// <returns>The line: the description and schedule, then "paused" or the next run, and the last run with its result when there was one.</returns>
         public static string DescribeTask(ScheduledTask task, DateTime now)
         {
             if (task == null)

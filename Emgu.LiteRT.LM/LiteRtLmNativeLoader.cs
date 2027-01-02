@@ -36,6 +36,7 @@ namespace Emgu.LiteRT.LM
         /// <param name="baseDirectory">The folder to look in, e.g. the app's folder</param>
         /// <param name="fileName">The file, e.g. "liblitert-lm.dll"</param>
         /// <param name="architecture">The process architecture, which names the runtimes folder</param>
+        /// <returns>The path of the file that exists; null if there is none, if an argument is null or empty, or (for the runtimes folder) if the architecture has no Windows runtime identifier</returns>
         public static string FindNativeLibrary(string baseDirectory, string fileName, Architecture architecture)
         {
             if (String.IsNullOrEmpty(baseDirectory) || String.IsNullOrEmpty(fileName))

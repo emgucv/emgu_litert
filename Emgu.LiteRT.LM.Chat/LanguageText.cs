@@ -15,6 +15,7 @@ public static class LanguageText
     /// <param name="text">The text</param>
     /// <param name="maxTokens">The most tokens a piece may take</param>
     /// <param name="countTokens">Counts a text's tokens</param>
+    /// <returns>The pieces, in order</returns>
     public static List<string> SplitForTranslation(string text, int maxTokens, Func<string, int> countTokens)
     {
         var pieces = new List<string>();

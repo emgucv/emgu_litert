@@ -30,6 +30,9 @@ namespace Emgu.LiteRT.LM.Models
             get { return 4096; }
         }
 
+        /// <summary>
+        /// The model file: litert-community's Ternary-Bonsai-2-9B_int2_gpu.litertlm, pinned to a Hugging Face revision
+        /// </summary>
         public static DownloadableFile ModelFile
         {
             get
@@ -42,11 +45,17 @@ namespace Emgu.LiteRT.LM.Models
             }
         }
 
+        /// <summary>
+        /// The model file downloaded when Init is called without one: <see cref="ModelFile"/>
+        /// </summary>
         public override DownloadableFile DefaultModelFile
         {
             get { return ModelFile; }
         }
 
+        /// <summary>
+        /// True: a chat keeps one LiteRT-LM conversation open across its messages
+        /// </summary>
         public override bool SupportsMultiTurnConversation
         {
             get { return true; }
@@ -57,11 +66,20 @@ namespace Emgu.LiteRT.LM.Models
         /// </summary>
         public String VisionBackend { get; set; } = "gpu";
 
+        /// <summary>
+        /// True if chat messages may include images: when <see cref="VisionBackend"/> is not null
+        /// </summary>
         public override bool SupportsImages
         {
             get { return VisionBackend != null; }
         }
 
+        /// <summary>
+        /// Create the engine settings with the vision encoder on <see cref="VisionBackend"/> and no audio backend.
+        /// </summary>
+        /// <param name="modelPath">The local path of the model file</param>
+        /// <param name="backend">The backend of the main model</param>
+        /// <returns>The engine settings</returns>
         protected override EngineSettings CreateEngineSettings(String modelPath, String backend)
         {
             return new EngineSettings(modelPath, backend, VisionBackend, null);

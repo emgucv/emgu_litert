@@ -27,11 +27,16 @@ public sealed class HandVisualAgent : IVisualAgent
     }
 
     /// <summary>The "hand-gesture" agent's descriptor, with the backend in its name once prepared.</summary>
+    /// <param name="requiresPreparation">Whether the models still have to be prepared before analysis.</param>
+    /// <param name="backend">The backend the models run on, added to the name; null leaves it out.</param>
+    /// <returns>The agent's descriptor.</returns>
     public static VisualAgentDescriptor Describe(bool requiresPreparation = true, string backend = null) => new VisualAgentDescriptor(
         "hand-gesture", "Hand gestures · MediaPipe" + (backend == null ? "" : " · LiteRT " + backend),
         new[] { "object_detection", "hand_gestures" }, VisualClasses.Gestures, requiresPreparation: requiresPreparation);
 
     /// <summary>A recognised gesture of each hand as an observation of that class, with the hand's box (from its landmarks); "none" is not reported.</summary>
+    /// <param name="hands">The hands the detector found.</param>
+    /// <returns>One observation per hand whose gesture is one of <see cref="VisualClasses.Gestures"/>; empty when there is none.</returns>
     public static IReadOnlyList<VisualObservation> Observations(IReadOnlyList<Hand> hands)
     {
         var observations = new List<VisualObservation>();
@@ -54,10 +59,16 @@ public sealed class HandVisualAgent : IVisualAgent
     public VisualAgentDescriptor Descriptor => Describe(!_detector.Imported, _detector.Backend);
 
     /// <inheritdoc/>
+    /// <param name="progress">Receives progress messages while the models are prepared; can be null.</param>
+    /// <param name="cancellationToken">Cancels the preparation.</param>
+    /// <returns>A task that completes when the hand models are ready.</returns>
     public Task PrepareAsync(Action<string> progress, CancellationToken cancellationToken) =>
         _detector.PrepareAsync(_preferGpu, _numThreads(), progress, cancellationToken);
 
     /// <inheritdoc/>
+    /// <param name="frame">The frame to analyse; the caller keeps its pixels valid until the task completes.</param>
+    /// <param name="cancellationToken">Checked before and after the detection; a cancelled token throws.</param>
+    /// <returns>One observation per hand with a recognised gesture; none when there is no such hand.</returns>
     public Task<VisualAnalysis> AnalyzeAsync(VisualFrame frame, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

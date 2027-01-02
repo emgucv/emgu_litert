@@ -87,6 +87,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// </summary>
         /// <param name="levelDb">Its level in dBFS (0 is full scale; silence is very negative)</param>
         /// <param name="duration">How long the stretch was</param>
+        /// <returns>Whether speech started or ended with this stretch, or <see cref="VoiceActivity.None"/>.</returns>
         public VoiceActivity Process(double levelDb, TimeSpan duration)
         {
             if (double.IsNaN(levelDb) || double.IsInfinity(levelDb))
@@ -161,6 +162,9 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// <summary>
         /// The level (dBFS) of 16-bit samples: the RMS relative to full scale.
         /// </summary>
+        /// <param name="sumOfSquares">The sum of the samples' squares</param>
+        /// <param name="count">How many samples there were</param>
+        /// <returns>The level in dBFS (0 is full scale), at least -160; -160 for no samples or silence.</returns>
         public static double LevelDb(double sumOfSquares, int count)
         {
             if (count <= 0)
@@ -180,12 +184,15 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         bool IsRecording { get; }
 
         /// <summary>Start recording; false if microphone access was denied.</summary>
+        /// <returns>True when recording started; false if microphone access was denied.</returns>
         System.Threading.Tasks.Task<bool> StartAsync();
 
         /// <summary>The level (dBFS) since the last call.</summary>
+        /// <returns>The level in dBFS.</returns>
         double ReadLevelDb();
 
         /// <summary>Stop recording and return it as a 16 kHz mono WAV file.</summary>
+        /// <returns>The recording as a 16 kHz mono WAV file.</returns>
         System.Threading.Tasks.Task<byte[]> StopAsync();
     }
 
@@ -204,10 +211,12 @@ namespace Emgu.LiteRT.LM.Agents.Audio
 
         /// <summary>The pieces completed since the last call, given the reply's text so far.</summary>
         /// <param name="text">The reply's text so far</param>
+        /// <returns>The pieces to speak now, in order; empty when none is complete yet.</returns>
         public List<string> Add(string text) => Read(text ?? string.Empty, false);
 
         /// <summary>The pieces still left, given the whole reply.</summary>
         /// <param name="text">The whole reply</param>
+        /// <returns>The pieces not returned before, in order; empty when there are none.</returns>
         public List<string> Finish(string text) => Read(text ?? string.Empty, true);
 
         private List<string> Read(string text, bool final)

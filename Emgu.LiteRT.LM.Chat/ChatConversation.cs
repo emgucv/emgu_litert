@@ -440,6 +440,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <summary>
         /// The estimated part of the context window the conversation uses now, counting the messages not counted yet.
         /// </summary>
+        /// <returns>The estimated tokens in use (the messages' and the overhead's) with the size of the context window</returns>
         public async Task<ChatContextUsage> GetContextUsageAsync()
         {
             await CountTokensAsync(null);
@@ -735,6 +736,8 @@ namespace Emgu.LiteRT.LM.Chat
         /// <summary>
         /// About 3.5 characters a token: the estimate when the model's tokenizer isn't available.
         /// </summary>
+        /// <param name="text">The text to estimate; null or empty counts 0 tokens</param>
+        /// <returns>The estimated number of tokens, rounded up</returns>
         public static int ApproximateTokens(string text)
         {
             return string.IsNullOrEmpty(text) ? 0 : (int)Math.Ceiling(text.Length / 3.5);

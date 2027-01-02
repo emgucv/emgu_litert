@@ -45,6 +45,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// All memories, oldest first
         /// </summary>
+        /// <returns>The memories, oldest first; empty when there are none.</returns>
         Task<IList<AgentMemory>> GetMemoriesAsync();
 
         /// <summary>
@@ -58,6 +59,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// Delete a memory.
         /// </summary>
         /// <param name="id">Its id</param>
+        /// <returns>A task that completes when the memory is deleted.</returns>
         Task DeleteMemoryAsync(String id);
     }
 
@@ -106,6 +108,7 @@ namespace Emgu.LiteRT.LM.Agents
         public string Text { get; }
 
         /// <summary>Take the change back.</summary>
+        /// <returns>A task that completes when the change is taken back; already completed when there is nothing to undo.</returns>
         public Task UndoAsync() => _undo == null ? Task.CompletedTask : _undo();
     }
 
@@ -118,6 +121,7 @@ namespace Emgu.LiteRT.LM.Agents
         private int _nextId = 1;
 
         /// <inheritdoc />
+        /// <returns>A copy of the list of memories, in the order they were added.</returns>
         public Task<IList<AgentMemory>> GetMemoriesAsync()
         {
             lock (_memories)
@@ -138,6 +142,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <inheritdoc />
+        /// <returns>A completed task.</returns>
         public Task DeleteMemoryAsync(String id)
         {
             lock (_memories)

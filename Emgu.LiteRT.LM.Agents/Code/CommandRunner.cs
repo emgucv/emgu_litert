@@ -31,6 +31,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         public string StartError { get; set; }
 
         /// <summary>The result as the model reads it: how it ended, then the output.</summary>
+        /// <returns>The text: why the command could not start, or its exit code (or that it ran too long) followed by its output.</returns>
         public override string ToString()
         {
             var text = new StringBuilder();
@@ -73,6 +74,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="workingDirectory">The folder to run it in</param>
         /// <param name="timeoutSeconds">The time limit; the default when 0 or less, at most <see cref="MaxTimeoutSeconds"/></param>
         /// <param name="cancellationToken">Stops the command</param>
+        /// <returns>How the command ended and what it wrote; a result with a start error when no command was given or it could not be started.</returns>
         public CommandResult Run(string command, string workingDirectory, int timeoutSeconds = 0, CancellationToken cancellationToken = default(CancellationToken))
         {
             if (string.IsNullOrWhiteSpace(command))

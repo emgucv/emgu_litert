@@ -148,6 +148,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <summary>The memories as rows, oldest first (none while private).</summary>
+        /// <returns>The rows</returns>
         public async Task<List<AgentMemoryRecord>> GetRecordsAsync()
         {
             if (_chats.IsPrivate) return new List<AgentMemoryRecord>();
@@ -155,6 +156,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>The memories, oldest first; none while the chats are private</returns>
         public async Task<IList<AgentMemory>> GetMemoriesAsync()
         {
             return (await GetRecordsAsync().ConfigureAwait(false))
@@ -184,6 +186,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// Forget a memory; nothing happens while private, or if the id isn't a memory's.
         /// </summary>
         /// <param name="id">Its id (<see cref="AgentMemory.Id"/>)</param>
+        /// <returns>A task that completes when the memory is deleted</returns>
         public async Task DeleteMemoryAsync(string id)
         {
             if (_chats.IsPrivate || !int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int row)) return;
@@ -228,6 +231,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         private static int GoalId(string id) => int.Parse(id, CultureInfo.InvariantCulture);
 
         /// <inheritdoc />
+        /// <returns>The goals, oldest first; none while the chats are private</returns>
         public async Task<IList<AgentGoal>> GetGoalsAsync()
         {
             if (_chats.IsPrivate) return new List<AgentGoal>();
@@ -246,6 +250,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>A task that completes when the goal is updated</returns>
         public async Task UpdateGoalAsync(AgentGoal goal)
         {
             if (_chats.IsPrivate) return;
@@ -256,6 +261,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>A task that completes when the goal and its progress are deleted</returns>
         public async Task DeleteGoalAsync(string id)
         {
             if (_chats.IsPrivate) return;
@@ -268,6 +274,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>The goal's progress since then, oldest first; none while the chats are private</returns>
         public async Task<IList<GoalProgress>> GetProgressAsync(string goalId, DateTime since)
         {
             if (_chats.IsPrivate) return new List<GoalProgress>();
@@ -278,6 +285,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>A task that completes when the progress is saved</returns>
         /// <exception cref="InvalidOperationException">The chats are private</exception>
         public async Task AddProgressAsync(GoalProgress progress)
         {
@@ -360,6 +368,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
             int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
 
         /// <inheritdoc />
+        /// <returns>The tasks, oldest first; none while the chats are private</returns>
         public async Task<IList<ScheduledTask>> GetTasksAsync()
         {
             if (_chats.IsPrivate) return new List<ScheduledTask>();
@@ -371,6 +380,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// A task, or null if it is gone - read while the chats are private too, for a run that is due.
         /// </summary>
         /// <param name="id">Its id</param>
+        /// <returns>The task, or null</returns>
         public async Task<ScheduledTask> GetTaskAsync(string id)
         {
             if (!TryId(id, out int taskId))
@@ -392,6 +402,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>A task that completes when the task is updated</returns>
         public async Task UpdateTaskAsync(ScheduledTask task)
         {
             if (task == null) throw new ArgumentNullException(nameof(task));
@@ -400,6 +411,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc />
+        /// <returns>A task that completes when the task is deleted</returns>
         public async Task DeleteTaskAsync(string id)
         {
             if (_chats.IsPrivate || !TryId(id, out int taskId)) return;

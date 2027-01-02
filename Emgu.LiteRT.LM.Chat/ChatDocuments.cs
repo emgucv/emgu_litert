@@ -91,10 +91,12 @@ namespace Emgu.LiteRT.LM.Chat
     {
         /// <summary>A saved document, or null.</summary>
         /// <param name="id">Its id</param>
+        /// <returns>The document, or null if none is saved with the id</returns>
         Task<ChatDocument> GetDocumentAsync(string id);
 
         /// <summary>A saved document's passages and images, in order.</summary>
         /// <param name="id">The document</param>
+        /// <returns>The passages and images, in order</returns>
         Task<IReadOnlyList<ChatDocumentItem>> GetDocumentItemsAsync(string id);
 
         /// <summary>
@@ -102,28 +104,34 @@ namespace Emgu.LiteRT.LM.Chat
         /// another embedding model (the second part of <see cref="ChatDocument.Settings"/>) are left out: their vectors can't be compared.
         /// </summary>
         /// <param name="embeddingFile">The embedding model's file</param>
+        /// <returns>The passages, each with its document</returns>
         Task<IReadOnlyList<ChatDocumentPassage>> GetDocumentPassagesAsync(string embeddingFile);
 
         /// <summary>Save a document's index, replacing an older one of the same file.</summary>
         /// <param name="document">The document</param>
         /// <param name="items">Its passages and images</param>
+        /// <returns>A task that completes when the document is saved</returns>
         Task SaveDocumentAsync(ChatDocument document, IEnumerable<ChatDocumentItem> items);
 
         /// <summary>The document a chat uses, or null.</summary>
         /// <param name="chatId">The chat</param>
+        /// <returns>The document's id, or null if the chat uses none</returns>
         Task<string> GetChatDocumentAsync(int chatId);
 
         /// <summary>Record the document a chat uses (null for none).</summary>
         /// <param name="chatId">The chat</param>
         /// <param name="documentId">The document, or null</param>
+        /// <returns>A task that completes when it is recorded</returns>
         Task SetChatDocumentAsync(int chatId, string documentId);
 
         /// <summary>Delete the documents no saved chat uses, except one (e.g. the one attached now).</summary>
         /// <param name="keepId">A document to keep, or null</param>
+        /// <returns>A task that completes when they are deleted</returns>
         Task DeleteUnusedDocumentsAsync(string keepId = null);
 
         /// <summary>Delete a document's index; the chats that used it keep their text.</summary>
         /// <param name="id">The document</param>
+        /// <returns>A task that completes when the index is deleted</returns>
         Task DeleteDocumentAsync(string id);
     }
 

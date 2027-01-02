@@ -60,6 +60,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// get_current_date_time: the local date and time, with the time zone.
         /// </summary>
+        /// <returns>The get_current_date_time tool.</returns>
         public static AIFunction CurrentDateTime()
         {
             return AIFunctionFactory.Create(
@@ -71,6 +72,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// calculate: evaluates an arithmetic expression exactly (Calculator), so the model doesn't have to.
         /// </summary>
+        /// <returns>The calculate tool.</returns>
         public static AIFunction Calculate()
         {
             return AIFunctionFactory.Create(
@@ -95,6 +97,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// convert_units: converts between units of length, mass, volume, temperature, speed, area, time, data, energy and
         /// pressure (UnitConverter), so the model doesn't have to.
         /// </summary>
+        /// <returns>The convert_units tool.</returns>
         public static AIFunction ConvertUnits()
         {
             return AIFunctionFactory.Create(
@@ -124,6 +127,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// (https://frankfurter.dev, free, no key; about 30 currencies, by ISO code - common names and symbols are mapped).
         /// </summary>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
+        /// <returns>The convert_currency tool.</returns>
         public static AIFunction ConvertCurrency(HttpClient http = null)
         {
             HttpClient client = http ?? DefaultHttpClient;
@@ -193,6 +197,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// on this device or a local network (or a redirect to one) is refused, <see cref="WebAddressGuard"/>. A client passed in is
         /// used as it is, with no such check.</param>
         /// <param name="maxLength">The most characters of text to return</param>
+        /// <returns>The read_web_page tool.</returns>
         public static AIFunction ReadWebPage(HttpClient http = null, int maxLength = 2000)
         {
             bool publicOnly = http == null;
@@ -279,6 +284,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="store">Where the facts are kept</param>
         /// <param name="onChange">Called after a fact is saved or deleted, with a way to undo it (an app shows it to the user: what the model
         /// saves can come from a page or a document it read, not from the user). Null for no notice. It may be called on any thread.</param>
+        /// <returns>The memory tools (remember and forget).</returns>
         public static IList<AIFunction> Memory(IAgentMemoryStore store, Action<AgentMemoryChange> onChange = null)
         {
             if (store == null)
@@ -302,6 +308,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="store">Where the facts are kept</param>
         /// <param name="maxLength">The most characters of facts to include</param>
+        /// <returns>The instructions; null when the store is null or has no memories.</returns>
         public static async Task<string> MemoryInstructionsAsync(IAgentMemoryStore store, int maxLength = 1200)
         {
             if (store == null)
@@ -314,6 +321,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="memories">All memories, oldest first</param>
         /// <param name="maxLength">The most characters of facts to include</param>
+        /// <returns>The latest memories that fit, oldest first; empty when there are none or the list is null.</returns>
         public static IList<AgentMemory> MemoriesForInstructions(IList<AgentMemory> memories, int maxLength = 1200)
         {
             List<AgentMemory> included = new List<AgentMemory>();
@@ -333,6 +341,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The instructions that give the agent these memories, or null if there are none.</summary>
         /// <param name="memories">The memories (MemoriesForInstructions)</param>
+        /// <returns>The instructions, with each memory as a "- " line; null when the list is null or empty.</returns>
         public static string MemoryInstructions(IList<AgentMemory> memories)
         {
             return memories == null || memories.Count == 0 ? null
@@ -349,6 +358,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="given">The memories in the agent's instructions</param>
         /// <param name="message">The user's message</param>
         /// <param name="reply">The reply</param>
+        /// <returns>The memories the reply seems to have drawn on; empty when there are none, or when the list is null or the reply is empty.</returns>
         public static IList<AgentMemory> MemoriesUsed(IEnumerable<AgentMemory> given, string message, string reply)
         {
             List<AgentMemory> used = new List<AgentMemory>();
@@ -471,6 +481,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// Tokyo, Japan (latitude 35.66, longitude 139.70).", or why it can't ("Location services are turned off.").
         /// </summary>
         /// <param name="getLocation">The app's location lookup</param>
+        /// <returns>The get_current_location tool, which answers with the text the app's lookup returns.</returns>
         public static AIFunction Location(Func<CancellationToken, Task<string>> getLocation)
         {
             if (getLocation == null)
@@ -489,6 +500,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="read">The app's clipboard access: the text, or null or empty if there is none</param>
         /// <param name="maxLength">The most characters to return</param>
+        /// <returns>The read_clipboard tool.</returns>
         public static AIFunction ReadClipboard(Func<CancellationToken, Task<string>> read, int maxLength = 3000)
         {
             if (read == null)
@@ -524,6 +536,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// count: people paste text into a message and ask for copies of things.
         /// </summary>
         /// <param name="message">The user's message</param>
+        /// <returns>True when the message asks about copied text or the clipboard; false otherwise, and for a null or empty message.</returns>
         public static bool MentionsClipboard(string message)
         {
             return !string.IsNullOrEmpty(message) && ClipboardWords.IsMatch(message);
@@ -538,6 +551,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// passed the request on faithfully.
         /// </summary>
         /// <param name="search">The app's photo search, given the request</param>
+        /// <returns>The find_photos tool, which answers with the text the app's search returns.</returns>
         public static AIFunction FindPhotos(Func<string, CancellationToken, Task<string>> search)
         {
             if (search == null)
@@ -555,6 +569,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// user and return a short text about them (their times) for the model, which doesn't see the video.
         /// </summary>
         /// <param name="search">The app's video search, given the description</param>
+        /// <returns>The find_video_moment tool, which answers with the text the app's search returns.</returns>
         public static AIFunction FindVideoMoment(Func<string, CancellationToken, Task<string>> search)
         {
             if (search == null)
@@ -571,6 +586,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// them, and when they were taken) with a search the app provides, which shows them to the user.
         /// </summary>
         /// <param name="search">Searches the videos with the request in the user's words and returns what to tell the model</param>
+        /// <returns>The find_videos tool, which answers with the text the app's search returns.</returns>
         public static AIFunction FindVideos(Func<string, CancellationToken, Task<string>> search)
         {
             if (search == null)
@@ -583,6 +599,8 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>Open a visible live camera preview using the app's camera service.</summary>
+        /// <param name="open">The app's camera service: it opens the preview and returns a short text for the model</param>
+        /// <returns>The open_camera tool, which answers with the text the camera service returns.</returns>
         public static AIFunction OpenCamera(Func<CancellationToken, Task<string>> open)
         {
             if (open == null) throw new ArgumentNullException(nameof(open));
@@ -591,6 +609,8 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>Capture a fresh camera image. The result contains image bytes, not a file path.</summary>
+        /// <param name="capture">The app's camera capture: it returns the new frame as content for the model (the image itself)</param>
+        /// <returns>The capture_camera_frame tool, which answers with what the capture returns.</returns>
         public static AIFunction CaptureCameraFrame(Func<CancellationToken, Task<IEnumerable<AIContent>>> capture)
         {
             if (capture == null) throw new ArgumentNullException(nameof(capture));
@@ -600,6 +620,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Search saved conversations using the app's local search.</summary>
         /// <param name="search">Returns excerpts with their conversation titles and dates.</param>
+        /// <returns>The search_chats tool, which answers with the text the app's search returns.</returns>
         public static AIFunction SearchChats(Func<string, CancellationToken, Task<string>> search)
         {
             if (search == null)
@@ -617,6 +638,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// model: the closest places with their addresses and distances).
         /// </summary>
         /// <param name="search">The app's place search, given what to look for and a town the user named (empty for near the user)</param>
+        /// <returns>The search_places tool, which answers with the text the app's search returns.</returns>
         public static AIFunction SearchPlaces(Func<string, string, CancellationToken, Task<string>> search)
         {
             if (search == null)
@@ -635,6 +657,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="search">The app's document search, given the request and an optional document name (null or
         /// empty for all documents)</param>
+        /// <returns>The search_documents tool, which answers with the text the app's search returns.</returns>
         public static AIFunction SearchDocuments(Func<string, string, CancellationToken, Task<string>> search)
         {
             if (search == null)
@@ -653,6 +676,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// user and returns a short text for the model, which doesn't see the new photo.
         /// </summary>
         /// <param name="blur">The app's effect, given the image reference ("image-1", or empty for the latest photo) and the strength ("light", "medium" or "strong")</param>
+        /// <returns>The blur_photo_background tool, which answers with the text the app's effect returns.</returns>
         public static AIFunction BlurPhotoBackground(Func<string, string, CancellationToken, Task<string>> blur)
         {
             if (blur == null)
@@ -672,6 +696,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// sentence is one the user can read.
         /// </summary>
         /// <param name="strength">The strength used ("light", "medium" or "strong")</param>
+        /// <returns>The result text for the model, naming the strength.</returns>
         public static string PhotoBackgroundBlurredResult(string strength)
         {
             return string.Format(CultureInfo.InvariantCulture,
@@ -686,6 +711,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// say so, and the model can call it again with a shorter one.
         /// </summary>
         /// <param name="generate">The app's image generator, given the description</param>
+        /// <returns>The generate_image tool, which answers with the text the app's generator returns.</returns>
         public static AIFunction GenerateImage(Func<string, CancellationToken, Task<string>> generate)
         {
             return GenerateImage(generate, DefaultImagePromptWords);
@@ -704,6 +730,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="generate">The app's image generator, given the description</param>
         /// <param name="maxWords">The words the description should have at most</param>
+        /// <returns>The generate_image tool, which answers with the text the app's generator returns.</returns>
         public static AIFunction GenerateImage(Func<string, CancellationToken, Task<string>> generate, int maxWords)
         {
             if (generate == null)
@@ -752,6 +779,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// for a place name (looked up with its geocoding API) or coordinates.
         /// </summary>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
+        /// <returns>The get_weather tool.</returns>
         public static AIFunction Weather(HttpClient http = null)
         {
             HttpClient client = http ?? DefaultHttpClient;
@@ -860,6 +888,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// most of the room going to the best match.
         /// </summary>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
+        /// <returns>The search_wikipedia tool.</returns>
         public static AIFunction Wikipedia(HttpClient http = null)
         {
             HttpClient client = http ?? DefaultHttpClient;
@@ -917,6 +946,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="apiKey">The Tavily API key</param>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
+        /// <returns>The search_web tool.</returns>
         public static AIFunction TavilySearch(string apiKey, HttpClient http = null)
         {
             string key = CheckKey(apiKey);
@@ -932,6 +962,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="apiKey">The Tavily API key</param>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
+        /// <returns>The read_web_page tool, reading pages through Tavily.</returns>
         public static AIFunction TavilyReadPage(string apiKey, HttpClient http = null)
         {
             string key = CheckKey(apiKey);
@@ -972,6 +1003,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// specs", "review"): "year", so pages from the past year come first; else null.
         /// </summary>
         /// <param name="query">The search's query, as the model wrote it</param>
+        /// <returns>"year" for a comparison, specs or review query that is not a news query; else null (also for an empty query).</returns>
         public static string ComparisonTimeRange(string query) =>
             !string.IsNullOrWhiteSpace(query) && NewsTimeRange(query) == null && ComparisonWords.IsMatch(query) ? "year" : null;
 
@@ -981,6 +1013,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// news, "week" for this week, else "month". A news search uses Tavily's news topic, which also dates each result.
         /// </summary>
         /// <param name="query">The search's query, as the model wrote it</param>
+        /// <returns>"day", "week" or "month" for a news query; null for an ordinary search or an empty query.</returns>
         public static string NewsTimeRange(string query)
         {
             if (string.IsNullOrWhiteSpace(query) || !NewsWords.IsMatch(query))

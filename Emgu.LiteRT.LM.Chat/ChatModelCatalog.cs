@@ -56,6 +56,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="npuAvailable">True on Windows when NVIDIA's TensorRT-RTX can run (<see cref="NvidiaTensorRt.Find"/>:
         /// the plugins, NVIDIA's DLLs, an NVIDIA driver; <c>ChatDevicePlatform.NpuAvailable</c>): Gemma 4 E2B and E4B are
         /// offered on the "npu" backend too (Gemma4's TensorRT-RTX set-up; NVIDIA's partition policy is for Gemma 4)</param>
+        /// <returns>The models offered, smallest first</returns>
         public static IList<ChatModelOption> For(ChatPlatform platform, bool lowMemory = false, bool highMemory = false, bool gpuAvailable = true,
             bool npuAvailable = false)
         {

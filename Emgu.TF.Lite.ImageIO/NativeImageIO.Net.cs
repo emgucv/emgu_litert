@@ -99,6 +99,7 @@ namespace Emgu.TF.Lite.ImageIO
         /// <param name="scale">The scale, after mean is subtracted, the scale will be used to multiply the pixel values</param>
         /// <param name="flipUpSideDown">If true, the image needs to be flipped up side down</param>
         /// <param name="swapBR">If true, will flip the Blue channel with the Red. e.g. If false, the tensor's color channel order will be RGB. If true, the tensor's color channle order will be BGR </param>
+        /// <returns>The number of bytes of data copied to the Tensor</returns>
         public static int ReadBitmapToTensor<T>(
             Bitmap bmp,
             IntPtr dest,

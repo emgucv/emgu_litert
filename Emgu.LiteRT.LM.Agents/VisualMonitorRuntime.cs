@@ -85,14 +85,22 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Publishes typed event changes without invoking a language model.</summary>
         public event Action<VisualEvent> EventOccurred;
         /// <summary>Creates a session runtime using pre-registered agents and host actions.</summary>
+        /// <param name="registry">The visual agents, registered before use.</param>
+        /// <param name="actions">The host actions, each registered under its <see cref="IVisualAction.Id"/> and taking no parameters.</param>
+        /// <param name="sourceId">The <see cref="VisualFrame.SourceId"/> of the frames this runtime accepts; frames of another source are dropped.</param>
         public VisualMonitorRuntime(VisualAgentRegistry registry, IEnumerable<IVisualAction> actions, string sourceId = "camera")
             : this(registry, VisualActionRegistry.FromActions(actions), sourceId) { }
         /// <summary>Creates a runtime with discoverable action factories and an optional host resource coordinator.</summary>
+        /// <param name="registry">The visual agents, registered before use.</param>
+        /// <param name="actions">The action factories the rules' actions are bound with.</param>
+        /// <param name="sourceId">The <see cref="VisualFrame.SourceId"/> of the frames this runtime accepts; frames of another source are dropped.</param>
+        /// <param name="actionCoordinator">Reserves host resources around each event's actions; null for none.</param>
         public VisualMonitorRuntime(VisualAgentRegistry registry, VisualActionRegistry actions, string sourceId = "camera",
             IVisualActionGroupCoordinator actionCoordinator = null)
         { _registry = registry; _actions = actions; _sourceId = sourceId; _actionCoordinator = actionCoordinator; }
 
         /// <summary>Returns a thread-safe snapshot of session rules; no camera pixels are retained.</summary>
+        /// <returns>One entry per rule, in the order they were created; empty when there are none.</returns>
         public IReadOnlyList<VisualMonitorInfo> Snapshot()
         {
             lock (_gate) return _entries.Select(Info).ToArray();
@@ -105,6 +113,12 @@ namespace Emgu.LiteRT.LM.Agents.Events
             LastEvent = e.LastEvent, LastAction = e.LastAction
         };
         /// <summary>Creates or returns an equivalent object-count rule. Rules start when the feed is visible; at most eight rules are retained.</summary>
+        /// <param name="label">The object class to watch for; the first available agent that detects it is used.</param>
+        /// <param name="minimumCount">The fewest matching objects at once, from 1 to 100.</param>
+        /// <param name="confidence">The lowest detector score that counts, from 0 to 1.</param>
+        /// <param name="actionId">The ID of the registered action to run, with empty parameters.</param>
+        /// <param name="phase">The event phase that runs the actions.</param>
+        /// <returns>A snapshot of the new rule, or of the existing rule with the same agent, condition, actions and phase.</returns>
         public VisualMonitorInfo CreateObjectMonitor(string label, int minimumCount = 1, double confidence = 0.5,
             string actionId = "play_sound", VisualEventPhase phase = VisualEventPhase.Started)
         {
@@ -113,11 +127,22 @@ namespace Emgu.LiteRT.LM.Agents.Events
             return CreateMonitor(agent.Descriptor.Id, condition, actionId, phase);
         }
         /// <summary>Binds a registered detector, custom observation predicate, event phase and registered action.</summary>
+        /// <param name="agentId">The ID of an available registered agent; an unknown or unavailable one throws.</param>
+        /// <param name="condition">The condition over the agent's observations; not null.</param>
+        /// <param name="actionId">The ID of the registered action to run, with empty parameters.</param>
+        /// <param name="phase">The event phase that runs the actions.</param>
+        /// <returns>A snapshot of the new rule, or of the existing rule with the same agent, condition, actions and phase.</returns>
         public VisualMonitorInfo CreateMonitor(string agentId, IVisualCondition condition, string actionId,
             VisualEventPhase phase = VisualEventPhase.Started)
             => CreateMonitor(agentId, condition, new[] { new VisualActionRequest(actionId, VisualActionParameters.Empty) }, phase);
 
         /// <summary>Creates an object rule with an explicit validated action set, or returns an equivalent rule.</summary>
+        /// <param name="label">The object class to watch for; the first available agent that detects it is used.</param>
+        /// <param name="actions">The actions to run: at least one, each action ID at most once, all registered and available.</param>
+        /// <param name="minimumCount">The fewest matching objects at once, from 1 to 100.</param>
+        /// <param name="confidence">The lowest detector score that counts, from 0 to 1.</param>
+        /// <param name="phase">The event phase that runs the actions.</param>
+        /// <returns>A snapshot of the new rule, or of the existing rule with the same agent, condition, actions and phase.</returns>
         public VisualMonitorInfo CreateObjectMonitor(string label, IEnumerable<VisualActionRequest> actions,
             int minimumCount = 1, double confidence = 0.5, VisualEventPhase phase = VisualEventPhase.Started)
         {
@@ -125,6 +150,11 @@ namespace Emgu.LiteRT.LM.Agents.Events
             return CreateMonitor(_registry.SelectObjects(condition.Label).Descriptor.Id, condition, actions, phase);
         }
         /// <summary>Validates and binds every action before a rule is created. Each action type is allowed once.</summary>
+        /// <param name="agentId">The ID of an available registered agent; an unknown or unavailable one throws.</param>
+        /// <param name="condition">The condition over the agent's observations; not null.</param>
+        /// <param name="actions">The actions to run: at least one, each action ID at most once, all registered and available.</param>
+        /// <param name="phase">The event phase that runs the actions.</param>
+        /// <returns>A snapshot of the new rule, or of the existing rule with the same agent, condition, actions and phase.</returns>
         public VisualMonitorInfo CreateMonitor(string agentId, IVisualCondition condition, IEnumerable<VisualActionRequest> actions,
             VisualEventPhase phase = VisualEventPhase.Started)
         {
@@ -150,6 +180,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
             Notify(); return result;
         }
         /// <summary>Explicitly pauses or resumes a rule with fresh confirmation state, canceling its previous actions.</summary>
+        /// <param name="id">The rule's ID; an unknown one throws.</param>
+        /// <param name="enabled">True to resume the rule, false to pause it.</param>
         public void SetEnabled(Guid id, bool enabled)
         {
             CancellationTokenSource old;
@@ -167,6 +199,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
             old.Cancel(); old.Dispose(); Notify();
         }
         /// <summary>Removes a rule and cancels its actions.</summary>
+        /// <param name="id">The rule's ID; an unknown one throws.</param>
         public void Remove(Guid id)
         {
             Entry entry;
@@ -185,6 +218,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
             ?? throw new ArgumentException("No monitor with ID " + id);
 
         /// <summary>Pauses work and cancels actions when hidden; resumes enabled rules with fresh state when visible.</summary>
+        /// <param name="visible">Whether the live feed is visible now; the same value as before changes nothing.</param>
         public void SetFeedVisible(bool visible)
         {
             CancellationTokenSource old;
@@ -212,6 +246,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
         }
         private static bool Runnable(Entry e) => e.Enabled && e.State != VisualMonitorState.Faulted;
         /// <summary>Transfers ownership even if dropped. No more than five frames per second are accepted.</summary>
+        /// <param name="frame">The frame; the runtime disposes it, whether it is analysed or dropped.</param>
         public void SubmitFrame(VisualFrame frame)
         {
             lock (_gate)
@@ -318,6 +353,10 @@ namespace Emgu.LiteRT.LM.Agents.Events
             finally { _modelGate.Release(); }
         }
         /// <summary>Borrow a still image until completion. Does not advance monitors or dispatch actions.</summary>
+        /// <param name="agentId">The ID of an available registered agent; an unknown or unavailable one throws.</param>
+        /// <param name="frame">The image; the caller keeps ownership and keeps it valid until the task completes.</param>
+        /// <param name="cancellationToken">Cancels the wait for the model, its preparation and the analysis.</param>
+        /// <returns>The agent's observations for the image.</returns>
         public async Task<VisualAnalysis> AnalyzeImageAsync(string agentId, VisualFrame frame, CancellationToken cancellationToken)
         {
             lock (_gate) ThrowIfDisposed();
@@ -401,6 +440,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
         private void Notify() => Changed?.Invoke();
         private void ThrowIfDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(VisualMonitorRuntime)); }
         /// <summary>Waits for currently queued work; useful for shutdown and deterministic host tests.</summary>
+        /// <returns>A task that completes when no frame or action work is left running.</returns>
         public async Task DrainAsync()
         {
             while (true)
@@ -412,6 +452,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
             }
         }
         /// <summary>Stops the session, drains work, and releases all model adapters; no work may be submitted afterward.</summary>
+        /// <returns>A task that completes when the queued work has drained and the registered agents are disposed.</returns>
         public async Task DisposeAsync()
         {
             SetFeedVisible(false);

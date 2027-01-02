@@ -21,6 +21,9 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// Create a window.
         /// </summary>
+        /// <param name="startMs">Where it starts, in milliseconds</param>
+        /// <param name="endMs">Where it ends, in milliseconds</param>
+        /// <param name="frameTimesMs">The times of its frames, in milliseconds; null for none</param>
         public VideoWindow(long startMs, long endMs, IReadOnlyList<long> frameTimesMs)
         {
             StartMs = startMs;
@@ -49,6 +52,10 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// Create a moment.
         /// </summary>
+        /// <param name="startMs">Where it starts, in milliseconds</param>
+        /// <param name="endMs">Where it ends, in milliseconds</param>
+        /// <param name="score">The best cosine similarity of its windows to the query</param>
+        /// <param name="windows">The matching windows it is made of, in time order; null for none</param>
         public VideoMoment(long startMs, long endMs, float score, IReadOnlyList<VideoWindow> windows)
         {
             StartMs = startMs;
@@ -70,6 +77,7 @@ namespace Emgu.LiteRT.LM.Models
         public IReadOnlyList<VideoWindow> Windows { get; }
 
         /// <summary>"01:04-01:08"</summary>
+        /// <returns>Its start and end times, as <see cref="VideoMomentIndex.FormatTime"/> writes them, with a hyphen between</returns>
         public override String ToString()
         {
             return VideoMomentIndex.FormatTime(StartMs) + "-" + VideoMomentIndex.FormatTime(EndMs);
@@ -186,6 +194,7 @@ namespace Emgu.LiteRT.LM.Models
         /// when there's none; null to index the frames only</param>
         /// <param name="progress">Reports the share of windows done, from 0 to 1, or null</param>
         /// <param name="cancellationToken">Stops between windows</param>
+        /// <returns>A task that completes when every window is embedded</returns>
         public Task BuildAsync(EmbeddingModel model, long durationMs,
             Func<long, CancellationToken, Task<byte[]>> frameAt,
             Func<long, long, CancellationToken, Task<short[]>> audioBetween = null,
@@ -207,6 +216,7 @@ namespace Emgu.LiteRT.LM.Models
         /// and returns its result</param>
         /// <param name="progress">Reports the share of windows done, from 0 to 1, or null</param>
         /// <param name="cancellationToken">Stops between windows</param>
+        /// <returns>A task that completes when every window is embedded</returns>
         public async Task BuildAsync(EmbeddingModel model, long durationMs,
             Func<long, CancellationToken, Task<byte[]>> frameAt,
             Func<long, long, CancellationToken, Task<short[]>> audioBetween,
@@ -317,6 +327,7 @@ namespace Emgu.LiteRT.LM.Models
         /// <param name="scored">Windows and their scores</param>
         /// <param name="topK">How many windows to keep</param>
         /// <param name="toleranceMs">The largest gap between two windows of one moment</param>
+        /// <returns>The moments, the best score first</returns>
         public static IReadOnlyList<VideoMoment> Rank(IEnumerable<KeyValuePair<VideoWindow, float>> scored, int topK = 5, long toleranceMs = 500)
         {
             List<KeyValuePair<VideoWindow, float>> top = scored
@@ -354,6 +365,12 @@ namespace Emgu.LiteRT.LM.Models
         /// framesPerWindow frame times spread from its start to its end (the middle for one frame). The last window
         /// ends with the video.
         /// </summary>
+        /// <param name="durationMs">The video's length, in milliseconds</param>
+        /// <param name="windowMs">The length of a window, in milliseconds: 2000 by default</param>
+        /// <param name="framesPerWindow">The number of frame times in each window: 2 by default</param>
+        /// <param name="overlapMs">How much a window overlaps the one before, in milliseconds; not used when strideMs is more than 0</param>
+        /// <param name="strideMs">The distance between the starts of two windows, in milliseconds (at least a second); 0 for windowMs less overlapMs</param>
+        /// <returns>The windows, in time order; none for a length of 0 or less</returns>
         public static List<VideoWindow> Split(long durationMs, int windowMs = 2000, int framesPerWindow = 2, int overlapMs = 0, int strideMs = 0)
         {
             if (windowMs <= 0) throw new ArgumentOutOfRangeException(nameof(windowMs));
@@ -375,6 +392,11 @@ namespace Emgu.LiteRT.LM.Models
         /// Split a window's 16 kHz sound into count equal, back-to-back slices, one per frame. A slice the sound doesn't
         /// reach (it ended early) is null, so the others stay with their frames.
         /// </summary>
+        /// <param name="pcm">The window's sound, 16 kHz mono samples; null or empty for none</param>
+        /// <param name="startMs">Where the window starts, in milliseconds</param>
+        /// <param name="endMs">Where the window ends, in milliseconds</param>
+        /// <param name="count">The number of slices</param>
+        /// <returns>The count slices, in order; each is null where there is no sound for it</returns>
         public static short[][] SplitAudio(short[] pcm, long startMs, long endMs, int count)
         {
             short[][] slices = new short[Math.Max(0, count)][];
@@ -397,6 +419,11 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// An upper bound of the tokens a window takes: its frames, its sound and the times and markers around them.
         /// </summary>
+        /// <param name="frames">The number of frames in the window</param>
+        /// <param name="visionTokensPerFrame">The tokens one frame takes</param>
+        /// <param name="audioSlices">The number of slices of sound in the window</param>
+        /// <param name="audioSliceSeconds">The length of one slice, in seconds; less than 0 counts as 0</param>
+        /// <returns>The upper bound, in tokens</returns>
         public static int EstimateTokens(int frames, int visionTokensPerFrame, int audioSlices, float audioSliceSeconds)
         {
             int audioTokens = (int)Math.Ceiling(audioSlices * Math.Max(0f, audioSliceSeconds) * AudioTokensPerSecond);
@@ -406,6 +433,8 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// A time as "01:05", or "1:01:05" past an hour.
         /// </summary>
+        /// <param name="ms">The time, in milliseconds; less than 0 counts as 0</param>
+        /// <returns>The time as text, its seconds rounded down</returns>
         public static String FormatTime(long ms)
         {
             long seconds = Math.Max(0, ms) / 1000;
@@ -417,6 +446,9 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// 16-bit mono samples as a WAV file's content.
         /// </summary>
+        /// <param name="samples">The 16-bit mono samples</param>
+        /// <param name="sampleRate">The sample rate, in Hz</param>
+        /// <returns>The WAV file's bytes: a 44-byte header, then the samples</returns>
         public static byte[] ToWav(short[] samples, int sampleRate)
         {
             using (MemoryStream stream = new MemoryStream(44 + samples.Length * 2))
@@ -447,6 +479,7 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// Save the index (its settings, windows and embeddings), to search the video again without indexing it.
         /// </summary>
+        /// <param name="stream">The stream to write to; it is left open</param>
         public void Save(Stream stream)
         {
             using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8, true))
@@ -480,6 +513,8 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// Load an index saved with Save.
         /// </summary>
+        /// <param name="stream">The stream to read from; it is left open</param>
+        /// <returns>The index</returns>
         public static VideoMomentIndex Load(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8, true))

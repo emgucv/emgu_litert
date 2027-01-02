@@ -54,6 +54,8 @@ public sealed class AlertSoundLibrary
     private string UserFolder => System.IO.Path.Combine(_folder, "user");
 
     /// <summary>Copy the built-in sounds out of the app package if they aren't there (a few MB; once).</summary>
+    /// <param name="token">Cancels the copy</param>
+    /// <returns>A task that completes when the built-in sounds are in the folder.</returns>
     public async Task EnsureBuiltInsAsync(CancellationToken token = default)
     {
         Directory.CreateDirectory(_folder);
@@ -79,6 +81,7 @@ public sealed class AlertSoundLibrary
     }
 
     /// <summary>The sounds that can be played now: the built-in ones that have been copied, then the user's by name.</summary>
+    /// <returns>The sounds; empty when none is there yet.</returns>
     public IReadOnlyList<AlertSound> List()
     {
         var sounds = new List<AlertSound>();
@@ -95,6 +98,7 @@ public sealed class AlertSoundLibrary
     }
 
     /// <summary>The names, for a tool's description.</summary>
+    /// <returns>The name of each sound <see cref="List()"/> gives, in the same order.</returns>
     public IReadOnlyList<string> Names() => List().Select(s => s.Name).ToArray();
 
     private static readonly HashSet<string> FillerWords = new(StringComparer.Ordinal) { "the", "a", "my", "your", "our", "sound", "sounds", "song", "music", "file", "audio", "track", "tune", "please" };
@@ -113,10 +117,14 @@ public sealed class AlertSoundLibrary
     /// The sound a name asks for: the same words, else the one whose words contain (or are contained in) the request's, else the one that shares
     /// the most words - and only if that's a clear winner. Null if nothing fits or two fit equally well.
     /// </summary>
+    /// <param name="name">What was asked for</param>
+    /// <returns>The sound, or null if nothing fits or two fit equally well.</returns>
     public AlertSound Find(string name) => Find(name, out _);
 
+    /// <summary>The sound a name asks for, as <see cref="Find(string)"/>, and when there is none the reason to tell the model.</summary>
     /// <param name="name">What was asked for</param>
     /// <param name="problem">Why null was returned: nothing like it, or which sounds it could mean</param>
+    /// <returns>The sound, or null if nothing fits or two fit equally well.</returns>
     public AlertSound Find(string name, out string problem)
     {
         problem = null;
@@ -149,6 +157,11 @@ public sealed class AlertSoundLibrary
     /// Add a sound from a stream. The name is the file's without its extension (or <paramref name="name"/>); a name already taken gets " 2", " 3"...
     /// Refuses other file types, files over <see cref="MaximumBytes"/> and a twenty-first sound.
     /// </summary>
+    /// <param name="source">The file's content</param>
+    /// <param name="fileName">The file's name: its extension tells the type, and without <paramref name="name"/> it names the sound</param>
+    /// <param name="name">The name to give the sound, or null or empty for the file's name</param>
+    /// <param name="token">Cancels the copy</param>
+    /// <returns>The sound that was added, with the name and path it got.</returns>
     public async Task<AlertSound> AddAsync(Stream source, string fileName, string name = null, CancellationToken token = default)
     {
         if (source == null) throw new ArgumentNullException(nameof(source));
@@ -199,6 +212,7 @@ public sealed class AlertSoundLibrary
     }
 
     /// <summary>Delete one of the user's sounds (the built-in ones can't be).</summary>
+    /// <param name="sound">The sound to delete; its file is removed if it is there</param>
     public void Delete(AlertSound sound)
     {
         if (sound == null) throw new ArgumentNullException(nameof(sound));

@@ -63,6 +63,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// null for "und" (undetermined) and for nothing.
         /// </summary>
         /// <param name="tag">The language tag</param>
+        /// <returns>The part of the tag before its first dash, in lower case; null for "und", null or a blank tag</returns>
         public static string TwoLetterLanguage(string tag)
         {
             if (string.IsNullOrWhiteSpace(tag) || tag == "und")

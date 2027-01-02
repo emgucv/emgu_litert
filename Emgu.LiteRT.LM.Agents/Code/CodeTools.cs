@@ -76,6 +76,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// </summary>
         /// <param name="sandbox">The workspace; every path a tool is given is resolved against it</param>
         /// <param name="runner">Runs commands, or null for a default <see cref="CommandRunner"/></param>
+        /// <returns>The tools: read_file, list_directory, search_files, edit_file, write_file and run_command.</returns>
         public static IList<AIFunction> Create(WorkspaceSandbox sandbox, CommandRunner runner = null)
         {
             if (sandbox == null)
@@ -127,6 +128,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="path">The file</param>
         /// <param name="startLine">The first line, from 1</param>
         /// <param name="endLine">The last line, or 0 for as many as fit</param>
+        /// <returns>The text for the model: the lines, each as "number | text", or why the file can't be shown.</returns>
         public static string ReadFile(WorkspaceSandbox sandbox, string path, int startLine = 1, int endLine = 0)
         {
             try
@@ -174,6 +176,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <summary>The entries of a folder (see <c>list_directory</c>).</summary>
         /// <param name="sandbox">The workspace</param>
         /// <param name="path">The folder, empty for the workspace</param>
+        /// <returns>The text for the model: the entries, folders first with a "/" after their names, or why they can't be listed.</returns>
         public static string ListDirectory(WorkspaceSandbox sandbox, string path = "")
         {
             try
@@ -217,6 +220,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="filePattern">A file name pattern such as <c>*.cs</c>, or empty</param>
         /// <param name="maxFiles">The most files to look at (<see cref="MaxSearchFiles"/>)</param>
         /// <param name="maxTime">The longest to search (<see cref="MaxSearchTime"/>)</param>
+        /// <returns>The text for the model: the matching lines with their files, or why there are none.</returns>
         public static string SearchFiles(WorkspaceSandbox sandbox, string text, string path = "", string filePattern = "",
             int maxFiles = MaxSearchFiles, TimeSpan? maxTime = null)
         {
@@ -295,6 +299,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="oldText">The text to replace</param>
         /// <param name="newText">What to put there</param>
         /// <param name="replaceAll">Whether to replace every occurrence</param>
+        /// <returns>The text for the model: what was changed, or why nothing was.</returns>
         public static string EditFile(WorkspaceSandbox sandbox, string path, string oldText, string newText, bool replaceAll = false)
         {
             if (string.IsNullOrEmpty(oldText))
@@ -381,6 +386,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="sandbox">The workspace</param>
         /// <param name="path">The file</param>
         /// <param name="content">The whole content</param>
+        /// <returns>The text for the model: what was written, or why nothing was.</returns>
         public static string WriteFile(WorkspaceSandbox sandbox, string path, string content)
         {
             try
@@ -422,6 +428,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// <param name="command">The command line</param>
         /// <param name="timeoutSeconds">The time limit, 0 for the default</param>
         /// <param name="cancellationToken">Stops the command</param>
+        /// <returns>The text for the model: how the command ended, then its output.</returns>
         public static string RunCommand(WorkspaceSandbox sandbox, CommandRunner runner, string command, int timeoutSeconds = 0, CancellationToken cancellationToken = default(CancellationToken))
         {
             return runner.Run(command, sandbox.Root, timeoutSeconds, cancellationToken).ToString();

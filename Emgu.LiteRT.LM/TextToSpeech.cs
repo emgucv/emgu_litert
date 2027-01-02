@@ -41,6 +41,8 @@ namespace Emgu.LiteRT.LM
         }
 
         /// <summary>The model's voices: those of a language (BCP-47), or all of them for null.</summary>
+        /// <param name="language">The language (BCP-47), or null for the voices of every language</param>
+        /// <returns>The voices' names</returns>
         public String[] GetVoices(String language = null)
         {
             IntPtr names;
@@ -62,6 +64,8 @@ namespace Emgu.LiteRT.LM
         }
 
         /// <summary>The model's default voice for a language (BCP-47).</summary>
+        /// <param name="language">The language, BCP-47; not null or empty</param>
+        /// <returns>The voice's name</returns>
         public String GetDefaultVoice(String language)
         {
             if (String.IsNullOrEmpty(language))

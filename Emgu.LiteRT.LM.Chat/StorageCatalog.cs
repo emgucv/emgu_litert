@@ -103,6 +103,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="cacheNames">Names its compiled-model caches start with when they are named after the model
         /// rather than the file (LiteRT-LM's speech models: "parakeet-tdt-0.6b-v3_..._.xnnpack_cache"); only cache
         /// files match</param>
+        /// <returns>The model's description, with <see cref="IsSpeech"/> set</returns>
         public static StorageModel Speech(string name, string file, IEnumerable<string> companions, string detail,
             IEnumerable<string> cacheNames = null) =>
             new StorageModel(name, file)
@@ -119,6 +120,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="file">Its model file's name in the models' folder (a .litertlm)</param>
         /// <param name="detail">What deleting it does, shown</param>
         /// <param name="cacheFolder">Its caches' folder's name in the models' folder (e.g. "bonsai-flux2-cache"), deleted with it, or null</param>
+        /// <returns>The model's description, with <see cref="IsImage"/> set</returns>
         public static StorageModel Image(string name, string file, string detail, string cacheFolder = null) =>
             new StorageModel(name, file) { IsImage = true, Detail = detail, CacheFolder = cacheFolder };
 
@@ -130,6 +132,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="file">Its model file's name in the models' folder (a .litertlm)</param>
         /// <param name="detail">What deleting it does, shown</param>
         /// <param name="cacheFolder">Its caches' folder's name in the models' folder, deleted with it, or null</param>
+        /// <returns>The model's description, with <see cref="IsVoice"/> set</returns>
         public static StorageModel Voice(string name, string file, string detail, string cacheFolder = null) =>
             new StorageModel(name, file) { IsVoice = true, Detail = detail, CacheFolder = cacheFolder };
 
@@ -240,6 +243,7 @@ namespace Emgu.LiteRT.LM.Chat
         public IReadOnlyList<StorageFolder> Folders => _folders;
 
         /// <summary>Read what is kept, with sizes.</summary>
+        /// <returns>What is kept, with its sizes</returns>
         public async Task<StorageSnapshot> ReadAsync()
         {
             var result = new StorageSnapshot();
@@ -327,6 +331,7 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>Delete an entry (the database can't be), compacting the database after a deletion in it.</summary>
         /// <param name="entry">The entry</param>
+        /// <returns>A task that completes when the entry is deleted</returns>
         public async Task DeleteAsync(StorageEntry entry)
         {
             if (entry == null)

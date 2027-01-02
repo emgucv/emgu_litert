@@ -41,6 +41,8 @@ public static class VoiceLanguages
     };
 
     /// <summary>The name of a language tag, or the tag itself if it isn't in the list.</summary>
+    /// <param name="tag">The language tag (its case doesn't matter)</param>
+    /// <returns>The language's name, or <paramref name="tag"/> if it isn't in the list</returns>
     public static string NameOf(string tag)
     {
         foreach (var language in All)
@@ -53,6 +55,9 @@ public static class VoiceLanguages
     /// The language to recognize: the one chosen, else the device's. Android's tags use a dash ("zh-CN"); a device can report
     /// an underscore or a script ("zh-Hans-CN"), made plain: language and region.
     /// </summary>
+    /// <param name="chosen">The language chosen, or null / blank for the device's</param>
+    /// <param name="device">The device's language, or null</param>
+    /// <returns>The tag as language and region ("zh-CN"), or the language alone when the tag has no region; "en-US" when neither is given</returns>
     public static string Resolve(string chosen, string device)
     {
         string tag = string.IsNullOrWhiteSpace(chosen) ? device : chosen;
@@ -75,6 +80,9 @@ public static class VoiceLanguages
     /// Whether the tag is among the languages a recognizer lists: the same tag, or - for a tag with no region - any region of
     /// the language. Case and dash/underscore don't matter.
     /// </summary>
+    /// <param name="listed">The tags the recognizer lists, or null</param>
+    /// <param name="tag">The tag to look for</param>
+    /// <returns>True if it is listed; false when it isn't, and for a null list or a blank tag</returns>
     public static bool IsListed(IEnumerable<string> listed, string tag)
     {
         if (listed == null || string.IsNullOrWhiteSpace(tag))

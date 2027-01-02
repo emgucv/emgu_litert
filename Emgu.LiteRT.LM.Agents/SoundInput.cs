@@ -20,6 +20,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         Task<bool> StartAsync();
 
         /// <summary>Stop delivering samples.</summary>
+        /// <returns>A task that completes when the source has stopped.</returns>
         Task StopAsync();
     }
 
@@ -73,6 +74,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the clip is no longer being delivered.</returns>
         public async Task StopAsync()
         {
             _cancel?.Cancel();
@@ -102,6 +104,9 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         }
 
         /// <summary>The 16 kHz samples the next <paramref name="count"/> input samples complete.</summary>
+        /// <param name="input">The input samples</param>
+        /// <param name="count">How many samples of <paramref name="input"/> to take, from its start</param>
+        /// <returns>The 16 kHz samples completed; empty when the input completed none.</returns>
         public float[] Process(float[] input, int count)
         {
             var output = new List<float>((int)(count / _ratio) + 2);

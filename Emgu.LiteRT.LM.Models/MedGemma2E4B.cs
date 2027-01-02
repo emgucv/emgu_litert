@@ -69,6 +69,8 @@ namespace Emgu.LiteRT.LM.Models
         /// Fold and a Galaxy S10 (window 4096 and 8192; on the S10 at 8192 32-bit activations did not even load), so the GPU uses
         /// LiteRT-LM's default. Only that file, found by its SHA-256. Not tried: Windows (WebGPU), the iPhone (the model does not fit).
         /// </summary>
+        /// <param name="file">The model file being loaded; may be null</param>
+        /// <returns>True if the file has the SHA-256 of <see cref="ModelFile"/>; false for any other file and for null</returns>
         protected override bool Accurate16BitOnGpu(DownloadableFile file)
         {
             return file != null && file.Sha256Hash != null && String.Equals(file.Sha256Hash, ModelFile.Sha256Hash, StringComparison.OrdinalIgnoreCase);

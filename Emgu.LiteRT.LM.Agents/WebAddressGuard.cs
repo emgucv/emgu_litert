@@ -16,6 +16,7 @@ public static class WebAddressGuard
 {
     /// <summary>Whether an address is on the public internet: not loopback, private, link-local, shared (carrier-grade NAT), multicast or reserved.</summary>
     /// <param name="address">The address</param>
+    /// <returns>True for a public address; false otherwise, and for null.</returns>
     public static bool IsPublic(IPAddress address)
     {
         if (address == null)
@@ -60,6 +61,7 @@ public static class WebAddressGuard
     /// isn't an http:// address is not cleartext.
     /// </summary>
     /// <param name="url">The address, as a full URL</param>
+    /// <returns>True for an http:// address of another device; false otherwise, and for text that isn't a full URL.</returns>
     public static bool IsCleartextToAnotherDevice(string url)
     {
         if (!Uri.TryCreate((url ?? string.Empty).Trim(), UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttp)
@@ -77,6 +79,7 @@ public static class WebAddressGuard
     /// </summary>
     /// <param name="uri">The address to be fetched</param>
     /// <param name="cancellationToken">Checked before the name lookup (the lookup itself can't be cancelled on every platform)</param>
+    /// <returns>True when every address is public; false otherwise, and for a null address or one without a host.</returns>
     public static async Task<bool> IsPublicAsync(Uri uri, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

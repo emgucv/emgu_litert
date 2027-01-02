@@ -29,6 +29,15 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         public TimeSpan Timestamp { get; }
 
         /// <summary>Validates a BGR8 buffer and transfers its ownership to this frame.</summary>
+        /// <param name="pixels">The BGR8 bytes: at least stride times height of them.</param>
+        /// <param name="width">The image's width in pixels; positive.</param>
+        /// <param name="height">The image's height in pixels; positive.</param>
+        /// <param name="stride">The bytes between the starts of adjacent rows: at least three times the width.</param>
+        /// <param name="sourceId">The source's stable identifier, such as camera or image-1; required.</param>
+        /// <param name="frameId">The frame's identifier within its source.</param>
+        /// <param name="capturedAt">The UTC capture time, for display and diagnostics.</param>
+        /// <param name="timestamp">The monotonic time within the source, used for temporal conditions.</param>
+        /// <param name="release">Called once, when the frame is disposed, to give the buffer back; null when there is nothing to release.</param>
         public VisualFrame(ReadOnlyMemory<byte> pixels, int width, int height, int stride, string sourceId,
             long frameId, DateTimeOffset capturedAt, TimeSpan timestamp, Action release = null)
         {
@@ -54,6 +63,10 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         /// <summary>Image or box height; box values are normalized.</summary>
         public double Height { get; }
         /// <summary>Creates a normalized image rectangle.</summary>
+        /// <param name="x">The left edge, normalized to [0,1].</param>
+        /// <param name="y">The top edge, normalized to [0,1].</param>
+        /// <param name="width">The width, normalized to [0,1].</param>
+        /// <param name="height">The height, normalized to [0,1].</param>
         public VisualBox(double x, double y, double width, double height)
         { X = x; Y = y; Width = width; Height = height; }
     }
@@ -74,6 +87,12 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         /// <summary>Optional tracker-local object identifier; does not imply personal identity.</summary>
         public string TrackingId { get; }
         /// <summary>Creates a typed observation with optional spatial, text, or tracking data.</summary>
+        /// <param name="kind">The observation type, such as object, face, or text.</param>
+        /// <param name="label">The canonical semantic class.</param>
+        /// <param name="confidence">The detector's score, from zero to one.</param>
+        /// <param name="box">The normalized location in the source image, or null.</param>
+        /// <param name="text">The recognized scene text, or null.</param>
+        /// <param name="trackingId">The tracker-local object identifier, or null.</param>
         public VisualObservation(string kind, string label, double confidence, VisualBox box = null,
             string text = null, string trackingId = null)
         { Kind = kind; Label = label; Confidence = confidence; Box = box; Text = text; TrackingId = trackingId; }
@@ -95,6 +114,9 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         /// <summary>Immutable collection of observations from this image.</summary>
         public IReadOnlyList<VisualObservation> Observations { get; }
         /// <summary>Copies observations and frame metadata without retaining pixel buffers.</summary>
+        /// <param name="agentId">The registered ID of the agent that made the observations.</param>
+        /// <param name="frame">The analysed frame; its source, frame ID and times are copied, not its pixels.</param>
+        /// <param name="observations">The observations, copied; none means confirmed absence.</param>
         public VisualAnalysis(string agentId, VisualFrame frame, IEnumerable<VisualObservation> observations)
         {
             AgentId = agentId; SourceId = frame.SourceId; FrameId = frame.FrameId;
@@ -121,6 +143,12 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         /// <summary>Supported image and live-frame input modes.</summary>
         public string InputModes => "image,live_frames";
         /// <summary>Describes the capabilities and preparation needs of an agent.</summary>
+        /// <param name="id">The stable identifier the registry and the monitor controls use.</param>
+        /// <param name="name">The human-readable detector name.</param>
+        /// <param name="capabilities">The supported tasks, such as object_detection; copied.</param>
+        /// <param name="objectClasses">The canonical object classes the detector can recognize; copied.</param>
+        /// <param name="available">Whether the agent can run on the host.</param>
+        /// <param name="requiresPreparation">Whether model preparation or a download is needed before analysis.</param>
         public VisualAgentDescriptor(string id, string name, IEnumerable<string> capabilities,
             IEnumerable<string> objectClasses, bool available = true, bool requiresPreparation = true)
         {
@@ -136,8 +164,14 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         /// <summary>Current capabilities and readiness metadata.</summary>
         VisualAgentDescriptor Descriptor { get; }
         /// <summary>Prepares model resources, reporting progress and honoring cancellation.</summary>
+        /// <param name="progress">Receives progress messages; can be null.</param>
+        /// <param name="cancellationToken">Cancels the preparation.</param>
+        /// <returns>A task that completes when the agent is ready to analyse.</returns>
         Task PrepareAsync(Action<string> progress, CancellationToken cancellationToken);
         /// <summary>Analyzes a borrowed frame. The caller retains its pixels until the task completes.</summary>
+        /// <param name="frame">The frame to analyse; the caller keeps its pixels valid until the task completes.</param>
+        /// <param name="cancellationToken">Cancels the analysis.</param>
+        /// <returns>The observations for the frame; an empty list means nothing was found.</returns>
         Task<VisualAnalysis> AnalyzeAsync(VisualFrame frame, CancellationToken cancellationToken);
     }
 
@@ -147,8 +181,10 @@ namespace Emgu.LiteRT.LM.Agents.Vision
         private readonly List<IVisualAgent> _agents = new List<IVisualAgent>();
         internal IEnumerable<IVisualAgent> AllAgents => _agents;
         /// <summary>Snapshots registered descriptors in registration order.</summary>
+        /// <returns>The descriptor of every registered agent, available or not, as it is at the time of the call.</returns>
         public IReadOnlyList<VisualAgentDescriptor> Describe() => _agents.Select(a => a.Descriptor).ToArray();
         /// <summary>Registers a uniquely identified agent before runtime use.</summary>
+        /// <param name="agent">The agent to add; not null, and its descriptor's ID must not be registered yet.</param>
         public void Register(IVisualAgent agent)
         {
             if (agent == null) throw new ArgumentNullException(nameof(agent));
@@ -156,9 +192,13 @@ namespace Emgu.LiteRT.LM.Agents.Vision
             _agents.Add(agent);
         }
         /// <summary>Resolves an available registered agent, or throws for an unavailable identifier.</summary>
+        /// <param name="id">The agent's ID.</param>
+        /// <returns>The agent; never null.</returns>
         public IVisualAgent Get(string id) => _agents.FirstOrDefault(a => a.Descriptor.Id == id && a.Descriptor.Available)
             ?? throw new ArgumentException("Visual agent is unavailable: " + id);
         /// <summary>Selects the first available object detector supporting the exact canonical label.</summary>
+        /// <param name="label">The canonical object class, matched exactly.</param>
+        /// <returns>The agent; never null: it throws when no available agent detects the class.</returns>
         public IVisualAgent SelectObjects(string label) => _agents.FirstOrDefault(a => a.Descriptor.Available &&
             a.Descriptor.Capabilities.Contains("object_detection") && a.Descriptor.ObjectClasses.Contains(label))
             ?? throw new ArgumentException("No available visual agent supports object class '" + label + "'. Use list_visual_agents for supported classes.");

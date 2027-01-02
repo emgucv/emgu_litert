@@ -44,6 +44,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// "Town, Region, Country", leaving out a region named like the town
         /// </summary>
+        /// <returns>The place's name.</returns>
         public override String ToString()
         {
             List<String> parts = new List<String> { Town };
@@ -82,6 +83,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="stream">The file's content</param>
         /// <param name="gzipped">True if the stream is gzip-compressed</param>
+        /// <returns>The lookup with the file's towns.</returns>
         public static PlaceLookup Load(Stream stream, bool gzipped = true)
         {
             PlaceLookup lookup = new PlaceLookup();
@@ -136,6 +138,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="latitude">The latitude, in degrees</param>
         /// <param name="longitude">The longitude, in degrees</param>
         /// <param name="maxDistanceKm">How far the town may be</param>
+        /// <returns>The town, or null if none is that near or the position isn't a valid one.</returns>
         public Place FindNearest(double latitude, double longitude, double maxDistanceKm = 75)
         {
             if (Double.IsNaN(latitude) || Double.IsNaN(longitude) || Math.Abs(latitude) > 90 || Math.Abs(longitude) > 180)
@@ -185,6 +188,11 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// The great-circle distance between two positions, in km.
         /// </summary>
+        /// <param name="lat1">The first position's latitude, in degrees</param>
+        /// <param name="lon1">The first position's longitude, in degrees</param>
+        /// <param name="lat2">The second position's latitude, in degrees</param>
+        /// <param name="lon2">The second position's longitude, in degrees</param>
+        /// <returns>The distance in kilometres.</returns>
         public static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
         {
             const double R = 6371.0088;
@@ -199,6 +207,9 @@ namespace Emgu.LiteRT.LM.Agents
         /// Whether a place name ("Paris, Île-de-France, France") contains a query ("paris", "ile de france", "France"),
         /// ignoring case, accents and punctuation.
         /// </summary>
+        /// <param name="place">The place's name</param>
+        /// <param name="query">The words to look for</param>
+        /// <returns>True when the name contains the query as whole words; false otherwise, and when either is null or empty.</returns>
         public static bool Matches(String place, String query)
         {
             if (String.IsNullOrWhiteSpace(place) || String.IsNullOrWhiteSpace(query))

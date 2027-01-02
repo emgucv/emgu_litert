@@ -199,6 +199,7 @@ namespace Emgu.LiteRT.LM
         public int SampleRate { get; private set; }
 
         /// <summary>Start recognizing new audio.</summary>
+        /// <returns>The new session</returns>
         public SpeechToTextSession CreateSession()
         {
             return new SpeechToTextSession(this);

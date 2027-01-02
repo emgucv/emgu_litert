@@ -67,6 +67,8 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// Add samples (mono, -1..1). Returns the pieces they completed - usually none.
         /// </summary>
+        /// <param name="samples">The samples to add; null or empty adds nothing</param>
+        /// <returns>The pieces completed, in order; empty when none was.</returns>
         public IList<MeetingAudioChunk> Add(float[] samples)
         {
             var chunks = new List<MeetingAudioChunk>();
@@ -107,6 +109,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The rest, as a last piece (null if there is less than half a second).</summary>
+        /// <returns>The last piece, or null when less than half a second is left (which is dropped).</returns>
         public MeetingAudioChunk Flush()
         {
             if (_buffer.Count < SampleRate / 2)
@@ -155,6 +158,9 @@ namespace Emgu.LiteRT.LM.Agents
     public sealed class MeetingAudioChunk
     {
         /// <summary>Create a piece</summary>
+        /// <param name="start">Where the piece starts in the recording</param>
+        /// <param name="samples">The piece's samples (mono, -1..1); null throws <see cref="ArgumentNullException"/></param>
+        /// <param name="sampleRate">The samples a second</param>
         public MeetingAudioChunk(TimeSpan start, float[] samples, int sampleRate)
         {
             Start = start;
@@ -250,6 +256,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The piece as a 16-bit PCM WAV file.</summary>
+        /// <returns>The file's bytes: a 44-byte header, then the samples (mono).</returns>
         public byte[] ToWav()
         {
             using (var wav = new MemoryStream(44 + Samples.Length * 2))
@@ -282,6 +289,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// either way, a room's recording didn't).
         /// </summary>
         /// <param name="seconds">How much silence on each side</param>
+        /// <returns>A new piece with the silence added; this one is not changed.</returns>
         public MeetingAudioChunk WithSilence(double seconds)
         {
             int pad = Math.Max(0, (int)Math.Round(seconds * SampleRate));
@@ -294,6 +302,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="start">Where it starts in the recording</param>
         /// <param name="wav">The file: mono 16-bit PCM with a 44-byte header</param>
         /// <exception cref="ArgumentException">It isn't that kind of WAV file</exception>
+        /// <returns>The piece, with the file's samples and sample rate.</returns>
         public static MeetingAudioChunk FromWav(TimeSpan start, byte[] wav)
         {
             if (wav == null || wav.Length < 44 || Encoding.ASCII.GetString(wav, 0, 4) != "RIFF" || Encoding.ASCII.GetString(wav, 8, 4) != "WAVE"
@@ -328,6 +337,8 @@ namespace Emgu.LiteRT.LM.Agents
         private int _speakers;
 
         /// <summary>Add what was said from a time on (empty text is ignored). Pieces may come out of order; they are kept in order.</summary>
+        /// <param name="start">Where the piece starts in the recording</param>
+        /// <param name="text">What was said (empty text is ignored)</param>
         public void Add(TimeSpan start, string text) => Add(start, text, null, 0);
 
         /// <summary>Add what was said from a time on, with the speaker's voice fingerprint (length 1) and how long the piece is.</summary>
@@ -376,6 +387,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// a recording too quiet or noisy), nothing is labelled, it returns 0 and <see cref="SpeakersUnclear"/> is true.
         /// </summary>
         /// <param name="threshold">How far apart two voices' fingerprints may be and still be one speaker</param>
+        /// <returns>The number of speakers; 0 when no piece has a fingerprint or the grouping doesn't look like real speakers.</returns>
         public int LabelSpeakers(double threshold = SpeakerClustering.DefaultThreshold)
         {
             lock (_segments)
@@ -435,6 +447,8 @@ namespace Emgu.LiteRT.LM.Agents
         /// The transcript with a [m:ss] time before each piece (and its speaker, when labelled), or the plain text. A speaker's
         /// pieces in a row are one line.
         /// </summary>
+        /// <param name="withTimes">True for a line per piece or turn with its time (and speaker); false for the plain text on one line</param>
+        /// <returns>The transcript's text; empty when nothing was added.</returns>
         public string Text(bool withTimes = true)
         {
             if (!withTimes) return string.Join(" ", Segments.Select(s => s.Text));
@@ -471,6 +485,8 @@ namespace Emgu.LiteRT.LM.Agents
             "[" + MeetingNotes.FormatTime(start) + "] " + (speaker == null ? "" : speaker + ": ") + text;
 
         /// <summary>The end of the transcript, at most a number of characters (starting at a word), for showing as it grows.</summary>
+        /// <param name="maxLength">The most characters to return</param>
+        /// <returns>The whole plain text when it fits; else its end, after an ellipsis.</returns>
         public string Tail(int maxLength)
         {
             string text = Text(false);
@@ -483,6 +499,9 @@ namespace Emgu.LiteRT.LM.Agents
         /// The transcript in sections of at most a number of tokens each, split between lines (a line longer than that is a section of
         /// its own), each with the time it starts.
         /// </summary>
+        /// <param name="maxTokens">The most tokens a section may have</param>
+        /// <param name="countTokens">Counts the tokens of a line of text</param>
+        /// <returns>The sections in order, each with its start time and text; empty for an empty transcript.</returns>
         public IList<(TimeSpan Start, string Text)> Sections(int maxTokens, Func<string, int> countTokens)
         {
             if (countTokens == null) throw new ArgumentNullException(nameof(countTokens));
@@ -523,6 +542,8 @@ namespace Emgu.LiteRT.LM.Agents
         public const int NotesTokens = 900;
 
         /// <summary>A time in a recording as m:ss, or h:mm:ss from an hour on.</summary>
+        /// <param name="time">The time from the start of the recording</param>
+        /// <returns>The time as text, e.g. "4:07" or "1:02:33".</returns>
         public static string FormatTime(TimeSpan time) => time.TotalHours >= 1
             ? ((int)time.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" + time.Minutes.ToString("00", CultureInfo.InvariantCulture) + ":" + time.Seconds.ToString("00", CultureInfo.InvariantCulture)
             : ((int)time.TotalMinutes).ToString(CultureInfo.InvariantCulture) + ":" + time.Seconds.ToString("00", CultureInfo.InvariantCulture);
@@ -536,6 +557,12 @@ namespace Emgu.LiteRT.LM.Agents
             : "It was written down automatically by speech recognition, so some words may be wrong, and it doesn't say who is speaking.";
 
         /// <summary>The request to summarize one section of a long transcript.</summary>
+        /// <param name="title">The meeting's title, or null or empty for none</param>
+        /// <param name="section">The section's text</param>
+        /// <param name="index">The section's index, from 0</param>
+        /// <param name="count">How many sections there are</param>
+        /// <param name="speakers">Whether the transcript labels its speakers (told apart by voice)</param>
+        /// <returns>The prompt's text.</returns>
         public static string SectionPrompt(string title, string section, int index, int count, bool speakers = false)
         {
             return "Below is part " + (index + 1) + " of " + count + " of the transcript of a meeting" + TitlePart(title) + ". " + TranscriptCaveat(speakers) +
@@ -545,6 +572,9 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The request to combine several section summaries into one, when they are too long to write the notes from.</summary>
+        /// <param name="title">The meeting's title, or null or empty for none</param>
+        /// <param name="summaries">The sections' summaries, in order</param>
+        /// <returns>The prompt's text.</returns>
         public static string CombinePrompt(string title, IList<string> summaries)
         {
             return "Below are summaries of consecutive parts of a meeting" + TitlePart(title) + ". Combine them into one summary of at most " +
@@ -553,6 +583,12 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The request to write the notes, from the whole transcript or from section summaries.</summary>
+        /// <param name="title">The meeting's title, or null or empty for none</param>
+        /// <param name="duration">How long the meeting lasted</param>
+        /// <param name="transcript">The whole transcript; used when <paramref name="summaries"/> is null</param>
+        /// <param name="summaries">The sections' summaries, in order, to write the notes from; or null to write them from the transcript</param>
+        /// <param name="speakers">Whether the transcript labels its speakers (told apart by voice)</param>
+        /// <returns>The prompt's text.</returns>
         public static string NotesPrompt(string title, TimeSpan duration, string transcript, IList<string> summaries, bool speakers = false)
         {
             string source = summaries == null
@@ -661,6 +697,12 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// The notes and the transcript as one Markdown document (for <see cref="DocumentWriter"/>).
         /// </summary>
+        /// <param name="title">The meeting's title; "Meeting notes" when null or empty</param>
+        /// <param name="started">When the meeting started</param>
+        /// <param name="duration">How long it lasted</param>
+        /// <param name="notes">The notes in Markdown, or null or empty for the transcript alone</param>
+        /// <param name="transcript">The transcript</param>
+        /// <returns>The document's content in Markdown.</returns>
         public static string DocumentMarkdown(string title, DateTime started, TimeSpan duration, string notes, MeetingTranscript transcript)
         {
             var text = new StringBuilder();

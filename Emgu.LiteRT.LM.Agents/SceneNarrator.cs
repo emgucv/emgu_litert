@@ -88,6 +88,7 @@ public sealed class AudioWindowBuffer
     public int Count { get { lock (_gate) return _count; } }
 
     /// <summary>Add a piece of sound.</summary>
+    /// <param name="samples">The samples to add; null or empty adds nothing</param>
     public void Add(float[] samples)
     {
         if (samples == null || samples.Length == 0) return;
@@ -102,6 +103,7 @@ public sealed class AudioWindowBuffer
     }
 
     /// <summary>Everything since the last call (the newest <see cref="MaxSamples"/> of it), and start again.</summary>
+    /// <returns>The samples, oldest first; empty when nothing was added since the last call.</returns>
     public float[] TakeSinceLastCut()
     {
         lock (_gate)
@@ -355,6 +357,7 @@ public sealed class SceneNarrator
     /// <param name="wav">The sound as a WAV, or null when there was none or only silence</param>
     /// <param name="listening">Whether there is a microphone (to say the sound was silent rather than say nothing)</param>
     /// <param name="instructions">The model's instructions</param>
+    /// <returns>The request's messages.</returns>
     public static IList<ChatMessage> BuildRequest(IList<byte[]> frames, byte[] wav, bool listening, string instructions)
     {
         var contents = new List<AIContent>();

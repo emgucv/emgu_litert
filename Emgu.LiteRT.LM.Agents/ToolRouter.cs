@@ -117,6 +117,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// Whether a stub ended the last request (with endRequest), so the app should send the message again; resets it.
         /// </summary>
+        /// <returns>True when the message should be sent again; false otherwise, and on the next call.</returns>
         public bool TakeRerun()
         {
             bool rerun = _rerun;
@@ -153,6 +154,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Whether a group is in use in this conversation</summary>
         /// <param name="name">The group's name</param>
+        /// <returns>True when the group is in use.</returns>
         public bool IsActive(string name) => _active.Contains(name);
 
         /// <summary>Start a new conversation: no group is in use.</summary>
@@ -251,6 +253,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// The instructions of the groups in use, and a line on the stubs of the others, or null.
         /// </summary>
+        /// <returns>The instructions, or null when no group in use has any and no group is left as a stub.</returns>
         public string Instructions()
         {
             List<string> parts = _groups.Where(g => _active.Contains(g.Name) && g.Instructions != null)

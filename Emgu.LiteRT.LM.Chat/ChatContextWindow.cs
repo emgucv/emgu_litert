@@ -17,6 +17,7 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>A size as people say it: "Automatic", "4k", "32k".</summary>
         /// <param name="tokens">The size, or 0 for Automatic</param>
+        /// <returns>"Automatic" for 0 or less, else the size in thousands, rounded, with a "k" ("4k" for 4096)</returns>
         public static string Name(int tokens)
         {
             // Thousands, as people say them: 4096 is "4k", 32000 "32k".
@@ -46,11 +47,13 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="automatic">The model's own size</param>
         /// <param name="phone">True on a phone</param>
         /// <param name="canUseTools">Whether the model calls tools</param>
+        /// <returns>The window in tokens: <paramref name="automatic"/>, unchanged</returns>
         public static int Automatic(int automatic, bool phone, bool canUseTools) => automatic;
 
         /// <summary>The note under the choice: what a size costs, with a warning for the large ones.</summary>
         /// <param name="setting">The user's choice</param>
         /// <param name="phone">True on a phone</param>
+        /// <returns>The note's text, to show under the choice</returns>
         public static string Note(int setting, bool phone)
         {
             string note = "How much of the chat the model keeps in mind. A larger window summarizes the chat less often, " +

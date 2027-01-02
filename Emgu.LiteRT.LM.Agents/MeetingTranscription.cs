@@ -48,6 +48,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="waitingSeconds">The waiting pieces' lengths, oldest first</param>
         /// <param name="maxDelay">The longest wait, in seconds</param>
+        /// <returns>The number of pieces to set aside, from 0 to all but the newest.</returns>
         public static int PiecesToSkip(IReadOnlyList<double> waitingSeconds, double maxDelay = MaxLiveDelaySeconds)
         {
             if (waitingSeconds == null || waitingSeconds.Count < 2) return 0;
@@ -83,6 +84,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="hasRecognizer">Whether the platform's speech recognizer can write down recordings here</param>
         /// <param name="modelHearsAudio">Whether the chat's model takes audio</param>
         /// <param name="isDesktop">Mac or Windows (the model is fast enough to keep up there)</param>
+        /// <returns>The recognizer or the model, or null when neither can write down a meeting here.</returns>
         public static MeetingTranscriber? Choose(MeetingTranscriber? choice, bool hasRecognizer, bool modelHearsAudio, bool isDesktop)
         {
             if (!hasRecognizer && !modelHearsAudio) return null;
@@ -93,10 +95,12 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>The setting's stored value for a choice ("" for automatic).</summary>
         /// <param name="choice">The choice, or null</param>
+        /// <returns>The choice's name, or an empty string for null.</returns>
         public static string ToSetting(MeetingTranscriber? choice) => choice?.ToString() ?? string.Empty;
 
         /// <summary>A stored setting as a choice (null - automatic - for anything else).</summary>
         /// <param name="setting">The stored value</param>
+        /// <returns>The choice, or null (automatic) when the value names none.</returns>
         public static MeetingTranscriber? FromSetting(string setting) =>
             Enum.TryParse(setting, out MeetingTranscriber value) && Enum.IsDefined(typeof(MeetingTranscriber), value) ? value : (MeetingTranscriber?)null;
 
@@ -131,6 +135,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// nothing was spoken ("(silence)", "[no speech]"...) or talks about the recording instead ("I cannot transcribe...").
         /// </summary>
         /// <param name="answer">The model's answer</param>
+        /// <returns>The transcript text, or empty when the answer has none.</returns>
         public static string Clean(string answer)
         {
             string text = Regex.Replace(answer ?? string.Empty, @"\s+", " ").Trim();

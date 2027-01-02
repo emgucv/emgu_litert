@@ -44,6 +44,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         private static bool On(ChatMessageContext context) => context.MemoryOn && !context.IsPrivate;
 
         /// <inheritdoc/>
+        /// <returns>The remember and forget tools; empty while memory is off for the message.</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context) =>
             On(context) ? (IEnumerable<AITool>)AgentTools.Memory(Store, change => Changed?.Invoke(this, change)) : Array.Empty<AITool>();
 
@@ -51,6 +52,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         public event EventHandler<AgentMemoryChange> Changed;
 
         /// <inheritdoc/>
+        /// <returns>The instructions that give the agent the saved memories; null while memory is off for the message or when there are none.</returns>
         public override async Task<string> InstructionsAsync(ChatMessageContext context)
         {
             LastGiven = null;

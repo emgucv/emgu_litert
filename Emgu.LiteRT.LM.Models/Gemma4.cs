@@ -102,6 +102,9 @@ namespace Emgu.LiteRT.LM.Models
         /// Also deletes the TensorRT-RTX engines folder (<see cref="TensorRtCacheFolder"/>): it is named after the file only,
         /// not its identifier, so engines compiled for the replaced file could be loaded for the new one.
         /// </summary>
+        /// <param name="modelPath">The model file (the new version)</param>
+        /// <param name="replacedIdentifier">The identifier of the file that was replaced</param>
+        /// <returns>The bytes deleted, those of the TensorRT-RTX engines folder included</returns>
         public override long DeleteCachesOfReplacedFile(String modelPath, String replacedIdentifier)
         {
             long deleted = base.DeleteCachesOfReplacedFile(modelPath, replacedIdentifier);

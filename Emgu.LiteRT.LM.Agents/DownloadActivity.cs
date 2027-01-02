@@ -43,6 +43,7 @@ public sealed class DownloadActivityRegistry
     /// <summary>
     /// The downloads going on now (not those paused or cancelled).
     /// </summary>
+    /// <returns>The name and progress of each download going on; empty when there is none.</returns>
     public DownloadProgress[] Snapshot()
     {
         lock (_gate) return _active.Values.Where(a => !a.Token.IsCancellationRequested)

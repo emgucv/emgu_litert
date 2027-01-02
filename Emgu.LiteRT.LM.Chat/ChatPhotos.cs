@@ -63,17 +63,21 @@ namespace Emgu.LiteRT.LM.Chat
     public interface IPhotoIndexStore
     {
         /// <summary>Every indexed photo.</summary>
+        /// <returns>The indexed photos</returns>
         Task<IReadOnlyList<ChatPhotoEmbedding>> GetPhotoEmbeddingsAsync();
 
         /// <summary>Save a photo's embedding and details, replacing an older one of the same photo.</summary>
         /// <param name="record">The photo</param>
+        /// <returns>A task that completes when the photo is saved</returns>
         Task SavePhotoEmbeddingAsync(ChatPhotoEmbedding record);
 
         /// <summary>Forget photos (deleted from the library, or no longer among the most recent).</summary>
         /// <param name="photoIds">Their ids</param>
+        /// <returns>A task that completes when the photos are forgotten</returns>
         Task DeletePhotoEmbeddingsAsync(IEnumerable<string> photoIds);
 
         /// <summary>Delete the whole index.</summary>
+        /// <returns>A task that completes when the index is deleted</returns>
         Task ClearPhotoEmbeddingsAsync();
     }
 

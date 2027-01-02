@@ -88,6 +88,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <summary>Read a POST /v1/chat/completions body.</summary>
         /// <param name="json">The body</param>
         /// <exception cref="ChatProtocolException">It isn't a chat completion request this server takes</exception>
+        /// <returns>The request</returns>
         public static ChatCompletionRequest ParseRequest(string json)
         {
             JsonDocument document;
@@ -311,6 +312,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="created">When the reply started (Unix seconds)</param>
         /// <param name="first">Whether it is the first chunk (it carries the role)</param>
         /// <param name="toolIndex">The reply's tool calls so far; counted up</param>
+        /// <returns>The chunk's JSON, or null when the update has no text, thinking or tool call and it is not the first chunk</returns>
         public static string Chunk(ChatResponseUpdate update, string id, string model, long created, bool first, ref int toolIndex)
         {
             string text = string.Concat(update.Contents.OfType<TextContent>().Select(c => c.Text));
@@ -351,6 +353,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="model">The model's id</param>
         /// <param name="created">When the reply started (Unix seconds)</param>
         /// <param name="finish">Why it ended</param>
+        /// <returns>The chunk's JSON</returns>
         public static string FinalChunk(string id, string model, long created, ChatFinishReason? finish) => Write(w =>
         {
             StartChunk(w, id, model, created);
@@ -379,6 +382,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="id">The reply's id</param>
         /// <param name="model">The model's id</param>
         /// <param name="created">When the reply started (Unix seconds)</param>
+        /// <returns>The reply's JSON</returns>
         public static string Completion(IEnumerable<ChatResponseUpdate> updates, string id, string model, long created)
         {
             List<ChatResponseUpdate> list = updates.ToList();
@@ -446,6 +450,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="created">When the server started (Unix seconds)</param>
         /// <param name="embeddings">The search model, or null for none</param>
         /// <param name="images">The image model ("type": "images", its "size" and "steps"), or null for none</param>
+        /// <returns>The list's JSON</returns>
         public static string Models(ServedModel model, long created, ServedModel embeddings = null, ServedModel images = null) => Write(w =>
         {
             w.WriteStartObject();
@@ -505,6 +510,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="model">The model, or null for none</param>
         /// <param name="embeddings">The search model, or null for none</param>
         /// <param name="images">The image model, or null for none</param>
+        /// <returns>The list's JSON</returns>
         public static string LmStudioModels(ServedModel model, ServedModel embeddings = null, ServedModel images = null) => Write(w =>
         {
             w.WriteStartObject();
@@ -560,6 +566,7 @@ namespace Emgu.LiteRT.LM.Server
         /// </summary>
         /// <param name="json">The body</param>
         /// <exception cref="ChatProtocolException">It isn't an embeddings request this server takes</exception>
+        /// <returns>The request</returns>
         public static EmbeddingRequest ParseEmbeddingRequest(string json)
         {
             JsonDocument document;
@@ -614,6 +621,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="embeddings">The vectors, in the order of the texts</param>
         /// <param name="model">The model's id</param>
         /// <param name="base64">Whether to write the vectors as base64 (little-endian floats)</param>
+        /// <returns>The reply's JSON</returns>
         public static string Embeddings(IReadOnlyList<Embedding<float>> embeddings, string model, bool base64) => Write(w =>
         {
             w.WriteStartObject();
@@ -666,6 +674,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="json">The body</param>
         /// <param name="size">The model's picture size ("512x512"), or null to take any</param>
         /// <exception cref="ChatProtocolException">It isn't an image request this server takes</exception>
+        /// <returns>The request: its prompt and model, and its seed if it has one</returns>
         public static ImageRequest ParseImageRequest(string json, string size = null)
         {
             JsonDocument document;
@@ -704,6 +713,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="picture">The picture</param>
         /// <param name="prompt">Its description</param>
         /// <param name="created">When (Unix seconds)</param>
+        /// <returns>The reply's JSON</returns>
         public static string Image(ServedPicture picture, string prompt, long created) => Write(w =>
         {
             w.WriteStartObject();
@@ -723,6 +733,7 @@ namespace Emgu.LiteRT.LM.Server
         /// <param name="message">What went wrong</param>
         /// <param name="type">The error's type, e.g. "invalid_request_error"</param>
         /// <param name="code">Its code, or null</param>
+        /// <returns>The error's JSON</returns>
         public static string Error(string message, string type, string code = null) => Write(w =>
         {
             w.WriteStartObject();

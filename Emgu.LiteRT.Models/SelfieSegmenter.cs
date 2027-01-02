@@ -14,6 +14,7 @@ namespace Emgu.LiteRT.Models
     /// </summary>
     public sealed class SelfieSegmenter : IDisposable
     {
+        /// <summary>The width and the height of the model's input and of its mask, in pixels: 256.</summary>
         public const int InputSize = 256;
 
         private readonly Environment _environment;
@@ -85,6 +86,7 @@ namespace Emgu.LiteRT.Models
             if (_disposed) throw new ObjectDisposedException(nameof(SelfieSegmenter));
         }
 
+        /// <summary>Release the input and output buffers, the compiled model, the model and the environment. Does nothing the second time.</summary>
         public void Dispose()
         {
             if (_disposed) return;

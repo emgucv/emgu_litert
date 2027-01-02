@@ -82,6 +82,8 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// Create a match
         /// </summary>
+        /// <param name="item">The passage or image</param>
+        /// <param name="score">Its cosine similarity to the query</param>
         public DocumentMatch(T item, float score)
         {
             Item = item;
@@ -280,6 +282,7 @@ namespace Emgu.LiteRT.LM.Models
         /// <param name="embedImage">Embed one image; required only for images without embeddings</param>
         /// <param name="progress">Reports completed batches</param>
         /// <param name="cancellationToken">Stops between batches</param>
+        /// <returns>A task that completes when every passage and image has its embedding</returns>
         public async Task BuildAsync(Func<string[], CancellationToken, Task<float[][]>> embedDocuments,
             Func<byte[], CancellationToken, Task<float[]>> embedImage,
             IProgress<DocumentIndexProgress> progress = null, CancellationToken cancellationToken = default(CancellationToken))

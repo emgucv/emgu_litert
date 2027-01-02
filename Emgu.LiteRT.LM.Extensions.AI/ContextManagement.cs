@@ -25,6 +25,7 @@ namespace Emgu.LiteRT.LM.Extensions.AI
         /// <summary>Whether completion was stop, length, empty, or an error.</summary>
         public string Completion { get; internal set; }
         /// <summary>Compact diagnostic line suitable for host logs.</summary>
+        /// <returns>The stage, then the token counts, the number of tool calls and the completion, as name=value pairs on one line</returns>
         public override string ToString() => $"{Stage}: capacity={Capacity} cached={CachedTokens} input~={InputTokens} output={OutputBudget} thinking={ThinkingBudget} decoded={DecodedTokens} calls={ToolCalls} completion={Completion}";
     }
 
@@ -32,8 +33,11 @@ namespace Emgu.LiteRT.LM.Extensions.AI
     public sealed class LiteRtLmContextException : InvalidOperationException
     {
         /// <summary>Creates an actionable capacity error.</summary>
+        /// <param name="message">Why the request cannot fit</param>
         public LiteRtLmContextException(string message) : base(message) { }
         /// <summary>Creates an actionable capacity error retaining the native cause.</summary>
+        /// <param name="message">Why the request cannot fit</param>
+        /// <param name="innerException">The native error that caused it</param>
         public LiteRtLmContextException(string message, Exception innerException) : base(message, innerException) { }
     }
 }

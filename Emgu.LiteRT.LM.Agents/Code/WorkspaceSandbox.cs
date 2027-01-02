@@ -56,6 +56,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
         /// </summary>
         /// <param name="path">The path the model gave</param>
         /// <exception cref="WorkspacePathException">The path leaves the workspace or passes through a link</exception>
+        /// <returns>The full path; the workspace's root for an empty path or ".".</returns>
         public string Resolve(string path)
         {
             string given = (path ?? string.Empty).Trim();
@@ -80,6 +81,7 @@ namespace Emgu.LiteRT.LM.Agents.Code
 
         /// <summary>The path of a full path inside the workspace, relative to it and with '/' separators ("." for the workspace).</summary>
         /// <param name="fullPath">A full path inside the workspace</param>
+        /// <returns>The relative path; "." for the workspace itself, and the full path unchanged when it is outside the workspace.</returns>
         public string Relative(string fullPath)
         {
             string full = TrimSeparator(fullPath);

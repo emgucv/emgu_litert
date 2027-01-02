@@ -13,6 +13,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
     public partial class ChatHistoryStore : IChatStorageStore
     {
         /// <inheritdoc/>
+        /// <returns>The documents, each with its size in bytes</returns>
         public async Task<List<ChatDocumentStorage>> GetDocumentStorageAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -23,6 +24,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The size in bytes</returns>
         public async Task<long> GetPhotoIndexBytesAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -32,6 +34,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The size in bytes</returns>
         public async Task<long> GetVideoIndexBytesAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -43,6 +46,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>The size in bytes</returns>
         public async Task<long> GetChatIndexBytesAsync()
         {
             SQLiteAsyncConnection db = await GetConnectionAsync().ConfigureAwait(false);
@@ -51,6 +55,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the files are deleted</returns>
         public async Task DeleteAllAttachmentsAsync()
         {
             StorageFiles.DeleteDirectory(Folder, AttachmentFolder);
@@ -59,6 +64,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         }
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the database is compacted</returns>
         public async Task CompactAsync()
         {
             // SQLite rows share pages; compact after deletion so their freed space is returned to the device.

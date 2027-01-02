@@ -73,20 +73,24 @@ namespace Emgu.LiteRT.LM.Agents
         /// it, e.g. the user's goals.
         /// </summary>
         /// <param name="context">The message</param>
+        /// <returns>A task that completes when the skill is ready for the message; already completed by default.</returns>
         public virtual Task PrepareAsync(ChatMessageContext context) => Task.CompletedTask;
 
         /// <summary>The tools given with every message (while the skill is enabled); none by default.</summary>
         /// <param name="context">The message</param>
+        /// <returns>The tools for the message; empty by default.</returns>
         public virtual IEnumerable<AITool> Tools(ChatMessageContext context) => Array.Empty<AITool>();
 
         /// <summary>
         /// The tool groups the skill offers on demand (see <see cref="ToolRouter"/>); none by default. Asked once, when the
         /// skill joins a <see cref="ChatSkillSet"/>; a disabled skill's groups are left out.
         /// </summary>
+        /// <returns>The skill's tool groups; empty by default.</returns>
         public virtual IEnumerable<ToolGroup> ToolGroups() => Array.Empty<ToolGroup>();
 
         /// <summary>The instructions for the agent while the skill is enabled, or null.</summary>
         /// <param name="context">The message</param>
+        /// <returns>The instructions, or null for none (the default).</returns>
         public virtual Task<string> InstructionsAsync(ChatMessageContext context) => Task.FromResult<string>(null);
 
         /// <summary>

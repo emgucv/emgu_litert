@@ -36,6 +36,8 @@ namespace Emgu.LiteRT.LM.Chat
         };
 
         /// <summary>The groups shown folded open the first time (the rest start folded).</summary>
+        /// <param name="group">A group's name</param>
+        /// <returns>True for <see cref="General"/> only</returns>
         public static bool OpenAtFirst(string group) => group == General;
     }
 
@@ -65,6 +67,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <typeparam name="T">What a section is</typeparam>
         /// <param name="items">The sections, in their registration order</param>
         /// <param name="groupOf">The group a section names; null or an unknown name means <see cref="SettingsGroups.Other"/></param>
+        /// <returns>The groups that have sections, each with its sections in the order they came</returns>
         public static IReadOnlyList<Group<T>> Sort<T>(IEnumerable<T> items, Func<T, string> groupOf) => Sort(items, groupOf, SettingsGroups.Order);
 
         /// <summary>The non-empty groups, in the given order (a name that is not in it, or null, goes to the last one).</summary>
@@ -72,6 +75,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="items">The sections, in their registration order</param>
         /// <param name="groupOf">The group a section names</param>
         /// <param name="order">The group names in the order to show; the last one takes the sections with no known group</param>
+        /// <returns>The groups that have sections, each with its sections in the order they came</returns>
         public static IReadOnlyList<Group<T>> Sort<T>(IEnumerable<T> items, Func<T, string> groupOf, IReadOnlyList<string> order)
         {
             if (items == null)

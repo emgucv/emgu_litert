@@ -101,6 +101,7 @@ namespace Emgu.LiteRT.LM.Models
         /// Download the model file if needed (resuming a partial one).
         /// </summary>
         /// <param name="cancellationToken">Cancels the download</param>
+        /// <returns>A task that completes when the model file is on disk and valid</returns>
         public async Task Download(CancellationToken cancellationToken = default(CancellationToken))
         {
             DownloadableFile file = ModelFile;
@@ -119,6 +120,7 @@ namespace Emgu.LiteRT.LM.Models
         /// <param name="backend">"cpu" or "gpu"</param>
         /// <param name="numThreads">The CPU threads, or 0 for the default (4)</param>
         /// <param name="cancellationToken">Cancels the download</param>
+        /// <returns>A task that completes when the model is loaded</returns>
         public async Task Init(String backend = "cpu", int numThreads = 0, CancellationToken cancellationToken = default(CancellationToken))
         {
             await Download(cancellationToken).ConfigureAwait(false);

@@ -47,6 +47,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// app's own columns; null for a message that isn't in this history.
         /// </summary>
         /// <param name="message">One of <see cref="Messages"/></param>
+        /// <returns>The row, or null</returns>
         public ChatMessageRecord RecordOf(ChatMessageItem message)
         {
             return message != null && _records.TryGetValue(message, out ChatMessageRecord record) ? record : null;
@@ -58,6 +59,7 @@ namespace Emgu.LiteRT.LM.Chat.Sqlite
         /// item doesn't hold.
         /// </summary>
         /// <param name="message">One of <see cref="Messages"/></param>
+        /// <returns>The files; empty for a message that has none or isn't in this history</returns>
         public IReadOnlyList<ChatSavedAttachment> AttachmentsOf(ChatMessageItem message)
         {
             return message != null && _attachments.TryGetValue(message, out IReadOnlyList<ChatSavedAttachment> files)

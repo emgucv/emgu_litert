@@ -81,6 +81,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Whether the goal is over at a time (<see cref="Ends"/>).</summary>
         /// <param name="now">The time (local)</param>
+        /// <returns>True when the goal has an end and the time is at or after it; false for a goal without an end.</returns>
         public bool IsOver(DateTime now) => Ends is DateTime end && now >= end;
 
         /// <summary>
@@ -168,6 +169,7 @@ namespace Emgu.LiteRT.LM.Agents
     public interface IAgentGoalStore
     {
         /// <summary>All goals, oldest first</summary>
+        /// <returns>The goals, oldest first; empty when there are none.</returns>
         Task<IList<AgentGoal>> GetGoalsAsync();
 
         /// <summary>Save a new goal.</summary>
@@ -177,19 +179,23 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>Change a goal's text, target, unit or period.</summary>
         /// <param name="goal">The goal, with its id</param>
+        /// <returns>A task that completes when the goal is stored.</returns>
         Task UpdateGoalAsync(AgentGoal goal);
 
         /// <summary>Delete a goal and its progress.</summary>
         /// <param name="id">Its id</param>
+        /// <returns>A task that completes when the goal and its progress are deleted.</returns>
         Task DeleteGoalAsync(String id);
 
         /// <summary>A goal's progress logged at or after a time, oldest first.</summary>
         /// <param name="goalId">The goal's id</param>
         /// <param name="since">The earliest time (local)</param>
+        /// <returns>The goal's progress entries from that time on, oldest first; empty when there are none.</returns>
         Task<IList<GoalProgress>> GetProgressAsync(String goalId, DateTime since);
 
         /// <summary>Log progress toward a goal.</summary>
         /// <param name="progress">The progress</param>
+        /// <returns>A task that completes when the progress is stored.</returns>
         Task AddProgressAsync(GoalProgress progress);
 
         /// <summary>Delete the last progress logged for a goal (an "Undo last").</summary>
@@ -208,6 +214,7 @@ namespace Emgu.LiteRT.LM.Agents
         private int _nextId = 1;
 
         /// <inheritdoc />
+        /// <returns>A copy of the list of goals, in the order they were added.</returns>
         public Task<IList<AgentGoal>> GetGoalsAsync()
         {
             lock (_goals)
@@ -226,6 +233,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <inheritdoc />
+        /// <returns>A completed task; a goal whose id is not in the store is left out.</returns>
         public Task UpdateGoalAsync(AgentGoal goal)
         {
             lock (_goals)
@@ -238,6 +246,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <inheritdoc />
+        /// <returns>A completed task.</returns>
         public Task DeleteGoalAsync(String id)
         {
             lock (_goals)
@@ -249,6 +258,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <inheritdoc />
+        /// <returns>The goal's progress entries logged at or after that time, oldest first.</returns>
         public Task<IList<GoalProgress>> GetProgressAsync(String goalId, DateTime since)
         {
             lock (_goals)
@@ -256,6 +266,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <inheritdoc />
+        /// <returns>A completed task.</returns>
         public Task AddProgressAsync(GoalProgress progress)
         {
             lock (_goals)
@@ -362,6 +373,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="text">The goal in the user's words</param>
         /// <param name="created">When it was set (local time)</param>
+        /// <returns>The time the goal ends, or null when the text names no duration.</returns>
         public static DateTime? EndOf(String text, DateTime created)
         {
             Match match = DurationPattern.Match(text ?? String.Empty);

@@ -83,6 +83,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="goal">The goal</param>
         /// <param name="progress">All the progress logged for it</param>
         /// <param name="due">When the reminder is due (local time)</param>
+        /// <returns>The title (the goal's text) and the reminder's text.</returns>
         public static (string Title, string Text) Text(AgentGoal goal, IEnumerable<GoalProgress> progress, DateTime due)
         {
             if (goal == null)
@@ -151,6 +152,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>A time of day as "7:00 PM" (or "19:00" in a 24-hour culture).</summary>
         /// <param name="time">The time of day</param>
         /// <param name="culture">The culture, or null for the current one</param>
+        /// <returns>The time in the culture's short time format.</returns>
         public static string FormatTime(TimeSpan time, CultureInfo culture = null) =>
             DateTime.Today.Add(time).ToString((culture ?? CultureInfo.CurrentCulture).DateTimeFormat.ShortTimePattern, culture ?? CultureInfo.CurrentCulture);
     }

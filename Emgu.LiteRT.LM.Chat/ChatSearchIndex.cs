@@ -70,20 +70,25 @@ namespace Emgu.LiteRT.LM.Chat
         event EventHandler ChatsChanged;
 
         /// <summary>The saved user and assistant messages with text, oldest first.</summary>
+        /// <returns>The messages, oldest first</returns>
         Task<IReadOnlyList<ChatSearchMessage>> GetSearchMessagesAsync();
 
         /// <summary>Every indexed passage whose message and chat still exist.</summary>
+        /// <returns>The indexed passages</returns>
         Task<IReadOnlyList<ChatSearchHit>> GetChatEmbeddingsAsync();
 
         /// <summary>Replace a message's passages (nothing is saved if the message is gone).</summary>
         /// <param name="messageId">The message</param>
         /// <param name="passages">Its passages</param>
+        /// <returns>A task that completes when the passages are saved</returns>
         Task SaveChatEmbeddingsAsync(int messageId, IReadOnlyList<ChatSearchPassage> passages);
 
         /// <summary>Delete the whole index (the chats stay).</summary>
+        /// <returns>A task that completes when the index is deleted</returns>
         Task ClearChatEmbeddingsAsync();
 
         /// <summary>The ids of the saved chats.</summary>
+        /// <returns>The ids</returns>
         Task<IReadOnlyList<int>> GetChatIdsAsync();
     }
 
@@ -154,6 +159,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="text">The message's text (not tool steps, reasoning or attachments)</param>
         /// <param name="length">The most characters in a passage</param>
         /// <param name="overlap">The characters repeated between passages</param>
+        /// <returns>The passages, in order; none for null or blank text</returns>
         public static IEnumerable<string> Chunk(string text, int length = 900, int overlap = 150)
         {
             if (length < 1 || overlap < 0 || overlap >= length)
@@ -176,6 +182,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="embed">Embeds a passage</param>
         /// <param name="progress">Told the messages done and the total, or null</param>
         /// <param name="cancel">Stops the indexing</param>
+        /// <returns>A task that completes when every message is indexed</returns>
         public Task IndexAsync(string model, Func<string, CancellationToken, Task<float[]>> embed,
             Action<int, int> progress, CancellationToken cancel)
         {
@@ -203,6 +210,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="batchPassages">The most passages a call takes when they are of several messages (1: a message a call)</param>
         /// <param name="progress">Told the messages done and the total, or null</param>
         /// <param name="cancel">Stops the indexing</param>
+        /// <returns>A task that completes when every message is indexed</returns>
         public async Task IndexAsync(string model, Func<string[], CancellationToken, Task<float[][]>> embed, int batchPassages,
             Action<int, int> progress, CancellationToken cancel)
         {
@@ -267,6 +275,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="currentConversation">The chat going on, left out; or null</param>
         /// <param name="embed">Embeds the description (not called without one)</param>
         /// <param name="cancel">Stops the search</param>
+        /// <returns>The passages found, best first (the latest first without a description); empty when nothing matches</returns>
         public async Task<List<ChatSearchHit>> SearchAsync(string model, ChatSearchQuery query, int? currentConversation,
             Func<string, CancellationToken, Task<float[]>> embed, CancellationToken cancel)
         {

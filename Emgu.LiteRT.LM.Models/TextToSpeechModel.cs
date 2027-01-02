@@ -99,6 +99,7 @@ namespace Emgu.LiteRT.LM.Models
         /// Download the model file if needed (resuming a partial one).
         /// </summary>
         /// <param name="cancellationToken">Cancels the download</param>
+        /// <returns>A task that completes when the model file is on disk and valid</returns>
         public async Task Download(CancellationToken cancellationToken = default(CancellationToken))
         {
             DownloadableFile file = ModelFile;
@@ -119,6 +120,7 @@ namespace Emgu.LiteRT.LM.Models
         /// <param name="language">BCP-47, or null for the voice's or the model's default</param>
         /// <param name="voice">A voice of that language, or null for the language's default</param>
         /// <param name="cancellationToken">Cancels the download</param>
+        /// <returns>A task that completes when the model is loaded in that language and voice</returns>
         public async Task Init(String backend = "cpu", int numThreads = 0, String language = null, String voice = null,
             CancellationToken cancellationToken = default(CancellationToken))
         {
@@ -135,6 +137,7 @@ namespace Emgu.LiteRT.LM.Models
         /// </summary>
         /// <param name="language">BCP-47, or null for the voice's or the model's default</param>
         /// <param name="voice">A voice of that language, or null for the language's default</param>
+        /// <returns>A task that completes when the model speaks in that language and voice</returns>
         public async Task SetVoiceAsync(String language, String voice)
         {
             if (_backend == null)
@@ -166,6 +169,8 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>The model's voices: those of a language (BCP-47), or all of them for null.</summary>
+        /// <param name="language">The language (BCP-47), or null for the voices of every language</param>
+        /// <returns>The voices' names</returns>
         public String[] GetVoices(String language = null)
         {
             return CheckEngine().GetVoices(language);
@@ -178,6 +183,8 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>The model's default voice for a language (BCP-47).</summary>
+        /// <param name="language">The language, BCP-47</param>
+        /// <returns>The voice's name</returns>
         public String GetDefaultVoice(String language)
         {
             return CheckEngine().GetDefaultVoice(language);
@@ -259,6 +266,8 @@ namespace Emgu.LiteRT.LM.Models
     public sealed class TextToSpeechAudio
     {
         /// <summary>Wrap samples.</summary>
+        /// <param name="samples">The mono samples, in [-1, 1]; not null</param>
+        /// <param name="sampleRate">The sample rate, in Hz</param>
         public TextToSpeechAudio(float[] samples, int sampleRate)
         {
             Samples = samples ?? throw new ArgumentNullException("samples");
@@ -365,6 +374,8 @@ namespace Emgu.LiteRT.LM.Models
         };
 
         /// <summary>The language (BCP-47) of a Kokoro voice, from its name's first letter ("af_heart": "en-US"), or null.</summary>
+        /// <param name="voice">The voice's name, e.g. "af_heart"</param>
+        /// <returns>The language, or null for a null or empty name or a first letter that is not a Kokoro language</returns>
         public static String VoiceLanguage(String voice)
         {
             String language;
@@ -372,6 +383,8 @@ namespace Emgu.LiteRT.LM.Models
         }
 
         /// <summary>A voice's name to show: "af_heart" becomes "Heart (female)".</summary>
+        /// <param name="voice">The voice's name, e.g. "af_heart"</param>
+        /// <returns>The name to show; the voice's name as it is (null too) when it is not two letters, an underscore and a name</returns>
         public static String DescribeVoice(String voice)
         {
             if (String.IsNullOrEmpty(voice) || voice.Length < 4 || voice[2] != '_')

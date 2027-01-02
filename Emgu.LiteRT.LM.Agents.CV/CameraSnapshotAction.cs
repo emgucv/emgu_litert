@@ -14,6 +14,8 @@ public sealed class CameraSnapshotFactory(Func<VisualEvent, CancellationToken, T
     /// <inheritdoc/>
     public VisualActionDescriptor Descriptor => VisualHostCatalog.Snapshot;
     /// <inheritdoc/>
+    /// <param name="parameters">The action's parameters: an object without fields (anything else is rejected).</param>
+    /// <returns>A binding of a new <see cref="CameraSnapshotAction"/> with empty parameters.</returns>
     public VisualActionBinding Bind(JsonElement parameters)
     {
         VisualActionParameters.AllowOnly(parameters);
@@ -28,6 +30,9 @@ public sealed class CameraSnapshotAction(Func<VisualEvent, CancellationToken, Ta
     /// <inheritdoc/>
     public string Id => "take_snapshot";
     /// <inheritdoc/>
+    /// <param name="occurrence">The event that set the action off; passed to the host's capture.</param>
+    /// <param name="token">Cancels the capture.</param>
+    /// <returns>A task that completes when the host has captured the frame; it fails with a <see cref="TimeoutException"/> when that takes more than 15 seconds.</returns>
     public async Task ExecuteAsync(VisualEvent occurrence, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

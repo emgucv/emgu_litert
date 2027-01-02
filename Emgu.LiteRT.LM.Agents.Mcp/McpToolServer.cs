@@ -50,6 +50,9 @@ public sealed class McpServerConfig
 }
 
 /// <summary>A tool of a connected server, for an app's settings: its name on the server, its description, and whether the server says it only reads.</summary>
+/// <param name="Name">The tool's name on the server</param>
+/// <param name="Description">The tool's description</param>
+/// <param name="ReadOnly">Whether the server says the tool only reads</param>
 public sealed record McpToolInfo(string Name, string Description, bool ReadOnly);
 
 /// <summary>What a tool call wants to do, for the app to ask the user (as for a device action: a title, details, the confirm button's text).</summary>
@@ -59,6 +62,10 @@ public sealed class McpCallRequest : DeviceActionRequest
     private readonly List<string> _details = new List<string>();
 
     /// <summary>The request for a call of <paramref name="tool"/> on <paramref name="server"/>: the tool's description and each argument, shortened.</summary>
+    /// <param name="server">The server's name</param>
+    /// <param name="tool">The tool's name on the server</param>
+    /// <param name="description">The tool's description, shown shortened; null or empty for none</param>
+    /// <param name="arguments">The call's arguments by name</param>
     public McpCallRequest(string server, string tool, string description, IDictionary<string, object> arguments)
     {
         _server = server;
@@ -113,6 +120,7 @@ public sealed class McpToolServer : IAsyncDisposable
     /// <param name="authorization">An authorization header: "Name: value", or just a token (sent as a Bearer token); optional</param>
     /// <param name="cancellationToken">Cancels connecting</param>
     /// <param name="transport">A ready transport, for tests; otherwise made from the configuration</param>
+    /// <returns>The connected server, with its tools.</returns>
     public static async Task<McpToolServer> ConnectAsync(McpServerConfig config, string authorization, CancellationToken cancellationToken,
         IClientTransport transport = null)
     {
@@ -158,6 +166,8 @@ public sealed class McpToolServer : IAsyncDisposable
     }
 
     /// <summary>The header to send for what the user typed: "Name: value" as is, a bare token as a Bearer token.</summary>
+    /// <param name="text">What the user typed: a header line or a token</param>
+    /// <returns>The header's name and value, or null when the text is null or empty.</returns>
     public static (string Name, string Value)? ParseAuthorization(string text)
     {
         text = text?.Trim();
@@ -171,11 +181,16 @@ public sealed class McpToolServer : IAsyncDisposable
     }
 
     /// <summary>Arguments split at spaces, with "double quotes" grouping words.</summary>
+    /// <param name="text">The arguments as typed; null counts as empty</param>
+    /// <returns>The arguments in order, without the quotes; empty when there are none.</returns>
     public static IList<string> SplitArguments(string text) =>
         Regex.Matches(text ?? string.Empty, "\"([^\"]*)\"|(\\S+)").Cast<Match>()
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToList();
 
     /// <summary>A name the model can call: the server's, a double underscore-free ASCII word, then the tool's.</summary>
+    /// <param name="server">The server's name</param>
+    /// <param name="tool">The tool's name on the server</param>
+    /// <returns>The two names' slugs joined by an underscore, cut to 64 characters.</returns>
     public static string FunctionName(string server, string tool)
     {
         string name = Slug(server) + "_" + Slug(tool);
@@ -183,6 +198,8 @@ public sealed class McpToolServer : IAsyncDisposable
     }
 
     /// <summary>The server's or tool's name as a lower-case ASCII word with underscores (the start of its functions' names).</summary>
+    /// <param name="text">The name</param>
+    /// <returns>The word, or "server" when the name has no ASCII letter or digit.</returns>
     public static string Slug(string text)
     {
         string slug = Regex.Replace((text ?? string.Empty).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
@@ -190,6 +207,9 @@ public sealed class McpToolServer : IAsyncDisposable
     }
 
     /// <summary>The text on one line, cut to <paramref name="length"/> characters with an ellipsis.</summary>
+    /// <param name="text">The text; null counts as empty</param>
+    /// <param name="length">The most characters to keep</param>
+    /// <returns>The text with each run of white space as one space, ending in an ellipsis when it was cut.</returns>
     public static string Shorten(string text, int length)
     {
         text = Regex.Replace(text ?? string.Empty, "\\s+", " ").Trim();
@@ -210,6 +230,9 @@ public sealed class McpToolServer : IAsyncDisposable
     /// first (<paramref name="confirm"/>); a result is wrapped as the server's data, not instructions, and cut to
     /// <paramref name="maxResultCharacters"/>.
     /// </summary>
+    /// <param name="confirm">Asks the user whether a call may be made: true to make it</param>
+    /// <param name="maxResultCharacters">The most characters of a result to give the model</param>
+    /// <returns>A function for each tool that isn't disabled in the configuration; empty when there is none.</returns>
     public IList<AITool> CreateTools(Func<McpCallRequest, CancellationToken, Task<bool>> confirm, int maxResultCharacters = 2500)
     {
         var tools = new List<AITool>();
@@ -223,6 +246,10 @@ public sealed class McpToolServer : IAsyncDisposable
     }
 
     /// <summary>The step line for a call of one of this server's functions.</summary>
+    /// <param name="server">The server's name</param>
+    /// <param name="tool">The tool's name</param>
+    /// <param name="arguments">The call's arguments, of which the first two are shown, shortened; null or empty for none</param>
+    /// <returns>The line: "Calling", the tool, the server and the arguments.</returns>
     public static string Describe(string server, string tool, IDictionary<string, object> arguments)
     {
         string text = arguments == null || arguments.Count == 0 ? string.Empty
@@ -312,5 +339,6 @@ public sealed class McpToolServer : IAsyncDisposable
     }
 
     /// <summary>Disconnect.</summary>
+    /// <returns>A task that completes when the connection is closed.</returns>
     public ValueTask DisposeAsync() => _client.DisposeAsync();
 }

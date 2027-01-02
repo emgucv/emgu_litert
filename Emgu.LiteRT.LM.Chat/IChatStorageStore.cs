@@ -33,34 +33,44 @@ namespace Emgu.LiteRT.LM.Chat
         string AttachmentFolder { get; }
 
         /// <summary>Each saved document with its size.</summary>
+        /// <returns>The documents, each with its size in bytes</returns>
         Task<List<ChatDocumentStorage>> GetDocumentStorageAsync();
 
         /// <summary>What the photo search's index takes, roughly.</summary>
+        /// <returns>The size in bytes</returns>
         Task<long> GetPhotoIndexBytesAsync();
 
         /// <summary>What the past chats' search index takes, roughly.</summary>
+        /// <returns>The size in bytes</returns>
         Task<long> GetChatIndexBytesAsync();
 
         /// <summary>What "Search my videos"' index takes, roughly.</summary>
+        /// <returns>The size in bytes</returns>
         Task<long> GetVideoIndexBytesAsync();
 
         /// <summary>Delete "Search my videos"' index.</summary>
+        /// <returns>A task that completes when the index is deleted</returns>
         Task ClearVideoIndexAsync();
 
         /// <summary>Delete a document and detach it from the chats that had it (their text and saved excerpts stay).</summary>
         /// <param name="id">The document's id</param>
+        /// <returns>A task that completes when the document is deleted</returns>
         Task DeleteDocumentAsync(string id);
 
         /// <summary>Delete the photo search's index.</summary>
+        /// <returns>A task that completes when the index is deleted</returns>
         Task ClearPhotoEmbeddingsAsync();
 
         /// <summary>Delete the past chats' search index.</summary>
+        /// <returns>A task that completes when the index is deleted</returns>
         Task ClearChatEmbeddingsAsync();
 
         /// <summary>Delete every chat's attachment files (the messages keep their text).</summary>
+        /// <returns>A task that completes when the files are deleted</returns>
         Task DeleteAllAttachmentsAsync();
 
         /// <summary>Give the space deleted rows took back to the device.</summary>
+        /// <returns>A task that completes when the space is given back</returns>
         Task CompactAsync();
     }
 }

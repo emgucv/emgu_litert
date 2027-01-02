@@ -30,6 +30,7 @@ namespace Emgu.LiteRT.LM.Server
         /// allows. (On .NET Standard 2.0, the platform's handler.)
         /// </summary>
         /// <param name="connectTimeout">The connection's limit, or null for <see cref="ConnectTimeout"/></param>
+        /// <returns>The handler</returns>
         public static HttpMessageHandler CreateHandler(TimeSpan? connectTimeout = null)
         {
 #if NET
@@ -77,6 +78,7 @@ namespace Emgu.LiteRT.LM.Server
         /// host (the server asleep, stopped, or at another address) - not an answer of the server's, nor a reply cut off.
         /// </summary>
         /// <param name="error">What the request threw (looked into through its inner exceptions)</param>
+        /// <returns>True if the error or one of its inner exceptions is such a socket error; false otherwise, and for null</returns>
         public static bool IsUnreachable(Exception error)
         {
             for (Exception e = error; e != null; e = e.InnerException)

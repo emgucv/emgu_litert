@@ -46,6 +46,7 @@ public static class SpeechEngines
 
     /// <summary>Whether Parakeet has a language (any region of it).</summary>
     /// <param name="tag">A BCP-47 tag, e.g. "pt-BR"</param>
+    /// <returns>True if Parakeet has the language; false for null or a blank tag</returns>
     public static bool ParakeetCovers(string tag)
     {
         if (string.IsNullOrWhiteSpace(tag))
@@ -59,6 +60,7 @@ public static class SpeechEngines
 
     /// <summary>Whether Qwen3-ASR has a language (any region of it).</summary>
     /// <param name="tag">A BCP-47 tag, e.g. "zh-CN"</param>
+    /// <returns>True if Qwen3-ASR has the language; false for null or a blank tag</returns>
     public static bool Qwen3AsrCovers(string tag)
     {
         if (string.IsNullOrWhiteSpace(tag))
@@ -73,6 +75,7 @@ public static class SpeechEngines
     /// <summary>Whether an engine has a language: the platform's always says it does (it tells when it doesn't).</summary>
     /// <param name="engine">The engine</param>
     /// <param name="tag">A BCP-47 tag</param>
+    /// <returns>True if the engine has the language; always true for the platform's recognizer</returns>
     public static bool Covers(SpeechEngine engine, string tag)
     {
         switch (engine)
@@ -94,6 +97,7 @@ public static class SpeechEngines
     /// <param name="isDownloaded">Whether a model is downloaded, or null for none</param>
     /// <param name="voiceLanguage">The language chosen in the settings, or null / empty for the device's</param>
     /// <param name="deviceLanguage">The device's language</param>
+    /// <returns>The engine to use, or null when nothing can write down the recording</returns>
     public static SpeechEngine? Choose(SpeechEngine choice, bool systemSupported, bool modelsAvailable, Func<SpeechEngine, bool> isDownloaded,
         string voiceLanguage, string deviceLanguage)
     {
@@ -116,6 +120,7 @@ public static class SpeechEngines
     /// <summary>The choice in a setting's value: Parakeet for "parakeet", Qwen3-ASR for "qwen3_asr", else the platform's.</summary>
     /// <param name="value">The setting's value, or null</param>
     /// <param name="systemSupported">Whether the platform's recognizer works here (without one, Parakeet is the default)</param>
+    /// <returns>The engine the value names</returns>
     public static SpeechEngine Parse(string value, bool systemSupported)
     {
         if (string.IsNullOrEmpty(value))
@@ -128,6 +133,8 @@ public static class SpeechEngines
     }
 
     /// <summary>A choice's setting value.</summary>
+    /// <param name="engine">The choice</param>
+    /// <returns>"parakeet", "qwen3_asr" or "system"</returns>
     public static string ToSetting(SpeechEngine engine) =>
         engine == SpeechEngine.Parakeet ? "parakeet" : engine == SpeechEngine.Qwen3Asr ? "qwen3_asr" : "system";
 
@@ -144,6 +151,7 @@ public static class SpeechEngines
     /// (Chinese 5% and English 3% either way). Recordings already loud enough come back as they are (the same array).
     /// </summary>
     /// <param name="samples">Mono samples in [-1, 1]</param>
+    /// <returns>The boosted samples in a new array, or <paramref name="samples"/> itself when they need no boost (null, empty, silent, or a gain of 1.5 or less)</returns>
     public static float[] Boost(float[] samples)
     {
         if (samples == null || samples.Length == 0) return samples;
@@ -165,6 +173,7 @@ public static class SpeechEngines
     /// </summary>
     /// <param name="wav">The WAV file</param>
     /// <param name="sampleRate">Its sample rate</param>
+    /// <returns>The samples, mono, in [-1, 1]</returns>
     /// <exception cref="InvalidDataException">It isn't a 16-bit PCM WAV file, or has no samples</exception>
     public static float[] WavSamples(byte[] wav, out int sampleRate)
     {

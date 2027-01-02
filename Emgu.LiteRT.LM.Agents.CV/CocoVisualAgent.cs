@@ -28,6 +28,10 @@ public sealed class CocoVisualAgent : IVisualAgent
     }
 
     /// <summary>The descriptor of the COCO SSD MobileNet V3 agent, or of the YOLOX one, with the backend in its name once prepared.</summary>
+    /// <param name="yoloX">True for the YOLOX Nano agent, false for the COCO SSD MobileNet V3 one.</param>
+    /// <param name="requiresPreparation">Whether the models still have to be prepared before analysis.</param>
+    /// <param name="backend">The backend the models run on, added to the name; null leaves it out.</param>
+    /// <returns>The agent's descriptor, with the 80 COCO classes.</returns>
     public static VisualAgentDescriptor Describe(bool yoloX = false, bool requiresPreparation = true, string backend = null) => yoloX
         ? new VisualAgentDescriptor("coco-yolox-nano", "YOLOX Nano (experimental)" + (backend == null ? "" : " · LiteRT " + backend),
             new[] { "object_detection" }, VisualClasses.ObjectClasses, requiresPreparation: requiresPreparation)
@@ -41,10 +45,16 @@ public sealed class CocoVisualAgent : IVisualAgent
         ? _detector.Backend + (_detector.GpuFailure == null ? "" : " (GPU validation failed or unavailable)") : null;
 
     /// <inheritdoc/>
+    /// <param name="progress">Receives progress messages while the models are prepared; can be null.</param>
+    /// <param name="cancellationToken">Cancels the preparation.</param>
+    /// <returns>A task that completes when the detector is ready.</returns>
     public Task PrepareAsync(Action<string> progress, CancellationToken cancellationToken) =>
         _detector.PrepareAsync(_preferGpu, _numThreads(), progress, cancellationToken);
 
     /// <inheritdoc/>
+    /// <param name="frame">The frame to analyse; the caller keeps its pixels valid until the task completes.</param>
+    /// <param name="cancellationToken">Checked before and after the detection; a cancelled token throws.</param>
+    /// <returns>The objects found as observations of the COCO classes, each with its box; none when nothing was found.</returns>
     public Task<VisualAnalysis> AnalyzeAsync(VisualFrame frame, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

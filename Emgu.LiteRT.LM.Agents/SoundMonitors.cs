@@ -78,6 +78,9 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// The group the user's words name: an id or name, one of its words or phrases (the longest match wins), or, when the YAMNet
         /// <paramref name="labels"/> are given, an exact class name as a group of its own. Null if nothing matches.
         /// </summary>
+        /// <param name="text">The user's words for the sound</param>
+        /// <param name="labels">YAMNet's class names, to accept an exact class name too; or null</param>
+        /// <returns>The group, or null if the text is empty or nothing matches.</returns>
         public static SoundGroup Find(string text, IReadOnlyList<string> labels = null)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
@@ -149,6 +152,12 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// Creates an alert, trimming the text. <paramref name="clipSeconds"/> is 0 for no clip, else 3 to 30; <paramref name="playFile"/> names a sound
         /// the host has and <paramref name="playFileSeconds"/> is 0 to play it once, else 1 to 300.
         /// </summary>
+        /// <param name="chime">Whether to play the host's alert chime</param>
+        /// <param name="speakText">Words to speak (at most 200 characters), or null or empty for none</param>
+        /// <param name="clipSeconds">Seconds of video to record with the host's camera (3 to 30), or 0 for none</param>
+        /// <param name="takePhoto">Whether to take a photo with the host's camera</param>
+        /// <param name="playFile">The name of one of the host's alert sounds to play (at most 60 characters), or null or empty for none</param>
+        /// <param name="playFileSeconds">0 to play the sound once, else the seconds to repeat it for (1 to 300); ignored without <paramref name="playFile"/></param>
         public SoundAlert(bool chime = false, string speakText = null, int clipSeconds = 0, bool takePhoto = false, string playFile = null, int playFileSeconds = 0)
         {
             if (clipSeconds != 0 && (clipSeconds < MinimumClipSeconds || clipSeconds > MaximumClipSeconds))
@@ -193,6 +202,9 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         private TimeSpan? _last, _runStart, _lastPositive;
 
         /// <summary>Creates a state machine.</summary>
+        /// <param name="threshold">Score at or above which a window counts as the sound, above 0 and at most 1</param>
+        /// <param name="minimumDuration">How long the sound must last before it counts, from zero (the first window) to 10 minutes</param>
+        /// <param name="release">How long without the sound before the episode ends, or null for 3 seconds</param>
         public SoundPresenceMonitor(double threshold, TimeSpan minimumDuration, TimeSpan? release = null)
         {
             if (double.IsNaN(threshold) || threshold <= 0 || threshold > 1) throw new ArgumentOutOfRangeException(nameof(threshold));
@@ -204,6 +216,10 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         public void Reset() { IsActive = false; _last = _runStart = _lastPositive = null; _episode = Guid.Empty; }
 
         /// <summary>Processes one window; returns Started or Ended, or null. Repeated and out-of-order times are ignored.</summary>
+        /// <param name="time">The window's time on a monotonic clock</param>
+        /// <param name="score">The window's score for the sound, 0 to 1</param>
+        /// <param name="label">The class that scored, passed on in the event; or null</param>
+        /// <returns>The event when the sound started or ended with this window; else null.</returns>
         public SoundEvent Advance(TimeSpan time, double score, string label = null)
         {
             if (_last.HasValue && time <= _last.Value) return null;
@@ -316,6 +332,11 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// Creates a monitor. A monitor with the same sound, settings and alert returns the existing one. Throws <see cref="ArgumentException"/>
         /// with a message the model can act on for an unknown sound or a bad value.
         /// </summary>
+        /// <param name="sound">The sound to listen for: a group's id or name, words for it, or an exact class name</param>
+        /// <param name="threshold">The score at or above which a window counts as the sound, 0.1 to 0.95</param>
+        /// <param name="minimumSeconds">How long the sound must last before it counts, 0 to 120 seconds</param>
+        /// <param name="alert">What to do when the sound is heard, or null for no chime, speech, clip, photo or sound</param>
+        /// <returns>The new monitor, or the existing one with the same sound, settings and alert.</returns>
         public SoundMonitorInfo Create(string sound, double threshold = 0.5, double minimumSeconds = 0, SoundAlert alert = null)
         {
             SoundGroup group = SoundGroups.Find(sound, _labels)
@@ -354,6 +375,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         }
 
         /// <summary>The monitors, oldest first.</summary>
+        /// <returns>A copy of the monitors' current state; empty when there are none.</returns>
         public IReadOnlyList<SoundMonitorInfo> Snapshot()
         {
             lock (_gate) return _entries.Select(Info).ToArray();
@@ -378,6 +400,8 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         }
 
         /// <summary>Pauses or resumes a monitor.</summary>
+        /// <param name="id">The monitor's id; an unknown one throws <see cref="ArgumentException"/></param>
+        /// <param name="enabled">True to listen, false to pause (which also forgets the sound it was hearing)</param>
         public void SetEnabled(Guid id, bool enabled)
         {
             lock (_gate)
@@ -390,6 +414,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         }
 
         /// <summary>Removes a monitor.</summary>
+        /// <param name="id">The monitor's id; an unknown one throws <see cref="ArgumentException"/></param>
         public void Remove(Guid id)
         {
             lock (_gate) _entries.Remove(Find(id));
@@ -406,6 +431,8 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         private Entry Find(Guid id) => _entries.FirstOrDefault(e => e.Monitor.Id == id) ?? throw new ArgumentException("No sound monitor with that ID. Use list_sound_monitors.");
 
         /// <summary>One window's class scores (521 values, YAMNet's order) at a monotonic time. Fast; call it from the audio loop.</summary>
+        /// <param name="time">The window's time on a monotonic clock</param>
+        /// <param name="scores">The window's score for each class, in the order of the labels</param>
         public void Advance(TimeSpan time, float[] scores)
         {
             if (scores == null || scores.Length != _labels.Count) throw new ArgumentException("Expected " + _labels.Count + " scores.", nameof(scores));
@@ -487,6 +514,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// <param name="create">sound, minimumSeconds, playSound, speakText, threshold</param>
         /// <param name="list">The monitors as text</param>
         /// <param name="control">monitorId, operation (pause, resume, remove)</param>
+        /// <returns>The tools: create_sound_monitor, list_sound_monitors and control_sound_monitor.</returns>
         public static IList<AITool> Create(Func<string, double, bool, string, double, CancellationToken, Task<string>> create,
             Func<string> list, Func<string, string, CancellationToken, Task<string>> control)
             => Create((sound, minimumSeconds, playSound, speakText, threshold, clipSeconds, takePhoto, token) => create(sound, minimumSeconds, playSound, speakText, threshold, token),
@@ -497,6 +525,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// <param name="list">The monitors as text</param>
         /// <param name="control">monitorId, operation (pause, resume, remove)</param>
         /// <param name="cameraActions">Whether the host can record clips and take photos</param>
+        /// <returns>The tools: create_sound_monitor, list_sound_monitors and control_sound_monitor.</returns>
         public static IList<AITool> Create(Func<string, double, bool, string, double, int, bool, CancellationToken, Task<string>> create,
             Func<string> list, Func<string, string, CancellationToken, Task<string>> control, bool cameraActions)
             => Create((sound, minimumSeconds, playSound, speakText, threshold, clipSeconds, takePhoto, playFile, playSeconds, token) =>
@@ -508,6 +537,7 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         /// <param name="control">monitorId, operation (pause, resume, remove)</param>
         /// <param name="cameraActions">Whether the host can record clips and take photos</param>
         /// <param name="soundFiles">The names of the sounds the host can play, or null if it can't play files</param>
+        /// <returns>The tools: create_sound_monitor, list_sound_monitors and control_sound_monitor.</returns>
         public static IList<AITool> Create(Func<string, double, bool, string, double, int, bool, string, int, CancellationToken, Task<string>> create,
             Func<string> list, Func<string, string, CancellationToken, Task<string>> control, bool cameraActions, IReadOnlyList<string> soundFiles)
         {
@@ -567,6 +597,8 @@ namespace Emgu.LiteRT.LM.Agents.Audio
         }
 
         /// <summary>One monitor as a line of text for a tool result.</summary>
+        /// <param name="m">The monitor</param>
+        /// <returns>The line: the id, whether it is listening or paused, its description and, once heard, how often and the last event.</returns>
         public static string Describe(SoundMonitorInfo m)
         {
             var text = new StringBuilder("Sound monitor " + m.Id + ": " + (m.Enabled ? "listening" : "paused") + ". " + m.Description + ".");

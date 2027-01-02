@@ -48,6 +48,11 @@ namespace Emgu.LiteRT.LM.Chat
         public event PropertyChangedEventHandler PropertyChanged;
 
         /// <summary>Set a field and raise <see cref="PropertyChanged"/> if it changed.</summary>
+        /// <typeparam name="T">The field's type</typeparam>
+        /// <param name="field">The field to set</param>
+        /// <param name="value">Its new value</param>
+        /// <param name="propertyName">The name of the property the field backs; the calling member's by default</param>
+        /// <returns>True if the value changed and the event was raised; false if the field already had it</returns>
         protected bool Set<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
             if (EqualityComparer<T>.Default.Equals(field, value))
@@ -58,6 +63,7 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>Raise <see cref="PropertyChanged"/> for a property.</summary>
+        /// <param name="propertyName">The name of the property that changed</param>
         protected void Raise(string propertyName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -147,6 +153,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// (" - cancelled", " - failed").
         /// </summary>
         /// <param name="description">The step's description</param>
+        /// <returns>The description said as done, or as it was; empty for null</returns>
         public static string Done(string description)
         {
             if (string.IsNullOrEmpty(description)

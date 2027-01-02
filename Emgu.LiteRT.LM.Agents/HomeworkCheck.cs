@@ -15,6 +15,7 @@ public static class HomeworkCheck
 {
     /// <summary>The first request: read the questions and the student's answers off the photo.</summary>
     /// <param name="note">What the user wrote with the photo (the grade, which questions), or empty</param>
+    /// <returns>The prompt's text.</returns>
     public static string ReadPrompt(string note) =>
         "This is a photo of a student's homework. List every question you can see. For each one write its number, the question " +
         "(shortened if it is long) and exactly what the student wrote as the answer: copy it as it is written, even when it " +
@@ -32,6 +33,7 @@ public static class HomeworkCheck
     /// the gap above the next question): look at that question's own picture and read only what was written for it.
     /// </summary>
     /// <param name="question">The question as the page read gave it (shortened)</param>
+    /// <returns>The prompt's text.</returns>
     public static string RereadPrompt(string question) =>
         "This picture is one question of a student's homework" + (string.IsNullOrWhiteSpace(question) ? "." : ": " + question.Trim() + ".") +
         " Look for what the student wrote by hand as the answer to this question: it can be beside the question, below it, or in " +
@@ -41,6 +43,7 @@ public static class HomeworkCheck
 
     /// <summary>The answer in a re-read's reply: no label, no quotes; "[blank]" when it says nothing was written.</summary>
     /// <param name="reply">The model's reply to <see cref="RereadPrompt"/></param>
+    /// <returns>The answer, or "[blank]" when the reply is empty or says nothing was written.</returns>
     public static string RereadAnswer(string reply)
     {
         string text = (reply ?? string.Empty).Replace("**", string.Empty).Trim();
@@ -50,6 +53,7 @@ public static class HomeworkCheck
 
     /// <summary>The second request: solve the questions alone.</summary>
     /// <param name="questions">The questions, without the student's answers (<see cref="QuestionsOnly"/>)</param>
+    /// <returns>The prompt's text.</returns>
     public static string SolvePrompt(string questions) =>
         "These questions are on a homework page (the photo shows it):\n" + questions + "\n" +
         "Solve each question yourself, carefully, from the question alone; when a question refers to a table, chart or figure, read it from the photo. Then give only the final result of each, one per " +
@@ -58,6 +62,7 @@ public static class HomeworkCheck
     /// <summary>The third request: compare the student's answers with the model's own.</summary>
     /// <param name="read">The list of the first request</param>
     /// <param name="solved">The answers of the second request</param>
+    /// <returns>The prompt's text.</returns>
     public static string ComparePrompt(string read, string solved) =>
         "A student's homework is being checked. These are the questions with what the student wrote:\n" + read + "\n\n" +
         "These are the answers worked out separately:\n" + solved + "\n\n" +
@@ -77,6 +82,7 @@ public static class HomeworkCheck
     /// blanks wrong), and a score line the model added anyway is dropped (the score is counted by <see cref="Summary"/>).
     /// </summary>
     /// <param name="check">The comparison the third request wrote</param>
+    /// <returns>The tidied comparison, one line for each question.</returns>
     public static string TidyCheck(string check)
     {
         var lines = new List<string>();
@@ -97,6 +103,7 @@ public static class HomeworkCheck
 
     /// <summary>The marks of comparisons counted: ✅ correct, ❌ not the same, ❓ can't tell or not answered.</summary>
     /// <param name="checks">The tidied comparisons (<see cref="TidyCheck"/>) of every page</param>
+    /// <returns>How many lines have each mark: correct, not the same, and can't tell or not answered.</returns>
     public static (int Correct, int Wrong, int Unclear) Count(IEnumerable<string> checks)
     {
         int correct = 0, wrong = 0, unclear = 0;
@@ -115,6 +122,7 @@ public static class HomeworkCheck
 
     /// <summary>The line that ends the reply: how many answers were right (counted here, not by the model).</summary>
     /// <param name="checks">The tidied comparisons of every page</param>
+    /// <returns>The score line, in bold Markdown; empty when no line has a mark.</returns>
     public static string Summary(IEnumerable<string> checks)
     {
         var (correct, wrong, unclear) = Count(checks);
@@ -138,6 +146,7 @@ public static class HomeworkCheck
     /// </summary>
     /// <param name="read">The list the first request wrote</param>
     /// <param name="check">The tidied comparison (<see cref="TidyCheck"/>)</param>
+    /// <returns>The comparison with the ordering questions' lines replaced by the verdicts worked out here; a verdict for a question the comparison left out is added at the end.</returns>
     public static string CheckOrderings(string read, string check)
     {
         var verdicts = new Dictionary<string, string>();
@@ -239,6 +248,7 @@ public static class HomeworkCheck
 
     /// <summary>The questions of the first request's list without the student's answers (a line without the marker stays as it is).</summary>
     /// <param name="read">The list the first request wrote</param>
+    /// <returns>The list, one question a line, without the answers.</returns>
     public static string QuestionsOnly(string read)
     {
         var lines = new List<string>();

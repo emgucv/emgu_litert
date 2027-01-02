@@ -25,6 +25,11 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Owned JSON Schema constraining the parameters object.</summary>
         public JsonElement ParameterSchema { get; }
         /// <summary>Creates a descriptor, copying the schema out of its JSON document.</summary>
+        /// <param name="id">The stable action identifier; required.</param>
+        /// <param name="name">The human-readable name.</param>
+        /// <param name="description">What the action does, for a planner.</param>
+        /// <param name="parameterSchema">The JSON Schema of the parameters object; it must be a JSON object.</param>
+        /// <param name="available">Whether the action can be bound on the current host.</param>
         public VisualActionDescriptor(string id, string name, string description, JsonElement parameterSchema, bool available = true)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("An action ID is required.");
@@ -46,6 +51,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Used by JSON deserializers.</summary>
         public VisualActionRequest() { }
         /// <summary>Copies parameters for a programmatic request.</summary>
+        /// <param name="actionId">The registered action's ID.</param>
+        /// <param name="parameters">The parameters object; a copy is kept.</param>
         public VisualActionRequest(string actionId, JsonElement parameters)
         { ActionId = actionId; Parameters = parameters.Clone(); }
     }
@@ -58,6 +65,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Owned, validated and normalized parameters.</summary>
         public JsonElement Parameters { get; }
         /// <summary>Creates a binding, copying its normalized parameter object.</summary>
+        /// <param name="action">The action to run; not null.</param>
+        /// <param name="parameters">The normalized parameters, which must be a JSON object; a copy is kept.</param>
         public VisualActionBinding(IVisualAction action, JsonElement parameters)
         {
             Action = action ?? throw new ArgumentNullException(nameof(action));
@@ -72,6 +81,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Current capabilities and parameter schema.</summary>
         VisualActionDescriptor Descriptor { get; }
         /// <summary>Reject invalid/unknown fields; return immutable normalized configuration and a bound action.</summary>
+        /// <param name="parameters">The untrusted parameters object to validate.</param>
+        /// <returns>The action bound to its validated, normalized parameters.</returns>
         VisualActionBinding Bind(JsonElement parameters);
     }
 
@@ -79,6 +90,9 @@ namespace Emgu.LiteRT.LM.Agents.Events
     public interface IVisualActionGroupCoordinator
     {
         /// <summary>Reserve resources before launching actions; dispose the lease after all actions finish cleanup.</summary>
+        /// <param name="occurrence">The event whose actions are about to run.</param>
+        /// <param name="cancellationToken">Cancels the wait for the reservation.</param>
+        /// <returns>A lease, disposed once all of the event's actions have finished.</returns>
         Task<IDisposable> EnterAsync(VisualEvent occurrence, CancellationToken cancellationToken);
     }
 
@@ -138,8 +152,12 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>An owned empty parameters object.</summary>
         public static JsonElement Empty { get; } = Parse("{}");
         /// <summary>Copies a JSON value from a temporary document.</summary>
+        /// <param name="json">The JSON text.</param>
+        /// <returns>The parsed value, which stays valid after its document is disposed.</returns>
         public static JsonElement Parse(string json) { using (var doc = JsonDocument.Parse(json)) return doc.RootElement.Clone(); }
         /// <summary>Requires an object containing only the named fields, with no duplicate JSON keys.</summary>
+        /// <param name="parameters">The parameters to check; anything but a JSON object is rejected.</param>
+        /// <param name="fields">The names of the fields that are allowed; with none, only an empty object passes.</param>
         public static void AllowOnly(JsonElement parameters, params string[] fields)
         {
             if (parameters.ValueKind != JsonValueKind.Object) throw new ArgumentException("Action parameters must be an object.");
@@ -148,6 +166,10 @@ namespace Emgu.LiteRT.LM.Agents.Events
                 if (!fields.Contains(p.Name) || !seen.Add(p.Name)) throw new ArgumentException("Unknown or repeated action parameter: " + p.Name);
         }
         /// <summary>Reads and trims required literal text, rejecting blank or overlong input.</summary>
+        /// <param name="parameters">The parameters object.</param>
+        /// <param name="field">The name of the string field to read.</param>
+        /// <param name="maxLength">The most characters the trimmed text may have.</param>
+        /// <returns>The trimmed text, from 1 to <paramref name="maxLength"/> characters.</returns>
         public static string RequiredText(JsonElement parameters, string field, int maxLength)
         {
             if (!parameters.TryGetProperty(field, out var value) || value.ValueKind != JsonValueKind.String)
@@ -157,6 +179,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
             return text;
         }
         /// <summary>Creates normalized single-text parameters without reflection serialization.</summary>
+        /// <param name="text">The text to store.</param>
+        /// <returns>A JSON object with the single string field <c>text</c>.</returns>
         public static JsonElement Text(string text)
         {
             using (var stream = new MemoryStream())
@@ -193,12 +217,14 @@ namespace Emgu.LiteRT.LM.Agents.Events
     {
         private readonly Dictionary<string, IVisualActionFactory> _factories = new Dictionary<string, IVisualActionFactory>(StringComparer.Ordinal);
         /// <summary>Registers one factory per stable ID.</summary>
+        /// <param name="factory">The factory to add; not null, and its descriptor's ID must not be registered yet.</param>
         public void Register(IVisualActionFactory factory)
         {
             if (factory == null) throw new ArgumentNullException(nameof(factory));
             _factories.Add(factory.Descriptor.Id, factory);
         }
         /// <summary>Snapshots descriptors, including unavailable actions.</summary>
+        /// <returns>The descriptor of every registered factory, as it is at the time of the call.</returns>
         public IReadOnlyList<VisualActionDescriptor> Describe() => _factories.Values.Select(f => f.Descriptor).ToArray();
         internal VisualActionBinding[] Bind(IEnumerable<VisualActionRequest> requests)
         {

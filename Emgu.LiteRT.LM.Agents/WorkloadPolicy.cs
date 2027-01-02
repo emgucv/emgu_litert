@@ -58,6 +58,7 @@ public sealed class WorkloadPolicy
     /// <param name="status">Told each new reason to wait, and null when the wait is over (only if it waited); may be null</param>
     /// <param name="cancel">Stops waiting with an <see cref="OperationCanceledException"/></param>
     /// <param name="delay">The pause between readings; null for one second (tests pass their own)</param>
+    /// <returns>A task that completes when the work may go on.</returns>
     public async Task WaitAsync(Func<Task<WorkloadConditions>> read, Func<bool> onlyWhileCharging,
         Action<string> status, CancellationToken cancel, Func<CancellationToken, Task> delay = null)
     {

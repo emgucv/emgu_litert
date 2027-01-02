@@ -9,7 +9,7 @@
     "MOVE_*_SCRIPT" naming for what are actually copy (not move) steps.
 
 .PARAMETER DocFlag
-    Pass "doc" to also build documentation (Emgu.TF.Lite.Document) - matches the .bat's %1.
+    Pass "doc" to also build documentation (Emgu.LiteRT.Document) - matches the .bat's %1.
 
 .PARAMETER NugetFlag
     Pass "nuget" to also build the NuGet package - matches the .bat's %2.
@@ -149,7 +149,7 @@ Set-Location "b"
 & $Cmake ".." "-G" @CmakeConf @CmakeConfFlags
 if ($LASTEXITCODE -ne 0) { throw "cmake configure of Emgu.LiteRT (b) failed ($LASTEXITCODE)" }
 
-# ALL_BUILD (which includes the Emgu.TF.Lite.Document custom target, marked ALL) is built in
+# ALL_BUILD (which includes the Emgu.LiteRT.Document custom target, marked ALL) is built in
 # its own separate cmake --build invocation below, rather than being bundled into one
 # multi-target call together with PACKAGE. MSBuild gives no ordering guarantee between
 # unrelated top-level targets requested in a single invocation, and PACKAGE's CPack script
@@ -168,7 +168,7 @@ if ($PackageFlag -eq "package") {
 
 $DoZipHelp = $false
 if ($DocFlag -eq "doc") {
-    # Emgu.TF.Lite.Document is already built (marked ALL) during the ALL_BUILD step above.
+    # Emgu.LiteRT.Document is already built (marked ALL) during the ALL_BUILD step above.
     # Requesting it again here, alongside PACKAGE, would rebuild it in the same MSBuild
     # invocation as CPack's install of the .chm - reintroducing the same race the
     # ALL_BUILD/PACKAGE split above was meant to fix (see comment there).

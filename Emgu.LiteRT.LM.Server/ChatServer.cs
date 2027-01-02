@@ -156,6 +156,7 @@ namespace Emgu.LiteRT.LM.Server
         /// The device's addresses a phone can reach it at: IPv4 addresses of the network interfaces that are up (the local
         /// network's, and a VPN's such as Tailscale's 100.x), not the loopback.
         /// </summary>
+        /// <returns>The addresses, each once, link-local ones (169.254.x) left out; empty when there are none or the network interfaces cannot be read</returns>
         public static IList<string> LocalAddresses()
         {
             var addresses = new List<string>();

@@ -21,6 +21,8 @@ public static class VisualClasses
         "keyboard,cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush").Split(',');
 
     /// <summary>The COCO class for a detector's label, with the older VOC-style names some models use ("motorbike", "tvmonitor") mapped to it.</summary>
+    /// <param name="label">The detector's label; null is read as empty.</param>
+    /// <returns>The label trimmed and in lower case, with a VOC-style name replaced by its COCO class.</returns>
     public static string CanonicalObject(string label) => (label ?? "").Trim().ToLowerInvariant() switch
     {
         "motorbike" => "motorcycle", "aeroplane" => "airplane", "sofa" => "couch",
@@ -48,9 +50,13 @@ public static class VisualClasses
     public const double GestureDefaultConfidence = 0.4;
 
     /// <summary>The confidence for a gesture monitor: <see cref="GestureDefaultConfidence"/> for the planner's default of 0.5, else the user's choice.</summary>
+    /// <param name="requested">The confidence the planner passed.</param>
+    /// <returns><see cref="GestureDefaultConfidence"/> when that is 0.5, else the value unchanged.</returns>
     public static double GestureConfidence(double requested) => Math.Abs(requested - 0.5) < 1e-9 ? GestureDefaultConfidence : requested;
 
     /// <summary>The gesture class for a MediaPipe label or the words a person used (case, underscores and punctuation ignored), or null if it isn't one.</summary>
+    /// <param name="text">A MediaPipe label ("Thumb_Up") or the words a person used ("thumbs up"); null or blank gives null.</param>
+    /// <returns>One of <see cref="Gestures"/>, or null when the text is not a gesture.</returns>
     public static string CanonicalGesture(string text) => Lookup(GestureWords, text, "hand gestures ", "hand gesture ");
 
     /// <summary>The postures the body-pose agent reports (<see cref="PoseGestures.Names"/>)</summary>
@@ -70,6 +76,8 @@ public static class VisualClasses
     });
 
     /// <summary>The posture class for the words a person used (case and punctuation ignored, an agent prefix tolerated), or null if it isn't one.</summary>
+    /// <param name="text">A class name or the words a person used for it; null or blank gives null.</param>
+    /// <returns>One of <see cref="PoseClasses"/>, or null when the text is not a posture.</returns>
     public static string CanonicalPose(string text) => Lookup(PoseWords, text, "body pose ", "pose ");
 
     // What the request itself says, for when the model's label is no use: Gemma 4 E2B gave "body-pose" (the agent) as the label for "raises their hand" and
@@ -85,12 +93,17 @@ public static class VisualClasses
     };
 
     /// <summary>The posture a request names in so many words ("take a picture when she raises her hand"), or null.</summary>
+    /// <param name="request">The user's request; null or blank gives null.</param>
+    /// <returns>The posture class whose phrase comes first in the request, or null when it names none.</returns>
     public static string PoseFromRequest(string request) => FirstMatch(PoseRequestPatterns, request);
 
     /// <summary>
     /// The posture class for a monitor's label: the words it holds if they are one, else - when the label is one the model puts there by mistake
     /// (the person class, an agent's name, anything that isn't a class of any agent) - what the user's request says.
     /// </summary>
+    /// <param name="label">The label the model gave the monitor.</param>
+    /// <param name="request">The user's request, read when the label is one put there by mistake; can be null.</param>
+    /// <returns>The posture class, or null when the label is another agent's class, or neither the label nor the request names a posture.</returns>
     public static string PostureForMonitor(string label, string request)
     {
         string pose = CanonicalPose(label);
@@ -117,6 +130,8 @@ public static class VisualClasses
     });
 
     /// <summary>The expression class for the words a person used (case and punctuation ignored, an agent prefix tolerated), or null if it isn't one.</summary>
+    /// <param name="text">A class name or the words a person used for it; null or blank gives null.</param>
+    /// <returns>One of <see cref="FaceClasses"/>, or null when the text is not an expression.</returns>
     public static string CanonicalExpression(string text) => Lookup(ExpressionWords, text, "face expressions ", "face expression ", "face ");
 
     private const string Whose = "(my |their |his |her |your |the |both )?";
@@ -132,12 +147,17 @@ public static class VisualClasses
     };
 
     /// <summary>The expression a request names in so many words ("take a picture when I smile"), or null.</summary>
+    /// <param name="request">The user's request; null or blank gives null.</param>
+    /// <returns>The expression class whose phrase comes first in the request, or null when it names none.</returns>
     public static string ExpressionFromRequest(string request) => FirstMatch(ExpressionRequestPatterns, request);
 
     /// <summary>
     /// The expression class for a monitor's label: the words it holds if they are one, else - when the label is one the model puts there by mistake
     /// (the person class, "face", an agent's name, anything that isn't a class or posture word of another agent) - what the user's request says.
     /// </summary>
+    /// <param name="label">The label the model gave the monitor.</param>
+    /// <param name="request">The user's request, read when the label is one put there by mistake; can be null.</param>
+    /// <returns>The expression class, or null when the label is another agent's class or posture, or neither the label nor the request names an expression.</returns>
     public static string ExpressionForMonitor(string label, string request)
     {
         string expression = CanonicalExpression(label);
@@ -162,6 +182,8 @@ public static class VisualClasses
     });
 
     /// <summary>The interaction class for the words a person used ("peekaboo", "touching face"), or null.</summary>
+    /// <param name="text">A class name or the words a person used for it; null or blank gives null.</param>
+    /// <returns>"covering eyes", "hand over mouth" or "hand on face", or null when the text is none of them.</returns>
     public static string CanonicalInteraction(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
@@ -175,6 +197,8 @@ public static class VisualClasses
     }
 
     /// <summary>The combination class ("hand raised and smiling") for a label naming one posture and one expression in either order, or null.</summary>
+    /// <param name="text">A label such as "smiling and hand raised" (also joined by "while", "with", "plus", "&amp;" or "+"); null or blank gives null.</param>
+    /// <returns>The combination class, or null when the text doesn't have exactly two parts, one a posture and one an expression.</returns>
     public static string CanonicalCombination(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
@@ -195,6 +219,8 @@ public static class VisualClasses
     };
 
     /// <summary>The interaction a request names in so many words ("take a picture when I cover my eyes"), or null.</summary>
+    /// <param name="request">The user's request; null or blank gives null.</param>
+    /// <returns>The interaction class whose phrase comes first in the request, or null when it names none.</returns>
     public static string InteractionFromRequest(string request) => FirstMatch(InteractionRequestPatterns, request);
 
     /// <summary>
@@ -202,6 +228,9 @@ public static class VisualClasses
     /// ("raise your hand and smile") and the label is one of them, or the label is one the model puts there by mistake - what the request says.
     /// Check it before <see cref="ExpressionForMonitor"/> and <see cref="PostureForMonitor"/>, which would take only half of a combination.
     /// </summary>
+    /// <param name="label">The label the model gave the monitor.</param>
+    /// <param name="request">The user's request; can be null.</param>
+    /// <returns>The holistic class (a combination or an interaction), or null when the monitor is not one for the holistic agent.</returns>
     public static string HolisticForMonitor(string label, string request)
     {
         string named = CanonicalCombination(label) ?? CanonicalInteraction(label);

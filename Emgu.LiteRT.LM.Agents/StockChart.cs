@@ -51,6 +51,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The chart as JSON (UTF-8).</summary>
+        /// <returns>The JSON as UTF-8 bytes.</returns>
         public byte[] ToJson()
         {
             using (var stream = new MemoryStream())
@@ -82,6 +83,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>A chart from <see cref="ToJson"/>, or null if the data isn't one.</summary>
         /// <param name="json">The JSON (UTF-8)</param>
+        /// <returns>The chart, or null if the data isn't a chart's JSON.</returns>
         public static StockChart FromJson(byte[] json)
         {
             try
@@ -114,6 +116,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>A point's time or date as a short label: "15:55" for a day's prices, "26 Oct" or "Oct 2026" otherwise.</summary>
         /// <param name="time">The point's time or date</param>
         /// <param name="longPeriod">True for a period longer than a year (labelled by month)</param>
+        /// <returns>The label; the text itself when it isn't a date, and empty for null.</returns>
         public string Label(string time, bool longPeriod = false)
         {
             if (Intraday && time != null && time.Length >= 16)

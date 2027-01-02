@@ -26,6 +26,12 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// Create a document
         /// </summary>
+        /// <param name="title">The document's title</param>
+        /// <param name="fileName">The file name, e.g. "Packing list.docx"</param>
+        /// <param name="format">The format's name: "Word", "PDF" or "Markdown"</param>
+        /// <param name="mediaType">The file's media type</param>
+        /// <param name="data">The file's bytes</param>
+        /// <param name="note">Something to tell the model, e.g. that a PDF became a Word document; or null</param>
         public GeneratedDocument(string title, string fileName, string format, string mediaType, byte[] data, string note)
         {
             Title = title;
@@ -99,6 +105,9 @@ namespace Emgu.LiteRT.LM.Agents
         internal FunctionCallContent LatestCall { get; set; }
 
         /// <summary>Start a document with its first part</summary>
+        /// <param name="title">The document's title</param>
+        /// <param name="markdown">The first part's content in Markdown; null counts as empty</param>
+        /// <param name="format">The format to make it in ("word", "pdf" or "markdown")</param>
         public void Start(string title, string markdown, string format)
         {
             _parts.Clear();
@@ -109,6 +118,8 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>Add a part; false before <see cref="Start"/></summary>
+        /// <param name="markdown">The part's content in Markdown; null counts as empty</param>
+        /// <returns>True when the part was added; false when the document has not been started.</returns>
         public bool Add(string markdown)
         {
             if (_parts.Count == 0)
@@ -127,6 +138,7 @@ namespace Emgu.LiteRT.LM.Agents
         }
 
         /// <summary>The whole document so far as a file</summary>
+        /// <returns>The document made from all the parts so far, with its number of parts.</returns>
         public GeneratedDocument ToDocument()
         {
             GeneratedDocument document = DocumentWriter.Create(Title, Markdown, Format);
@@ -215,6 +227,9 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// A file name from a title: characters file systems don't take removed, at most 60 characters.
         /// </summary>
+        /// <param name="title">The title; null or one with no usable characters gives "Document"</param>
+        /// <param name="extension">The extension to add, with its dot (".docx")</param>
+        /// <returns>The file name with the extension.</returns>
         public static string FileName(string title, string extension)
         {
             string name = Regex.Replace(title ?? string.Empty, @"[\\/:*?""<>|\x00-\x1f]+", " ");
@@ -410,6 +425,9 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>
         /// A Word document of a title and Markdown content.
         /// </summary>
+        /// <param name="title">The document's title</param>
+        /// <param name="markdown">The content in Markdown; null counts as empty</param>
+        /// <returns>The .docx file's bytes.</returns>
         public static byte[] ToDocx(string title, string markdown)
         {
             List<Block> blocks = Parse(title, markdown ?? string.Empty);
@@ -923,6 +941,9 @@ namespace Emgu.LiteRT.LM.Agents
         /// show (WinAnsi: Western European; arrows and the like are written as "->", checkboxes as "[ ]" and "[x]", and
         /// emoji are left out).
         /// </summary>
+        /// <param name="title">The document's title</param>
+        /// <param name="markdown">The content in Markdown; null counts as empty</param>
+        /// <returns>The PDF file's bytes, or null when the text has characters the standard PDF fonts can't show.</returns>
         public static byte[] ToPdf(string title, string markdown)
         {
             List<Block> blocks = Parse(title, markdown ?? string.Empty);
@@ -1188,6 +1209,8 @@ namespace Emgu.LiteRT.LM.Agents
         /// The result for the model once the app has saved and shown a document; for a document written in parts, its
         /// size and headings so far and how to go on.
         /// </summary>
+        /// <param name="document">The document the app saved and showed</param>
+        /// <returns>The result text for the model.</returns>
         public static string DocumentCreatedResult(GeneratedDocument document)
         {
             string size = document.Format + ", " + SizeText(document.Data.Length);

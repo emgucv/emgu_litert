@@ -22,6 +22,8 @@ public sealed class PlayFileFactory(AlertSoundLibrary library, Func<AlertSound, 
     public VisualActionDescriptor Descriptor => VisualHostCatalog.PlayFile(library.Names());
 
     /// <inheritdoc/>
+    /// <param name="parameters">The action's parameters: <c>sound</c> (a sound's name, required, at most 60 characters) and optionally <c>seconds</c> (a whole number from 1 to 300); anything else is rejected, and so is a name the library doesn't have.</param>
+    /// <returns>A binding of a new <see cref="PlayFileAction"/>, with the sound's name as the library has it and the seconds when given.</returns>
     public VisualActionBinding Bind(JsonElement parameters)
     {
         VisualActionParameters.AllowOnly(parameters, "sound", "seconds");
@@ -49,6 +51,9 @@ public sealed class PlayFileAction(AlertSoundLibrary library, Func<AlertSound, i
     public string Id => "play_file";
 
     /// <inheritdoc/>
+    /// <param name="occurrence">The event that set the action off (not used).</param>
+    /// <param name="token">Cancels the playing.</param>
+    /// <returns>A task that completes when the sound has played; it fails with a <see cref="TimeoutException"/> when playing takes longer than the seconds plus 20 (10 minutes for a sound played once), and with an <see cref="InvalidOperationException"/> when the sound is no longer in the library.</returns>
     public async Task ExecuteAsync(VisualEvent occurrence, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

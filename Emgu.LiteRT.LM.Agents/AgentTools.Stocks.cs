@@ -34,6 +34,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="apiKey">The Twelve Data API key (twelvedata.com; free for 800 requests a day)</param>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
         /// <param name="chart">Given the day's prices every 5 minutes, to plot (one more request); or null for none</param>
+        /// <returns>The get_stock_quote tool.</returns>
         public static AIFunction StockQuote(string apiKey, HttpClient http = null, Action<StockChart> chart = null)
         {
             string key = CheckTwelveDataKey(apiKey);
@@ -52,6 +53,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="apiKey">The Twelve Data API key</param>
         /// <param name="http">The HttpClient to use, or null for DefaultHttpClient</param>
         /// <param name="chart">Given the period's closes, to plot; or null for none</param>
+        /// <returns>The get_stock_history tool.</returns>
         public static AIFunction StockHistory(string apiKey, HttpClient http = null, Action<StockChart> chart = null)
         {
             string key = CheckTwelveDataKey(apiKey);
@@ -134,6 +136,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// </summary>
         /// <param name="series">The /time_series response's root element (5-minute bars, newest first)</param>
         /// <param name="quote">The /quote response's root element</param>
+        /// <returns>The chart of the latest day, or null when the series has no prices.</returns>
         public static StockChart IntradayChart(JsonElement series, JsonElement quote)
         {
             if (!series.TryGetProperty("values", out JsonElement values) || values.ValueKind != JsonValueKind.Array)
@@ -162,6 +165,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <summary>A Twelve Data time series' closes, oldest first, to plot; null without prices.</summary>
         /// <param name="series">The /time_series response's root element (newest first)</param>
         /// <param name="periodName">The period in words ("the past year")</param>
+        /// <returns>The chart, or null when the series has no prices.</returns>
         public static StockChart HistoryChart(JsonElement series, string periodName)
         {
             if (!series.TryGetProperty("values", out JsonElement values) || values.ValueKind != JsonValueKind.Array)
@@ -281,6 +285,7 @@ namespace Emgu.LiteRT.LM.Agents
 
         /// <summary>A Twelve Data quote, in words for the model.</summary>
         /// <param name="quote">The /quote response's root element</param>
+        /// <returns>The text for the model: the name, symbol, price and what else the quote has.</returns>
         public static string FormatStockQuote(JsonElement quote)
         {
             string currency = Text(quote, "currency");
@@ -308,6 +313,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="series">The /time_series response's root element</param>
         /// <param name="periodName">The period in words ("the past year")</param>
         /// <param name="today">Today, to tell daily bars' today's price so far from the last full day's close; or null</param>
+        /// <returns>The text for the model; "No prices found for ..." when the series has no usable prices.</returns>
         public static string FormatStockHistory(JsonElement series, string periodName, DateTime? today = null)
         {
             if (!series.TryGetProperty("values", out JsonElement values) || values.ValueKind != JsonValueKind.Array || values.GetArrayLength() == 0)

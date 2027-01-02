@@ -51,8 +51,12 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Human-readable condition shown beside the live feed.</summary>
         string Description { get; }
         /// <summary>Counts matching observations, or reports their count for an event.</summary>
+        /// <param name="analysis">The analysis of one image.</param>
+        /// <returns>How many of its observations match the condition.</returns>
         int Count(VisualAnalysis analysis);
         /// <summary>Tests whether a count satisfies this condition.</summary>
+        /// <param name="count">A count from <see cref="Count"/>.</param>
+        /// <returns>True when the count satisfies the condition.</returns>
         bool Matches(int count);
     }
 
@@ -70,6 +74,9 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Human-readable condition shown beside the live feed.</summary>
         public string Description => $"At least {MinimumCount} {Label} (confidence ≥ {Confidence:0.00})";
         /// <summary>Condition requiring a minimum number of objects above a confidence threshold.</summary>
+        /// <param name="label">The object class, kept trimmed and in lower case; a blank one is rejected.</param>
+        /// <param name="minimumCount">The fewest matching objects at once, from 1 to 100.</param>
+        /// <param name="confidence">The lowest detector score that counts, from 0 to 1.</param>
         public ObjectCountCondition(string label, int minimumCount = 1, double confidence = 0.5)
         {
             if (string.IsNullOrWhiteSpace(label)) throw new ArgumentException("An object class is required.");
@@ -78,9 +85,13 @@ namespace Emgu.LiteRT.LM.Agents.Events
             Label = label.Trim().ToLowerInvariant(); MinimumCount = minimumCount; Confidence = confidence;
         }
         /// <summary>Counts matching observations, or reports their count for an event.</summary>
+        /// <param name="analysis">The analysis of one image.</param>
+        /// <returns>The number of its object observations with this label and at least this confidence.</returns>
         public int Count(VisualAnalysis analysis) => analysis.Observations.Count(o => o.Kind == "object" &&
             o.Label == Label && o.Confidence >= Confidence);
         /// <summary>Tests whether a count satisfies this condition.</summary>
+        /// <param name="count">The number of matching objects.</param>
+        /// <returns>True when the count is at least <see cref="MinimumCount"/>.</returns>
         public bool Matches(int count) => count >= MinimumCount;
     }
 
@@ -108,6 +119,9 @@ namespace Emgu.LiteRT.LM.Agents.Events
         /// <summary>Stable identifier used by the registry or session monitor controls.</summary>
         string Id { get; }
         /// <summary>Performs the action once; check cancellation before producing a side effect.</summary>
+        /// <param name="occurrence">The event that set the action off.</param>
+        /// <param name="cancellationToken">Cancels the action; the runtime cancels it when the feed is hidden or the rule is paused, resumed or removed.</param>
+        /// <returns>A task that completes when the action has finished; an exception is reported as the action's failure.</returns>
         Task ExecuteAsync(VisualEvent occurrence, CancellationToken cancellationToken);
     }
 
@@ -124,6 +138,7 @@ namespace Emgu.LiteRT.LM.Agents.Events
         private TimeSpan? _last, _positive, _negative;
         private int _negativeSamples, _lastCount;
         /// <summary>Creates a temporal monitor for the specified observation predicate.</summary>
+        /// <param name="condition">The condition to follow; not null.</param>
         public VisualPresenceMonitor(IVisualCondition condition) => Condition = condition ?? throw new ArgumentNullException(nameof(condition));
         /// <summary>Discards episode and confirmation state without claiming absence.</summary>
         public void Reset()
@@ -132,6 +147,8 @@ namespace Emgu.LiteRT.LM.Agents.Events
             _negativeSamples = _lastCount = 0; _episode = Guid.Empty;
         }
         /// <summary>Processes a successful analysis, returning a meaningful transition or null. Duplicate and out-of-order times are ignored.</summary>
+        /// <param name="analysis">A successful analysis, with its source's monotonic timestamp.</param>
+        /// <returns>The Started, Updated or Ended event this analysis confirms, or null when there is no transition.</returns>
         public VisualEvent Advance(VisualAnalysis analysis)
         {
             var now = analysis.Timestamp;

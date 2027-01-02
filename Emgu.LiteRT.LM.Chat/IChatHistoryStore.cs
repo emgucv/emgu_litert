@@ -60,6 +60,7 @@ namespace Emgu.LiteRT.LM.Chat
         event EventHandler ChatsChanged;
 
         /// <summary>The saved chats, the most recently updated first (none while <see cref="IsPrivate"/>).</summary>
+        /// <returns>The chats' entries; empty when there is none</returns>
         Task<IReadOnlyList<ChatHistoryEntry>> ListChatsAsync();
 
         /// <summary>
@@ -73,6 +74,7 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>Delete a chat and everything saved with it.</summary>
         /// <param name="chatId">The chat</param>
+        /// <returns>A task that completes when the chat is deleted</returns>
         Task DeleteChatAsync(int chatId);
 
         /// <summary>
@@ -81,6 +83,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="conversation">The conversation</param>
         /// <param name="chatId">The saved chat it continues, or 0 to create one with the first exchange</param>
         /// <param name="model">The model (a <see cref="ChatModelOption.Id"/>), for a chat it creates; or null</param>
+        /// <returns>The binding that saves the conversation until it is disposed</returns>
         IChatHistoryBinding Attach(ChatConversation conversation, int chatId = 0, string model = null);
 
         /// <summary>
@@ -89,6 +92,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// nothing for a message the store didn't save or load, or in a private chat.
         /// </summary>
         /// <param name="message">The message</param>
+        /// <returns>A task that completes when the changes are saved</returns>
         Task SaveMessageChangesAsync(ChatMessageItem message);
 
         /// <summary>

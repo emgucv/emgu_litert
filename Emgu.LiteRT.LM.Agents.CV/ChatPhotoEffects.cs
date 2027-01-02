@@ -28,6 +28,7 @@ namespace Emgu.LiteRT.LM.Agents.CV
 
         /// <summary>The strength a model asked for, as one of <see cref="Strengths"/> ("medium" for anything else).</summary>
         /// <param name="strength">What the model passed ("Strong", "a little", "more"...)</param>
+        /// <returns>"light", "medium" or "strong"; "medium" for null, empty or words it doesn't know.</returns>
         public static string NormalizeStrength(string strength)
         {
             string s = (strength ?? string.Empty).Trim().ToLowerInvariant();
@@ -44,6 +45,7 @@ namespace Emgu.LiteRT.LM.Agents.CV
         /// </summary>
         /// <param name="reference">The model's reference</param>
         /// <param name="count">How many photos there are (at least 1)</param>
+        /// <returns>The photo's 0-based index; the last photo's when the reference is empty, unknown or out of range.</returns>
         public static int ImageIndex(string reference, int count)
         {
             string digits = new string((reference ?? string.Empty).Where(char.IsDigit).ToArray());

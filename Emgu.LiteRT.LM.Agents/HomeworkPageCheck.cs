@@ -92,6 +92,7 @@ public static class HomeworkPageCheck
     /// <param name="read">The read list: "1. Question: ... | Student's answer: ..."</param>
     /// <param name="solved">The model's own answers: "1. ..."</param>
     /// <param name="check">The tidied comparison (<see cref="HomeworkCheck.TidyCheck"/>): "1. ✅ Correct"</param>
+    /// <returns>The items; empty when the lists have no labeled line.</returns>
     public static IReadOnlyList<HomeworkPageItem> Parse(string read, string solved, string check)
     {
         var items = new List<HomeworkPageItem>();
@@ -145,6 +146,7 @@ public static class HomeworkPageCheck
 
     /// <summary>Whether a region's text (<c>HomeworkPageUnit.Text</c>) has a line the recognizer was unsure of: handwriting, which printed text isn't.</summary>
     /// <param name="regionText">What the recognizer read on each line of the region</param>
+    /// <returns>True when a line is marked "[unsure]"; false otherwise, and for no text.</returns>
     public static bool HasHandwriting(IEnumerable<string> regionText) =>
         (regionText ?? Enumerable.Empty<string>()).Any(t => t != null && t.IndexOf("[unsure]", StringComparison.OrdinalIgnoreCase) >= 0);
 
@@ -155,6 +157,7 @@ public static class HomeworkPageCheck
     /// </summary>
     /// <param name="item">The item, with the question as the page read gave it</param>
     /// <param name="regionText">What the recognizer read on each line of the item's region</param>
+    /// <returns>True when the region has such a line; false otherwise, and for no text.</returns>
     public static bool HasWrittenAnswer(HomeworkPageItem item, IEnumerable<string> regionText)
     {
         if (HasHandwriting(regionText))
@@ -175,6 +178,7 @@ public static class HomeworkPageCheck
     /// </summary>
     /// <param name="items">The page check's items</param>
     /// <param name="regionHasHandwriting">Whether an item's region has handwriting (<see cref="HasHandwriting"/>; false when it has no region)</param>
+    /// <returns>The items to read again; empty when there are none.</returns>
     public static IReadOnlyList<HomeworkPageItem> RereadCandidates(IEnumerable<HomeworkPageItem> items, Func<HomeworkPageItem, bool> regionHasHandwriting) =>
         (items ?? Enumerable.Empty<HomeworkPageItem>())
             .Where(i => (i.StudentAnswer.Length == 0 || i.StudentAnswer == "[blank]") && !IsStem(items, i) && regionHasHandwriting(i))
@@ -186,6 +190,7 @@ public static class HomeworkPageCheck
     /// </summary>
     /// <param name="items">The page check's items</param>
     /// <param name="changed">The item whose answer was read again, with its new answer</param>
+    /// <returns>Those items; empty when there are none or the new answer is blank.</returns>
     public static IReadOnlyList<HomeworkPageItem> Rivals(IEnumerable<HomeworkPageItem> items, HomeworkPageItem changed)
     {
         string answer = changed.StudentAnswer.Trim();
@@ -197,11 +202,13 @@ public static class HomeworkPageCheck
 
     /// <summary>The read list of some items, in the form of the first request: "4d. Question: ... | Student's answer: ...".</summary>
     /// <param name="items">The items</param>
+    /// <returns>The list, one item a line.</returns>
     public static string ReadList(IEnumerable<HomeworkPageItem> items) =>
         string.Join("\n", items.Select(i => i.Label + ". Question: " + i.QuestionText + " | Student's answer: " + i.StudentAnswer));
 
     /// <summary>The model's own answers of some items, in the form of the second request: "4d. 100.74".</summary>
     /// <param name="items">The items</param>
+    /// <returns>The list, one item a line.</returns>
     public static string SolvedList(IEnumerable<HomeworkPageItem> items) =>
         string.Join("\n", items.Select(i => i.Label + ". " + i.MyAnswer));
 
@@ -265,6 +272,7 @@ public static class HomeworkPageCheck
     /// parts, are left out.
     /// </summary>
     /// <param name="items">The page check's items</param>
+    /// <returns>The items to look at again; empty when there are none.</returns>
     public static IReadOnlyList<HomeworkPageItem> SecondLookCandidates(IEnumerable<HomeworkPageItem> items)
     {
         List<HomeworkPageItem> all = (items ?? Enumerable.Empty<HomeworkPageItem>()).ToList();
@@ -275,6 +283,7 @@ public static class HomeworkPageCheck
     /// A copy of an item with no answer of the model's own, to be solved again from the question's own picture.
     /// </summary>
     /// <param name="item">The item the first check marked right</param>
+    /// <returns>The copy: the same label, question and student's answer, without the model's answer and the verdict.</returns>
     public static HomeworkPageItem ForSecondLook(HomeworkPageItem item) => new HomeworkPageItem
     {
         Label = item.Label,
@@ -315,6 +324,7 @@ public static class HomeworkPageCheck
     /// </summary>
     /// <param name="items">The page check's items (<see cref="Parse"/>)</param>
     /// <param name="regionQuestions">The top-level numbers of the page's regions (crops), in page order</param>
+    /// <returns>The sections, in that order.</returns>
     public static IReadOnlyList<HomeworkSection> Group(IEnumerable<HomeworkPageItem> items, IEnumerable<string> regionQuestions)
     {
         var sections = new List<HomeworkSection>();
@@ -346,6 +356,7 @@ public static class HomeworkPageCheck
     /// The line of a section's verdict for the score: a mark for each section, as <see cref="HomeworkCheck.Summary"/> counts them.
     /// </summary>
     /// <param name="sections">The sections of every page</param>
+    /// <returns>The marks, one a line, in the sections' order.</returns>
     public static string Marks(IEnumerable<HomeworkSection> sections) =>
         string.Join("\n", sections.Select(s => s.Verdict == HomeworkVerdict.Correct ? "✅" : s.Verdict == HomeworkVerdict.Wrong ? "❌" : "❓"));
 

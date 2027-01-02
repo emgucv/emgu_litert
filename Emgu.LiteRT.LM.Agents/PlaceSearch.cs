@@ -83,6 +83,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="latitude">The latitude of the centre of the search</param>
         /// <param name="longitude">The longitude of the centre of the search</param>
         /// <param name="cancellationToken">Cancels the search</param>
+        /// <returns>The places found; empty when there are none.</returns>
         Task<IReadOnlyList<PlaceResult>> SearchAsync(string query, double latitude, double longitude, CancellationToken cancellationToken);
     }
 
@@ -93,6 +94,11 @@ namespace Emgu.LiteRT.LM.Agents
         public const double SearchRadiusKm = 30;
 
         /// <summary>The straight-line (great circle) distance between two positions, in kilometres.</summary>
+        /// <param name="latitude1">The first position's latitude, in degrees</param>
+        /// <param name="longitude1">The first position's longitude, in degrees</param>
+        /// <param name="latitude2">The second position's latitude, in degrees</param>
+        /// <param name="longitude2">The second position's longitude, in degrees</param>
+        /// <returns>The distance in kilometres.</returns>
         public static double DistanceKm(double latitude1, double longitude1, double latitude2, double longitude2)
         {
             const double earthRadiusKm = 6371.0088;
@@ -134,6 +140,7 @@ namespace Emgu.LiteRT.LM.Agents
         public string Name => "Google Maps";
 
         /// <inheritdoc/>
+        /// <returns>The places Google Places found; empty when there are none.</returns>
         public async Task<IReadOnlyList<PlaceResult>> SearchAsync(string query, double latitude, double longitude, CancellationToken cancellationToken)
         {
             string body;
@@ -257,6 +264,7 @@ namespace Emgu.LiteRT.LM.Agents
         public string Name => "OpenStreetMap";
 
         /// <inheritdoc/>
+        /// <returns>The places OpenStreetMap found, from the first attempt that found any; empty when none did.</returns>
         public async Task<IReadOnlyList<PlaceResult>> SearchAsync(string query, double latitude, double longitude, CancellationToken cancellationToken)
         {
             // The description as it is, then without words that are not in a place's name ("Halloween store" -> "Halloween"), in
@@ -405,6 +413,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// <param name="query">What to look for</param>
         /// <param name="near">A town the user named, or empty to search near the user</param>
         /// <param name="cancellationToken">Cancels the search</param>
+        /// <returns>The text for the model: the places found, or why there are none.</returns>
         public async Task<string> SearchAsync(string query, string near, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(query))
@@ -514,6 +523,7 @@ namespace Emgu.LiteRT.LM.Agents
         /// opens the Google Maps app when it is installed and the web site otherwise.
         /// </summary>
         /// <param name="place">The place</param>
+        /// <returns>The link's address.</returns>
         public static string MapLink(PlaceResult place)
         {
             string query = string.IsNullOrWhiteSpace(place.Address)

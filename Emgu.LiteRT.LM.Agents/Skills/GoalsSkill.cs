@@ -87,6 +87,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         public override string Title => "Your goals";
 
         /// <inheritdoc/>
+        /// <returns>A task that completes when the user's goals are loaded (nothing is loaded with memory off or in a private chat).</returns>
         public override async Task PrepareAsync(ChatMessageContext context)
         {
             _on = context.MemoryOn && !context.IsPrivate;
@@ -99,6 +100,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         }
 
         /// <inheritdoc/>
+        /// <returns>The goals group.</returns>
         public override IEnumerable<ToolGroup> ToolGroups()
         {
             yield return new ToolGroup(GroupName,

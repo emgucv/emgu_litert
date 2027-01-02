@@ -71,6 +71,7 @@ public sealed class HomeworkSegmenter : IDisposable
     /// <param name="numThreads">CPU threads</param>
     /// <param name="progress">Called with what is happening</param>
     /// <param name="token">Cancels</param>
+    /// <returns>A task that completes when both models are ready.</returns>
     public async Task PrepareAsync(int numThreads, Action<string> progress, CancellationToken token)
     {
         await _detector.PrepareAsync(numThreads, progress, token).ConfigureAwait(false);

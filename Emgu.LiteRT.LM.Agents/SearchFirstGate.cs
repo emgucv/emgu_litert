@@ -44,6 +44,7 @@ public sealed class SearchFirstGate
 
     /// <summary>Take the gate for a search: it goes before any background work waiting. Dispose the result to release it.</summary>
     /// <param name="cancel">Stops waiting</param>
+    /// <returns>The hold on the gate, to dispose when the search is done.</returns>
     public async Task<IDisposable> EnterSearchAsync(CancellationToken cancel = default)
     {
         lock (_lock)
@@ -68,6 +69,7 @@ public sealed class SearchFirstGate
     /// holds. Dispose the result to release it.
     /// </summary>
     /// <param name="cancel">Stops waiting</param>
+    /// <returns>The hold on the gate, to dispose when the embedding is done.</returns>
     public async Task<IDisposable> EnterBackgroundAsync(CancellationToken cancel = default)
     {
         while (true)

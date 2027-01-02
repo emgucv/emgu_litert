@@ -328,6 +328,9 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// The embedding of a search query, with the model's query prefix.
         /// </summary>
+        /// <param name="query">The search query, without the prefix</param>
+        /// <param name="outputSize">The number of values, for models that allow shorter embeddings; 0 for all</param>
+        /// <returns>The embedding</returns>
         public float[] EmbedQuery(String query, int outputSize = 0)
         {
             return Embed(QueryPrefix + query, outputSize);
@@ -336,6 +339,9 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// The embeddings of texts to search, with the model's document prefix.
         /// </summary>
+        /// <param name="documents">The texts, without the prefix</param>
+        /// <param name="outputSize">The number of values, for models that allow shorter embeddings; 0 for all</param>
+        /// <returns>The embeddings, one for each text in the same order</returns>
         public float[][] EmbedDocuments(String[] documents, int outputSize = 0)
         {
             String[] prefixed = new String[documents.Length];
@@ -347,6 +353,9 @@ namespace Emgu.LiteRT.LM.Models
         /// <summary>
         /// The cosine similarity of two embeddings (for normalized ones, their dot product).
         /// </summary>
+        /// <param name="a">An embedding</param>
+        /// <param name="b">Another embedding of the same size</param>
+        /// <returns>The cosine similarity</returns>
         public static float CosineSimilarity(float[] a, float[] b)
         {
             return EmbeddingEngine.CosineSimilarity(a, b);

@@ -414,6 +414,7 @@ namespace Emgu.LiteRT.LM
         /// Also what tests use. A range past the end of the file fails with <see cref="LiteRtLmStatusCode.OutOfRange"/>.
         /// </summary>
         /// <param name="path">The file</param>
+        /// <returns>A fetcher that opens the file for each range and writes the range's bytes</returns>
         public static ModelSyncRangeFetcher FromFile(String path)
         {
             if (String.IsNullOrEmpty(path))

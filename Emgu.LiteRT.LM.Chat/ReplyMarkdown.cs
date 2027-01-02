@@ -343,6 +343,7 @@ namespace Emgu.LiteRT.LM.Chat
 
         /// <summary>A table row's cells: split at the bars (not at an escaped \|), the outer bars and spaces removed.</summary>
         /// <param name="row">The row as written, e.g. "| iPhone 16e | A18 |"</param>
+        /// <returns>The cells' text, in order</returns>
         public static IReadOnlyList<string> SplitCells(string row)
         {
             string text = (row ?? string.Empty).Trim();

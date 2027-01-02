@@ -55,6 +55,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         private bool HasStocks => !string.IsNullOrWhiteSpace(TwelveDataApiKey);
 
         /// <inheritdoc/>
+        /// <returns>The weather, Wikipedia, currency and web page tools, with web search when there is a Tavily key and the stock tools when there is a Twelve Data key.</returns>
         public override IEnumerable<AITool> Tools(ChatMessageContext context)
         {
             var tools = new List<AITool> { AgentTools.Weather(_http), AgentTools.Wikipedia(_http), AgentTools.ConvertCurrency(_http) };
@@ -77,6 +78,7 @@ namespace Emgu.LiteRT.LM.Agents.Skills
         }
 
         /// <inheritdoc/>
+        /// <returns>The instructions: which web tools there are and how to use them.</returns>
         public override Task<string> InstructionsAsync(ChatMessageContext context) => Task.FromResult((HasKey
             ? "General web search is available through search_web. Use it for news and recent events, and cite the sources returned. "
               + "To compare products or give specs, search for them (e.g. \"iPhone 17e vs iPhone 16e specs\"), then read the best page with read_web_page, "

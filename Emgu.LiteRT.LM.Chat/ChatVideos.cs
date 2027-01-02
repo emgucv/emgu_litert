@@ -27,6 +27,7 @@ namespace Emgu.LiteRT.LM.Chat
         public byte[] Thumbnail { get; set; }
 
         /// <summary>"01:04-01:08"</summary>
+        /// <returns>The start and end times, e.g. "01:04-01:08"</returns>
         public override string ToString() => ChatVideos.FormatTime(StartMs) + "-" + ChatVideos.FormatTime(EndMs);
     }
 
@@ -49,9 +50,12 @@ namespace Emgu.LiteRT.LM.Chat
         public List<ChatVideoMoment> Moments { get; set; } = new List<ChatVideoMoment>();
 
         /// <summary>The moments as JSON (UTF-8), to save with the reply.</summary>
+        /// <returns>The JSON's UTF-8 bytes</returns>
         public byte[] ToJson() => JsonSerializer.SerializeToUtf8Bytes(this);
 
         /// <summary>Moments saved with ToJson, or null if the data isn't that.</summary>
+        /// <param name="json">The bytes <see cref="ToJson"/> gave</param>
+        /// <returns>The moments, or null if the bytes are null, empty or not that JSON</returns>
         public static ChatVideoMoments FromJson(byte[] json)
         {
             if (json == null || json.Length == 0)
@@ -111,6 +115,8 @@ namespace Emgu.LiteRT.LM.Chat
         }
 
         /// <summary>A time as "01:05", or "1:01:05" past an hour.</summary>
+        /// <param name="ms">The time in milliseconds (a negative one counts as 0)</param>
+        /// <returns>Minutes and seconds ("01:05"), with the hours before them from one hour on ("1:01:05")</returns>
         public static string FormatTime(long ms)
         {
             long seconds = Math.Max(0, ms) / 1000;
@@ -126,6 +132,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="name">The video's name</param>
         /// <param name="durationMs">Its length</param>
         /// <param name="indexed">The share indexed, from 0 to 1</param>
+        /// <returns>The sentence for the model</returns>
         public static string Context(string name, long durationMs, double indexed)
         {
             var text = new StringBuilder();
@@ -143,6 +150,7 @@ namespace Emgu.LiteRT.LM.Chat
         /// <param name="request">What was asked</param>
         /// <param name="moments">The moments, best first</param>
         /// <param name="indexed">The share of the video indexed, from 0 to 1</param>
+        /// <returns>The text for the model; it says that no moment matches when none was found</returns>
         public static string Reply(string request, IReadOnlyList<ChatVideoMoment> moments, double indexed)
         {
             string searched = indexed < 1 ? " (only the first " + Percent(indexed) + " of the video has been watched so far)" : string.Empty;

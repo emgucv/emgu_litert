@@ -15,6 +15,7 @@ namespace Emgu.LiteRT.LM.Agents.Documents
         /// drawn; null if it can't be rendered or there is no such page.</summary>
         /// <param name="pageIndex">The page, from 0</param>
         /// <param name="maxSize">The image's longer side in pixels</param>
+        /// <returns>The encoded image, or null if the page can't be rendered or there is no such page.</returns>
         Task<byte[]> RenderAsync(int pageIndex, int maxSize);
     }
 }

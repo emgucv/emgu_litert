@@ -64,11 +64,17 @@ namespace Emgu.LiteRT.LM.Models
             }
         }
 
+        /// <summary>
+        /// The model file downloaded when Init is called without one: <see cref="ModelFile"/>
+        /// </summary>
         public override DownloadableFile DefaultModelFile
         {
             get { return ModelFile; }
         }
 
+        /// <summary>
+        /// True: a chat keeps one LiteRT-LM conversation open across its messages
+        /// </summary>
         public override bool SupportsMultiTurnConversation
         {
             get { return true; }
@@ -79,6 +85,11 @@ namespace Emgu.LiteRT.LM.Models
         /// </summary>
         public bool EnableThinking { get; set; }
 
+        /// <summary>
+        /// Start a chat with the model, using EnableThinking.
+        /// </summary>
+        /// <param name="systemMessage">The system message (instructions for the model), or null for none</param>
+        /// <returns>The chat</returns>
         public override Chat CreateChat(String systemMessage = null)
         {
             Chat chat = base.CreateChat(systemMessage);

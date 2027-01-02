@@ -103,6 +103,7 @@ namespace Emgu.LiteRT.LM.Agents.Documents
         /// <param name="options">What to read and how to make images (the defaults: 150 pages, no images)</param>
         /// <param name="progress">Reports what is being read, or null</param>
         /// <param name="cancellationToken">Stops between pages</param>
+        /// <returns>The document's text and images.</returns>
         public static Task<DocumentContent> ReadAsync(byte[] bytes, string fileName, DocumentReadOptions options,
             IProgress<string> progress, CancellationToken cancellationToken)
         {
